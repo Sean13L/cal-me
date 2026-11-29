@@ -1,0 +1,102 @@
+import Foundation
+import SwiftData
+
+public enum LaneKind: String, Codable, CaseIterable, Sendable { case course, club, personal, work }
+
+public enum ItemKind: String, Codable, CaseIterable, Sendable {
+    case task, assignment, quiz, test, midterm, `final`, section
+    /// Graded work is the only thing drawn in red.
+    public var isGraded: Bool { self != .task && self != .section }
+}
+
+public enum Scope: String, Codable, CaseIterable, Sendable { case day, week, month, someday }
+
+public enum Status: String, Codable, CaseIterable, Sendable { case todo, doing, done }
+
+public struct GradePart: Codable, Hashable, Sendable {
+    public var name: String
+    public var percent: Int
+    public init(name: String, percent: Int) { self.name = name; self.percent = percent }
+}
+
+@Model public final class Term {
+    public var name: String
+    public var start: Date
+    public var readingWeek: Int
+    public var examWeek: Int
+    public var archived: Bool
+    @Relationship(deleteRule: .cascade, inverse: \Lane.term) public var lanes: [Lane] = []
+
+    public init(name: String, start: Date, readingWeek: Int, examWeek: Int, archived: Bool = false) {
+        self.name = name; self.start = start; self.readingWeek = readingWeek; self.examWeek = examWeek; self.archived = archived
+    }
+
+    public var calendar: TermCalendar { TermCalendar(start: start, readingWeek: readingWeek, examWeek: examWeek) }
+}
+
+@Model public final class Lane {
+    public var kind: LaneKind
+    public var code: String
+    public var name: String
+    public var colorHex: String
+    public var term: Term?
+    public var meeting: String
+    public var grades: [GradePart]
+    public var rules: String
+    public var links: [String]
+
+    public init(kind: LaneKind, code: String, name: String, colorHex: String, term: Term? = nil,
+                meeting: String = "", grades: [GradePart] = [], rules: String = "", links: [String] = []) {
+        self.kind = kind; self.code = code; self.name = name; self.colorHex = colorHex; self.term = term
+        self.meeting = meeting; self.grades = grades; self.rules = rules; self.links = links
+    }
+}
+
+@Model public final class Item {
+    @Attribute(.unique) public var id: UUID
+    public var kind: ItemKind
+    public var lane: Lane?
+    public var title: String
+    public var code: String
+    public var weight: String
+    public var coverage: String
+    public var due: Date?
+    public var dueHasTime: Bool
+    public var scope: Scope
+    public var blockStart: Date?
+    public var blockMinutes: Int
+    public var status: Status
+    public var priority: Int
+    public var parent: Item?
+    @Relationship(deleteRule: .cascade, inverse: \Item.parent) public var children: [Item] = []
+    public var notes: String
+    public var sortIndex: Double
+    public var source: String
+    public var externalId: String?
+    /// Term-map sections only: the week index and the lecture-group heading.
+    public var week: Int?
+    public var group: String
+
+    public init(kind: ItemKind = .task, lane: Lane? = nil, title: String, code: String = "", weight: String = "",
+                coverage: String = "", due: Date? = nil, dueHasTime: Bool = false, scope: Scope = .day,
+                status: Status = .todo, priority: Int = 0, notes: String = "", source: String = "local",
+                externalId: String? = nil, week: Int? = nil, group: String = "") {
+        self.id = UUID(); self.kind = kind; self.lane = lane; self.title = title; self.code = code
+        self.weight = weight; self.coverage = coverage; self.due = due; self.dueHasTime = dueHasTime
+        self.scope = scope; self.blockStart = nil; self.blockMinutes = 0; self.status = status
+        self.priority = priority; self.parent = nil; self.notes = notes; self.sortIndex = Date().timeIntervalSince1970
+        self.source = source; self.externalId = externalId; self.week = week; self.group = group
+    }
+
+    public var isDone: Bool { status == .done }
+}
+
+public func makeContainer(inMemory: Bool) throws -> ModelContainer {
+    let schema = Schema([Term.self, Lane.self, Item.self])
+    if inMemory {
+        return try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+    let dir = URL.applicationSupportDirectory.appending(path: "CalMe", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return try ModelContainer(for: schema, configurations: ModelConfiguration(url: dir.appending(path: "CalMe.store")))
+}
