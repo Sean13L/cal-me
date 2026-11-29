@@ -22,5 +22,10 @@ struct CalMeApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.applyAutoMove() }
         }
         .defaultSize(width: 1440, height: 900)
+        .commands { CalMeCommands(model: model) }
+
+        Settings {
+            SettingsView().environment(model)
+        }
     }
 }

@@ -5,6 +5,8 @@ struct TopBar: View {
     @Environment(AppModel.self) private var model
     @State private var quickAdd = ""
     @State private var showingInbox = false
+    @State private var confirmation = ""
+    @FocusState private var quickAddFocused: Bool
 
     var body: some View {
         @Bindable var model = model
@@ -15,16 +17,25 @@ struct TopBar: View {
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
             HStack(spacing: 4) {
-                Button { step(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Previous")
+                Button { model.step(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Previous")
                 Text(periodTitle).font(.hand(30)).foregroundStyle(Ink.blue).lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
-                Button { step(1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Next")
+                Button { model.step(1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Next")
             }
             .buttonStyle(.borderless)
             Spacer(minLength: 8)
+            if !confirmation.isEmpty {
+                Text(confirmation).font(.body(13)).foregroundStyle(Ink.muted).lineLimit(1)
+            }
             TextField("Add a task, like CS135 A09 Q3 tue 2pm 1h", text: $quickAdd)
                 .textFieldStyle(.roundedBorder).font(.body(15)).frame(width: 300)
+                .focused($quickAddFocused)
                 .accessibilityLabel("Quick add")
+                .onSubmit {
+                    confirmation = model.quickAdd(quickAdd)
+                    quickAdd = ""
+                }
+                .onChange(of: model.quickAddFocusRequest) { quickAddFocused = true }
             Button("Inbox \(model.store.inbox().count)") { showingInbox.toggle() }
                 .buttonStyle(InkButtonStyle())
                 .popover(isPresented: $showingInbox, arrowEdge: .bottom) { InboxPopover().environment(model) }
@@ -47,14 +58,5 @@ struct TopBar: View {
             let start = model.store.weekInterval(of: model.anchorDate).start
             return TermCalendar(start: start, readingWeek: -1, examWeek: -1).weekLabel(0)
         }
-    }
-
-    private func step(_ direction: Int) {
-        let unit: Calendar.Component = switch model.selectedTab {
-        case .today: .day
-        case .week, .term: .weekOfYear
-        case .month: .month
-        }
-        model.anchorDate = Calendar.current.date(byAdding: unit, value: direction, to: model.anchorDate)!
     }
 }

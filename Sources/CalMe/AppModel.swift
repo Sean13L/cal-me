@@ -17,6 +17,8 @@ import CalMeCore
     var anchorDate = Date()
     var railFolded = false
     var showingAI = false
+    /// Bumped by ⌘N; the top bar focuses quick add when it changes.
+    var quickAddFocusRequest = 0
     var inspecting: Item?
     var openCourse: Lane?
     var calendarAccess: CalendarSource.Access = .unknown
@@ -30,6 +32,8 @@ import CalMeCore
         self.store = PlannerStore(context: container.mainContext)
         self.classes = CalendarSource()
         if store.terms().isEmpty { try? SeedImporter.importBundledSeed(into: store) }
+        store.ensureDefaultLanes()
+        try? store.save()
     }
 
     var term: Term? { store.currentTerm(now: anchorDate) }
@@ -55,6 +59,29 @@ import CalMeCore
         let now = Date()
         store.moveToDay(store.rolloverCandidates(today: now), day: now)
         changed()
+    }
+
+    /// Previous / next day, week or month for the current tab (weeks in Term).
+    func step(_ direction: Int) {
+        let unit: Calendar.Component = switch selectedTab {
+        case .today: .day
+        case .week, .term: .weekOfYear
+        case .month: .month
+        }
+        anchorDate = Calendar.current.date(byAdding: unit, value: direction, to: anchorDate)!
+    }
+
+    /// Quick add: parse one line and create the item. Returns a short confirmation.
+    func quickAdd(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return "" }
+        let r = QuickAddParser.parse(trimmed, now: Date(), knownLanes: Set(store.allLanes().map(\.code)))
+        let item = store.addTask(r)
+        changed()
+        if let due = item.due {
+            return "Added to \(TimeCopy.format(due, "EEE MMM d"))\(item.blockStart != nil ? ", blocked at \(TimeCopy.time(due))" : "")"
+        }
+        return "Added to the Inbox"
     }
 
     func changed() {
