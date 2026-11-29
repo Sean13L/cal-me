@@ -1,107 +1,120 @@
 import SwiftUI
 import CalMeCore
 
-/// 8 am to 9 pm for one day. Classes are solid lane fills, graded work solid red, Sean's blocks dashed.
-/// Dropping a task here blocks it at that time; dragging a block's bottom edge resizes it.
+/// One day's 24 hours. Click empty time to add an Apple Calendar event there; click an event to edit it.
+/// Drop a task to block time for it; drag a block's bottom edge to resize it.
 struct HourGrid: View {
     @Environment(AppModel.self) private var model
     @State private var dropTargeted = false
     let day: Date
     let blocks: [BoardBlock]
-    var hourHeight: CGFloat = 38
-    var showHours = false
-    static let firstHour = 8, lastHour = 21
+    var hourHeight: CGFloat = 46
+    static let hours = 24
 
     var body: some View {
         GeometryReader { geo in
-            let inset: CGFloat = showHours ? 36 : 0
-            let width = geo.size.width - inset
             ZStack(alignment: .topLeading) {
-                ForEach(0...(Self.lastHour - Self.firstHour), id: \.self) { i in
-                    Rectangle().fill(Ink.line).frame(width: width, height: 1).offset(x: inset, y: CGFloat(i) * hourHeight)
-                    if showHours, i < Self.lastHour - Self.firstHour {
-                        Text(hourLabel(Self.firstHour + i)).font(.hand(15)).foregroundStyle(Ink.muted)
-                            .frame(width: 28, alignment: .trailing)
-                            .offset(y: CGFloat(i) * hourHeight + 2)
-                    }
+                Color.clear.contentShape(Rectangle())
+                    .onTapGesture { location in newEvent(atY: location.y) }
+                ForEach(0..<Self.hours, id: \.self) { i in
+                    Rectangle().fill(Ink.line).frame(height: 1).offset(y: CGFloat(i) * hourHeight).allowsHitTesting(false)
                 }
                 ForEach(blocks) { block in
                     BlockView(block: block, hourHeight: hourHeight, color: color(for: block))
-                        .frame(width: width / CGFloat(block.columns) - 2,
-                               height: max(14, height(of: block)))
-                        .offset(x: inset + width / CGFloat(block.columns) * CGFloat(block.column), y: y(of: block.start))
+                        .frame(width: geo.size.width / CGFloat(block.columns) - 3, height: max(16, height(of: block)))
+                        .offset(x: geo.size.width / CGFloat(block.columns) * CGFloat(block.column) + 1, y: y(of: block.start))
                 }
-                if Calendar.current.isDateInToday(day) { nowLine }
+                if Calendar.current.isDateInToday(day) {
+                    Rectangle().fill(Ink.now).frame(height: 2).offset(y: y(of: Date()))
+                        .allowsHitTesting(false)
+                        .accessibilityLabel("Now, \(TimeCopy.time(Date()))")
+                }
             }
         }
-        .frame(height: hourHeight * CGFloat(Self.lastHour - Self.firstHour))
-        .clipped() // late items (a 9 pm deadline) live in the day's red pin, not below the grid
-        .overlay { if dropTargeted { RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.amber, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) } }
-        .contentShape(Rectangle())
+        .frame(height: hourHeight * CGFloat(Self.hours))
+        .overlay { if dropTargeted { Rectangle().strokeBorder(Ink.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) } }
         .dropDestination(for: String.self) { ids, location in
             guard let id = ids.first.flatMap(UUID.init(uuidString:)) else { return false }
-            let minutes = Int(location.y / hourHeight * 60) + Self.firstHour * 60
-            let start = Calendar.current.date(byAdding: .minute, value: minutes, to: Calendar.current.startOfDay(for: day))!
-            model.store.schedule(id: id, start: start)
+            model.store.schedule(id: id, start: time(atY: location.y))
             model.changed()
             return true
         } isTargeted: { dropTargeted = $0 }
     }
 
-    private var nowLine: some View {
-        Rectangle().fill(Ink.amber).frame(height: 2)
-            .padding(.leading, showHours ? 36 : 0)
-            .offset(y: y(of: Date()))
-            .accessibilityLabel("Now, \(TimeCopy.time(Date()))")
+    private func newEvent(atY y: CGFloat) {
+        let start = time(atY: y)
+        model.eventDraft = EventDraft(start: start, end: start.addingTimeInterval(3600),
+                                      calendarTitle: model.classes.defaultCalendarTitle)
+    }
+
+    /// The grid time at a vertical position, snapped down to the half hour.
+    private func time(atY y: CGFloat) -> Date {
+        let minutes = Int(y / hourHeight * 60) / 30 * 30
+        return Calendar.current.date(byAdding: .minute, value: max(0, minutes), to: Calendar.current.startOfDay(for: day))!
     }
 
     private func y(of date: Date) -> CGFloat {
         let c = Calendar.current.dateComponents([.hour, .minute], from: date)
-        let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0) - Self.firstHour * 60
-        return CGFloat(minutes) / 60 * hourHeight
+        return CGFloat((c.hour ?? 0) * 60 + (c.minute ?? 0)) / 60 * hourHeight
     }
 
     private func height(of b: BoardBlock) -> CGFloat { CGFloat(b.end.timeIntervalSince(b.start) / 3600) * hourHeight - 2 }
 
-    private func hourLabel(_ h: Int) -> String { String(h > 12 ? h - 12 : h) }
-
     private func color(for b: BoardBlock) -> Color {
-        if b.kind == .graded { return Ink.red }
+        if b.kind == .graded, b.laneCode == nil { return Ink.red }
         return b.laneCode.flatMap { model.store.lane(code: $0)?.colorHex }.map { Color(hex: $0) } ?? Color(hex: "#A9B4C9")
     }
 }
 
+/// An event on the grid. Light theme: a solid course plate. Dark theme: a tinted card with a leading bar.
+/// Dashed = a block Sean placed for a task.
 struct BlockView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
     let block: BoardBlock
     let hourHeight: CGFloat
     let color: Color
+    var compact = false
     @State private var stretch: CGFloat = 0
 
-    /// Dashed = a block Sean placed (in CalMe, or a course study block in his calendar); everything else solid.
-    private var solid: Bool { !(block.kind == .placed || (block.kind == .calendarBlock && block.laneCode != nil)) }
+    private var placed: Bool { block.kind == .placed }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(block.title).font(.body(12, bold: true)).lineLimit(2)
-            if !block.subtitle.isEmpty { Text(block.subtitle).font(.body(11)).lineLimit(1) }
-        }
-        .foregroundStyle(block.kind == .graded ? Ink.onAccent : solid ? Ink.onFill : Ink.fg)
-        .padding(.horizontal, 6).padding(.vertical, 2)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 7).fill(solid ? color : color.opacity(0.10)))
-        .overlay {
-            if !solid {
-                RoundedRectangle(cornerRadius: 7).strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(block.title).font(.body(12, bold: true)).lineLimit(compact ? 1 : 2)
+                if block.kind == .graded && !compact {
+                    Text(block.subtitle.isEmpty ? "graded" : "graded, \(block.subtitle)").font(.body(10, bold: true))
+                } else if !compact, block.end.timeIntervalSince(block.start) >= 3000 {
+                    Text("\(TimeCopy.time(block.start)) to \(TimeCopy.time(block.end))").font(.body(11)).opacity(0.85)
+                }
             }
+            .foregroundStyle(textColor)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(fill)
+            .overlay(alignment: .leading) { if scheme == .dark && !placed { Rectangle().fill(color).frame(width: 3) } }
+            .overlay { if placed { RoundedRectangle(cornerRadius: 5).strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3])) } }
+            .clipShape(RoundedRectangle(cornerRadius: scheme == .dark ? 5 : 3))
         }
+        .buttonStyle(.plain)
         .padding(.bottom, -stretch)
-        .overlay(alignment: .bottom) { if block.kind == .placed { resizeHandle } }
-        .clipped()
-        .modifier(DraggableIfPlaced(itemID: block.kind == .placed ? block.itemID : nil))
-        .modifier(OpensInspector(itemID: block.itemID))
-        .accessibilityElement(children: .ignore)
+        .overlay(alignment: .bottom) { if placed && !compact { resizeHandle } }
+        .modifier(DraggableIfPlaced(itemID: placed ? block.itemID : nil))
         .accessibilityLabel(Text("\(block.title), \(TimeCopy.time(block.start)) to \(TimeCopy.time(block.end))"))
+    }
+
+    private var fill: Color {
+        if placed { return color.opacity(0.12) }
+        return scheme == .dark ? color.opacity(0.28) : color
+    }
+    private var textColor: Color { scheme == .dark || placed ? Ink.fg : Ink.onFill }
+
+    private func open() {
+        if let id = block.itemID { model.inspecting = model.store.item(id: id); return }
+        let eventID = String(block.id.dropFirst(3))
+        guard let e = model.events.first(where: { $0.id == eventID }) else { return }
+        model.eventDraft = EventDraft(id: e.id, title: e.title, start: e.start, end: e.end, allDay: e.isAllDay, calendarTitle: e.calendarName)
     }
 
     private var resizeHandle: some View {
@@ -119,20 +132,27 @@ struct BlockView: View {
     }
 }
 
-/// Blocks tied to an item are buttons, so the keyboard can open their details too.
-private struct OpensInspector: ViewModifier {
-    @Environment(AppModel.self) private var model
-    let itemID: UUID?
-    func body(content: Content) -> some View {
-        if let itemID {
-            Button { model.inspecting = model.store.item(id: itemID) } label: { content }.buttonStyle(.plain)
-        } else { content }
-    }
-}
-
 private struct DraggableIfPlaced: ViewModifier {
     let itemID: UUID?
     func body(content: Content) -> some View {
         if let itemID { content.draggable(itemID.uuidString) } else { content }
+    }
+}
+
+/// Hour labels for the left gutter: "8 AM", "Noon".
+struct HourGutter: View {
+    var hourHeight: CGFloat = 46
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<HourGrid.hours, id: \.self) { h in
+                Text(label(h)).font(.body(11)).foregroundStyle(Ink.muted)
+                    .frame(width: 52, height: hourHeight, alignment: .topTrailing)
+                    .offset(y: h == 0 ? 0 : -7)
+                    .id(h)
+            }
+        }
+    }
+    private func label(_ h: Int) -> String {
+        switch h { case 0: "12 AM"; case 12: "Noon"; case 13...: "\(h - 12) PM"; default: "\(h) AM" }
     }
 }

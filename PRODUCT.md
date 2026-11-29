@@ -40,8 +40,10 @@ A Woday-style day planner (timeline, rollover, quick add, an AI assistant) built
 
 ## Brand Commitments
 
-- The term map's colour key is binding: **blue = week**, **red = graded**, **green = lectures/sections with checkboxes**.
-- The visual direction is the term-map "whiteboard" family (Sean chose it), described as "clean, homey".
+- Look (Sean's choice, Nov 29 2026): **light theme = campus wayfinding** (white ground, solid course-colour plates, bold headings), **dark theme = Apple-native** (system greys, tinted course events with a leading bar). The app follows the Mac's appearance. The term-map whiteboard look is retired.
+- The week view looks and works like Apple Calendar: month heading, ‹ Today › on the right, all-day row, hour labels, click to add.
+- Red means graded work only.
+- Everything is user-editable, with + buttons wherever things can be added; the AI is optional help.
 
 ## Evidence on Hand
 

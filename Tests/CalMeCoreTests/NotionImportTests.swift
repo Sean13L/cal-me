@@ -32,10 +32,10 @@ struct NotionImportTests {
         #expect(q9.status == .doing)
     }
 
-    @Test func todoUndatedGoesToInbox() throws {
+    @Test func todoUndatedGoesToThisWeek() throws {
         let store = try emptyStore()
-        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store)
-        #expect(store.inbox().map(\.title).contains("MATH137 4.5 - 4.7 Chapter Problems"))
+        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, today: d("2026-11-29 11:00"))
+        #expect(store.weekList(weekOf: d("2026-11-29")).map(\.title).contains("MATH137 4.5 - 4.7 Chapter Problems"))
     }
 
     @Test func emptyTitleAndDroppedCourseSkipped() throws {

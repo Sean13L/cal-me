@@ -70,6 +70,21 @@ public enum BoardLayout {
         return assignColumns(blocks.sorted { ($0.start, $0.end) < ($1.start, $1.end) })
     }
 
+    /// The all-day row: all-day calendar events, then graded work with no time.
+    public static func allDay(day: Date, events: [CalEvent], items: [Item], calendar cal: Calendar = .current) -> [BoardBlock] {
+        let interval = cal.dateInterval(of: .day, for: day)!
+        let evs = events.filter { $0.isAllDay && $0.start < interval.end && $0.end > interval.start }.map {
+            BoardBlock(id: "ev:\($0.id)", kind: .calendarBlock, title: $0.displayTitle, subtitle: "",
+                       laneCode: $0.courseCode, start: $0.start, end: $0.end, itemID: nil)
+        }
+        let graded = items.filter { $0.kind.isGraded && !$0.dueHasTime && ($0.due.map(interval.contains) ?? false) }.map {
+            BoardBlock(id: "item:\($0.id)", kind: .graded,
+                       title: [$0.lane?.code.replacingOccurrences(of: " ", with: ""), $0.shortTitle].compactMap { $0 }.joined(separator: " "),
+                       subtitle: $0.weight, laneCode: $0.lane?.code, start: $0.due!, end: $0.due!, itemID: $0.id)
+        }
+        return evs + graded
+    }
+
     /// Greedy columns within each cluster of overlapping blocks.
     static func assignColumns(_ sorted: [BoardBlock]) -> [BoardBlock] {
         var out = sorted

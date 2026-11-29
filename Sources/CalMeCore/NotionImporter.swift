@@ -14,7 +14,7 @@ public enum NotionImporter {
     static let courseAliases: [String: String?] = ["EC 120": "ECON 101", "BU 111": nil]
 
     @MainActor
-    public static func importExport(folder: URL, into store: PlannerStore) throws -> NotionImportReport {
+    public static func importExport(folder: URL, into store: PlannerStore, today: Date = Date()) throws -> NotionImportReport {
         var report = NotionImportReport()
         var seen: [String: Int] = [:] // repeated titles in one export stay separate items
         let files = (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? []
@@ -25,7 +25,7 @@ public enum NotionImporter {
             if header.contains("Course") && header.contains("Type") {
                 for row in rows { importDeadline(row, store: store, report: &report, seen: &seen) }
             } else if header.contains("Task name") {
-                for row in rows { importTodo(row, store: store, report: &report, seen: &seen) }
+                for row in rows { importTodo(row, store: store, report: &report, seen: &seen, today: today) }
             }
         }
         for md in files where md.pathExtension == "md" { importCoursePage(md, store: store) }
@@ -77,14 +77,15 @@ public enum NotionImporter {
     }
 
     @MainActor
-    private static func importTodo(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int]) {
+    private static func importTodo(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int], today: Date) {
         let title = (row["Task name"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { report.skipped += 1; return }
         let due = parseDate(row["Due date"] ?? "")
         upsert(title: title, laneCode: CourseCode.normalize(title).flatMap(resolveLane), store: store, report: &report, seen: &seen) { item in
             item.kind = .task
-            item.due = due?.date; item.dueHasTime = due?.hasTime ?? false
-            item.scope = due == nil ? .someday : .day
+            // Undated Notion to-dos land in this week's checklist.
+            item.due = due?.date ?? Calendar.current.startOfDay(for: today); item.dueHasTime = due?.hasTime ?? false
+            item.scope = due == nil ? .week : .day
             advance(item, to: statusFor(row["Status"] ?? ""))
         }
     }

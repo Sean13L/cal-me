@@ -29,11 +29,11 @@ struct ExporterTests {
         #expect(item.blockMinutes == 60)
     }
 
-    @Test func undatedQuickAddLandsInInbox() throws {
+    @Test func undatedQuickAddLandsToday() throws {
         let store = try emptyStore()
-        let item = store.addTask(QuickAddParser.parse("email TA about regrade", now: d("2026-11-29 11:00"), knownLanes: []))
-        #expect(item.scope == .someday)
-        #expect(store.inbox().contains(item))
+        let item = store.addTask(QuickAddParser.parse("email TA about regrade", now: d("2026-11-29 11:00"), knownLanes: []), today: d("2026-11-29 11:00"))
+        #expect(item.scope == .day)
+        #expect(store.dayList(d("2026-11-29")).contains(item))
     }
 
     @Test func convertAllDayIsIdempotent() throws {

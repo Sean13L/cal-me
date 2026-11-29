@@ -16,7 +16,7 @@ struct MonthView: View {
             RailCard(title: "This month") {
                 if monthTasks.isEmpty {
                     Text("No month goals yet. Type one with \"this month\" in quick add.")
-                        .font(.hand(16)).foregroundStyle(Ink.muted)
+                        .font(.body(13)).foregroundStyle(Ink.muted)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), alignment: .leading)], alignment: .leading) {
                     ForEach(monthTasks) { CheckRow(item: $0) }
@@ -24,7 +24,7 @@ struct MonthView: View {
             }
             HStack(spacing: 8) {
                 ForEach(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], id: \.self) {
-                    Text($0).font(.hand(18)).foregroundStyle(Ink.blue).frame(maxWidth: .infinity, alignment: .leading)
+                    Text($0).font(.body(13, bold: true)).foregroundStyle(Ink.blue).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
@@ -54,10 +54,10 @@ private struct MonthCell: View {
         let today = Calendar.current.isDateInToday(day)
 
         VStack(alignment: .leading, spacing: 2) {
-            Text(TimeCopy.format(day, "d")).font(.hand(18)).foregroundStyle(today ? Ink.amber : Ink.fg)
+            Text(TimeCopy.format(day, "d")).font(.body(14, bold: true)).foregroundStyle(today ? Ink.amber : Ink.fg)
             ForEach(graded.prefix(3)) { item in
                 Text([item.lane?.code.replacingOccurrences(of: " ", with: ""), item.shortTitle].compactMap { $0 }.joined(separator: " "))
-                    .font(.hand(15)).foregroundStyle(Ink.red).lineLimit(1)
+                    .font(.body(12, bold: true)).foregroundStyle(Ink.red).lineLimit(1)
                     .strikethrough(item.isDone)
             }
             if !tasks.isEmpty {

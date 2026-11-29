@@ -1,7 +1,7 @@
 import SwiftUI
 import CalMeCore
 
-/// Top bar, the selected view, and the fold-away desk rail (the "board with a rail" layout).
+/// Toolbar, the period header, the selected view, and the side panel.
 struct MainWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -10,65 +10,58 @@ struct MainWindow: View {
     var body: some View {
         VStack(spacing: 0) {
             TopBar()
-            HStack(alignment: .top, spacing: 16) {
-                Group {
-                    switch model.selectedTab {
-                    case .week: WeekBoardView()
-                    case .today: TodayView()
-                    case .month: MonthView()
-                    case .term: TermView()
+            HStack(alignment: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    PeriodHeader()
+                    Group {
+                        switch model.selectedTab {
+                        case .week: WeekCalendarView()
+                        case .today: CalendarDays(days: [model.anchorDate])
+                        case .month: MonthView().padding(.horizontal, 20)
+                        case .term: TermView().padding(.horizontal, 20)
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if !model.railFolded {
-                    Rail().frame(width: 352).transition(.move(edge: .trailing).combined(with: .opacity))
+                    Rail().padding(.horizontal, 12).frame(width: 340)
+                        .background(Ink.surface)
+                        .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
         }
-        .ignoresSafeArea(.container, edges: .top) // the top bar shares the window buttons' row
+        .ignoresSafeArea(.container, edges: .top) // the toolbar shares the window buttons' row
         .background(WhiteboardBackground())
         .foregroundStyle(Ink.fg)
+        .tint(Ink.accent)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: model.railFolded)
         .task(id: model.anchorDate) { await model.reloadClasses() }
+        .onChange(of: model.anchorDate) { model.selectedDay = model.anchorDate }
         .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {
             if let item = model.inspecting { ItemInspector(item: item).inspectorColumnWidth(min: 320, ideal: 360) }
         }
-        .sheet(isPresented: Binding(get: { model.showingAI }, set: { model.showingAI = $0 })) {
-            AIPanel().environment(model)
+        .sheet(item: Binding(get: { model.eventDraft }, set: { model.eventDraft = $0 })) { EventEditor(draft: $0).environment(model) }
+        .sheet(item: Binding(get: { model.adding }, set: { model.adding = $0 })) { AddItemSheet(kind: $0).environment(model) }
+        .sheet(isPresented: Binding(get: { model.showingSettings }, set: { model.showingSettings = $0 })) {
+            SettingsSheet().environment(model)
         }
-        .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in
-            CoursePage(lane: lane).environment(model)
-        }
-        // Every change on the main context (clicks, quick add, AI applies) is undoable with ⌘Z.
+        .sheet(isPresented: Binding(get: { model.showingAI }, set: { model.showingAI = $0 })) { AIPanel().environment(model) }
+        .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in CoursePage(lane: lane).environment(model) }
+        // Every change on the main context (clicks, adds, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
     }
 }
 
-struct WeekBoardView: View {
-    @Environment(AppModel.self) private var model
+/// Settings inside the app, with a close button.
+struct SettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
-        let week = model.store.weekInterval(of: model.anchorDate)
-        VStack(spacing: 4) {
-        if model.isLoadingClasses && model.events.isEmpty {
-            Text("Loading your calendar…").font(.body(13)).foregroundStyle(Ink.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .trailing, spacing: 0) {
+            Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 18)) }
+                .buttonStyle(.borderless).foregroundStyle(Ink.muted).keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Close settings").padding([.top, .trailing], 12)
+            SettingsView()
         }
-        HStack(alignment: .top, spacing: 8) {
-            ForEach(0..<7, id: \.self) { i in
-                DayColumn(day: Calendar.current.date(byAdding: .day, value: i, to: week.start)!)
-            }
-        }
-        .padding(.bottom, 16)
-        }
-    }
-}
-
-/// Stand-in for views built in Task 10.
-struct PlaceholderView: View {
-    let title: String
-    var body: some View {
-        Text(title).font(.hand(30)).foregroundStyle(Ink.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

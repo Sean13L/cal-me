@@ -17,6 +17,13 @@ import CalMeCore
     var anchorDate = Date()
     var railFolded = false
     var showingAI = false
+    var showingSettings = false
+    /// The day the rail's checklist follows (click a day heading to pick it).
+    var selectedDay = Date()
+    /// An Apple Calendar event being added or edited.
+    var eventDraft: EventDraft?
+    /// The add form, open for a kind of thing.
+    var adding: AddKind?
     /// Bumped by ⌘N; the top bar focuses quick add when it changes.
     var quickAddFocusRequest = 0
     var inspecting: Item?
@@ -98,7 +105,14 @@ import CalMeCore
         if let due = item.due {
             return "Added to \(TimeCopy.format(due, "EEE MMM d"))\(item.blockStart != nil ? ", blocked at \(TimeCopy.time(due))" : "")"
         }
-        return "Added to the Inbox"
+        return "Added to today's to-dos"
+    }
+
+    /// Deletes an item (and its subtasks); ⌘Z brings it back.
+    func delete(_ item: Item) {
+        if inspecting == item { inspecting = nil }
+        store.context.delete(item)
+        changed()
     }
 
     func changed() {

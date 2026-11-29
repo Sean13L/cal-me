@@ -31,7 +31,7 @@ struct TermView: View {
                                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), alignment: .top)], alignment: .leading, spacing: 8) {
                                             ForEach(courses) { lane in
                                                 VStack(alignment: .leading, spacing: 2) {
-                                                    Text(lane.code).font(.hand(19)).padding(.horizontal, 6)
+                                                    Text(lane.code).font(.title(14)).padding(.horizontal, 6)
                                                         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.lane(lane.colorHex), lineWidth: 2))
                                                     TermCell(term: term, lane: lane, week: w)
                                                 }
@@ -58,7 +58,7 @@ struct TermView: View {
                             ForEach(courses) { lane in
                                 GridRow {
                                     Button { model.openCourse = lane } label: {
-                                        Text(lane.code).font(.hand(24))
+                                        Text(lane.code).font(.title(16)).fixedSize()
                                             .padding(.horizontal, 10)
                                             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.lane(lane.colorHex), lineWidth: 2))
                                     }
@@ -83,7 +83,7 @@ struct TermView: View {
                 }
             }
         } else {
-            PlaceholderView(title: "No term yet. Add one in Settings.")
+            Text("No term yet. Add one in Settings › Term.").font(.body(15)).foregroundStyle(Ink.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -93,7 +93,7 @@ struct TermView: View {
             model.selectedTab = .week
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(tc.weekLabel(w)).font(.hand(20)).foregroundStyle(Ink.blue).lineLimit(1).fixedSize()
+                Text(tc.weekLabel(w)).font(.body(15, bold: true)).foregroundStyle(Ink.blue).lineLimit(1).fixedSize()
                 if w == current { tag("this week", filled: true) }
                 if w == tc.examWeek { tag("exams", filled: false) }
             }
@@ -127,7 +127,7 @@ struct TermCell: View {
 
         VStack(alignment: .leading, spacing: 4) {
             if week == term.readingWeek {
-                Text("Reading week, no classes").font(.hand(17)).foregroundStyle(Ink.amber)
+                Text("Reading week, no classes").font(.body(13, bold: true)).foregroundStyle(Ink.amber)
             }
             ForEach(graded) { item in
                 VStack(alignment: .leading, spacing: 0) {
@@ -138,14 +138,16 @@ struct TermCell: View {
                 }
             }
             ForEach(order, id: \.self) { group in
-                if !group.isEmpty { Text(group).font(.hand(16)).foregroundStyle(Ink.green) }
+                if !group.isEmpty { Text(group).font(.body(12, bold: true)).foregroundStyle(Ink.muted) }
                 ForEach(groups[group] ?? []) { section in
-                    CheckRow(item: section, size: 16, lineLimit: nil)
+                    CheckRow(item: section, size: 13, lineLimit: nil)
                 }
             }
-            if graded.isEmpty && sections.isEmpty && week != term.readingWeek {
-                Text("no topics yet").font(.hand(15)).foregroundStyle(Ink.muted)
+            Button { model.adding = .section(laneCode: lane.code, week: week) } label: {
+                Label(graded.isEmpty && sections.isEmpty ? "Add a topic" : "Add", systemImage: "plus").font(.body(12))
             }
+            .buttonStyle(.borderless).foregroundStyle(Ink.muted)
+            .accessibilityLabel("Add a topic to \(lane.code) for this week")
         }
     }
 }

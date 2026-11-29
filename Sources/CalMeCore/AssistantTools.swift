@@ -55,7 +55,7 @@ public enum ToolError: Error, Equatable, LocalizedError {
             spec("list_items", "Tasks and graded items due between two dates (inclusive), optionally for one course like \"MATH 137\".",
                  ["from": date, "to": date, "lane": ["type": "string"]], ["from", "to"]),
             spec("get_course", "A course's meeting times, grade weights, rules, and upcoming graded items.", ["code": ["type": "string"]], ["code"]),
-            spec("create_item", "Add a task. Without a due date it goes to the Inbox.",
+            spec("create_item", "Add a task. Without a due date it goes on today's to-dos.",
                  ["title": ["type": "string"], "lane": ["type": "string"], "due": dateTime,
                   "scope": ["type": "string", "enum": Scope.allCases.map(\.rawValue)],
                   "kind": ["type": "string", "enum": ItemKind.allCases.map(\.rawValue)]], ["title"]),
@@ -167,7 +167,7 @@ public enum ToolError: Error, Equatable, LocalizedError {
         case "create_item":
             let title = try a.required("title")
             if let due = try a.optionalDateTime("due") { return "Add \"\(title)\" on \(TimeCopy.format(due.date, "EEE MMM d"))" }
-            return "Add \"\(title)\" to the Inbox"
+            return "Add \"\(title)\" to today's to-dos"
         case "update_item":
             // Spell out every change so approving never hides an overwrite.
             var changes: [String] = []

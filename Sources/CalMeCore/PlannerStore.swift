@@ -60,12 +60,6 @@ import SwiftData
             .sorted { ($0.lane?.code ?? "", $0.sortIndex) < ($1.lane?.code ?? "", $1.sortIndex) }
     }
 
-    /// Undated, unfinished, top-level work that isn't a term-map section.
-    public func inbox() -> [Item] {
-        allItems().filter { $0.due == nil && $0.parent == nil && $0.kind != .section && !$0.isDone }
-            .sorted { $0.sortIndex < $1.sortIndex }
-    }
-
     @discardableResult
     public func upsert(externalId: String, source: String, make: () -> Item, update: (Item) -> Void) -> Item {
         var fd = FetchDescriptor<Item>(predicate: #Predicate { $0.externalId == externalId })

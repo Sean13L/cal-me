@@ -46,13 +46,14 @@ public enum Exporter {
 extension PlannerStore {
     /// Creates an item from quick add (or a converted calendar event). With `externalId` it is re-runnable.
     @discardableResult
-    public func addTask(_ r: QuickAddResult, externalId: String? = nil) -> Item {
+    public func addTask(_ r: QuickAddResult, externalId: String? = nil, today: Date = Date()) -> Item {
         let apply: (Item) -> Void = { item in
             item.title = r.title
             item.lane = r.laneCode.flatMap(self.lane(code:))
-            item.due = r.due
+            // No date given: it belongs to today's to-dos (there is no Inbox).
+            item.due = r.due ?? Calendar.current.startOfDay(for: today)
             item.dueHasTime = r.dueHasTime
-            item.scope = r.due == nil ? .someday : r.scope
+            item.scope = r.scope == .someday ? .day : r.scope
             item.priority = r.priority
             if let minutes = r.blockMinutes, r.dueHasTime, let due = r.due {
                 item.blockStart = due

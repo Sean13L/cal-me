@@ -17,7 +17,7 @@ struct CoursePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(lane.code).font(.hand(40))
+                    Text(lane.code).font(.title(28))
                         .padding(.horizontal, 12)
                         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.lane(lane.colorHex), lineWidth: 2))
                     Text(lane.name).font(.body(16, bold: true)).foregroundStyle(Ink.muted)
@@ -43,11 +43,12 @@ struct CoursePage: View {
                         }
                     }
                 }
-                RailCard(title: "Everything for \(lane.code)") {
+                RailCard(title: "Everything for \(lane.code)", addLabel: "Add an assessment for \(lane.code)",
+                         onAdd: { model.adding = .assessment(laneCode: lane.code) }) {
                     ForEach(items) { item in
                         HStack(alignment: .firstTextBaseline) {
                             CheckRow(item: item, ink: item.kind.isGraded ? Ink.red : Ink.green)
-                            Text(item.due.map { TimeCopy.format($0, "MMM d") } ?? "Inbox").font(.body(13)).foregroundStyle(Ink.muted)
+                            Text(item.due.map { TimeCopy.format($0, "MMM d") } ?? "No date").font(.body(13)).foregroundStyle(Ink.muted)
                             WeightPill(text: item.kind.isGraded ? item.weight : "")
                         }
                     }

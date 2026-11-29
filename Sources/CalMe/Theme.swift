@@ -1,27 +1,28 @@
 import SwiftUI
-import CoreText
 import CalMeCore
 
-/// The term-map whiteboard palette. Colour roles are binding: blue = week/day heads,
-/// red = graded only, green = ticks only, amber = today and rollover only.
+/// Light = campus wayfinding (white ground, solid course plates); dark = Apple-native (system greys,
+/// tinted events with a leading bar). Roles: red = graded only, accent = actions and selection.
 enum Ink {
-    // Dark (term-map whiteboard) and light variants; the app follows the system appearance.
-    static let ground = Color(light: "#EDF1F6", dark: "#0D1421")
-    static let surface = Color(light: "#FFFFFF", dark: "#151E2F")
-    static let surface2 = Color(light: "#E3E8F0", dark: "#1C273D")
-    static let fg = Color(light: "#132036", dark: "#E4EAF4")
-    static let muted = Color(light: "#56667E", dark: "#95A3B9")
-    static let line = Color(light: "#CBD4E1", dark: "#2A3650")
-    static let blue = Color(light: "#0A6C9A", dark: "#8FDBFB")
-    static let red = Color(light: "#C4372B", dark: "#FF7266")
-    static let green = Color(light: "#15793C", dark: "#8EF5A8")
-    static let amber = Color(light: "#966000", dark: "#F5B84B")
-    static let amberSoft = Color(light: "#FBEFD0", dark: "#443514")
-    /// Text on red and amber fills.
-    static let onAccent = Color(light: "#FFFFFF", dark: "#10151F")
-    /// Text on course colour fills: always dark, the fills are light in both themes.
-    static let onFill = Color(hex: "#10151F")
-    static let grid = Color(light: "#132036", dark: "#8FDBFB").opacity(0.06)
+    static let ground = Color(light: "#F7F7F5", dark: "#1E1E1F")
+    static let surface = Color(light: "#FFFFFF", dark: "#262628")
+    static let surface2 = Color(light: "#EEEFF1", dark: "#3A3A3D")
+    static let fg = Color(light: "#111418", dark: "#F2F2F3")
+    static let muted = Color(light: "#5D6470", dark: "#9A9AA0")
+    static let line = Color(light: "#E2E4E8", dark: "#3A3A3D")
+    static let accent = Color(light: "#0B57D0", dark: "#0A84FF")
+    static let red = Color(light: "#B3261E", dark: "#FF6B60")
+    static let now = Color(light: "#E0362C", dark: "#FF453A")
+    static let todayPill = Color(light: "#C4291F", dark: "#FF453A")
+    /// Text on accent, red and today fills.
+    static let onAccent = Color.white
+    /// Text on solid course fills (light theme); tinted fills (dark) use fg.
+    static let onFill = Color(hex: "#111418")
+    // Kept names from the first look, remapped to the new roles.
+    static var blue: Color { fg }
+    static var green: Color { fg }
+    static var amber: Color { accent }
+    static let amberSoft = Color(light: "#E8F0FE", dark: "#1C2B44")
 
     static func lane(_ hex: String?) -> Color { hex.map { Color(hex: $0) } ?? muted }
 }
@@ -40,36 +41,11 @@ extension Color {
 }
 
 extension Font {
-    /// Patrick Hand: heads, ticks and red ink.
-    static func hand(_ size: CGFloat) -> Font { .custom("PatrickHand-Regular", size: size) }
-    /// Atkinson Hyperlegible: body text and times.
-    static func body(_ size: CGFloat, bold: Bool = false) -> Font {
-        .custom(bold ? "AtkinsonHyperlegible-Bold" : "AtkinsonHyperlegible-Regular", size: size)
-    }
+    static func body(_ size: CGFloat, bold: Bool = false) -> Font { .system(size: size, weight: bold ? .semibold : .regular) }
+    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .bold) }
 }
 
-enum Fonts {
-    /// Registers the bundled OFL fonts for this process only.
-    static func register() {
-        let bundle = CalMeCore.resourceBundle(named: "CalMe_CalMe", fallback: .module)
-        for name in ["PatrickHand-Regular", "AtkinsonHyperlegible-Regular", "AtkinsonHyperlegible-Bold"] {
-            guard let url = bundle.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
-                    ?? bundle.url(forResource: name, withExtension: "ttf") else { continue }
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        }
-    }
-}
-
-/// The dotted 32 pt whiteboard grid behind every view.
+/// Plain window ground (the whiteboard grid is gone in the new look).
 struct WhiteboardBackground: View {
-    var body: some View {
-        Canvas { ctx, size in
-            var path = Path()
-            stride(from: 0, through: size.width, by: 32).forEach { path.addRect(CGRect(x: $0, y: 0, width: 1, height: size.height)) }
-            stride(from: 0, through: size.height, by: 32).forEach { path.addRect(CGRect(x: 0, y: $0, width: size.width, height: 1)) }
-            ctx.fill(path, with: .color(Ink.grid))
-        }
-        .background(Ink.ground)
-        .ignoresSafeArea()
-    }
+    var body: some View { Ink.ground.ignoresSafeArea() }
 }

@@ -7,7 +7,6 @@ struct CalMeApp: App {
     @State private var model: AppModel
 
     init() {
-        Fonts.register()
         let container: ModelContainer
         do { container = try makeContainer(inMemory: false) } catch { fatalError("CalMe could not open its data store: \(error)") }
         _model = State(initialValue: AppModel(container: container))

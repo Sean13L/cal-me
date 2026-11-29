@@ -15,7 +15,7 @@ struct AIPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Ask AI").font(.hand(28)).foregroundStyle(Ink.blue)
+                Text("Ask AI").font(.title(20)).foregroundStyle(Ink.blue)
                 Spacer()
                 if !providers.isEmpty {
                     Picker("AI", selection: $selected) {
@@ -28,14 +28,14 @@ struct AIPanel: View {
 
             if providers.isEmpty {
                 Text("No AI found. Install Claude Code or Codex, or turn on Apple Intelligence in System Settings.")
-                    .font(.hand(18)).foregroundStyle(Ink.muted)
+                    .font(.body(14)).foregroundStyle(Ink.muted)
                 Spacer()
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         if transcript.isEmpty {
                             Text("Try \"plan tomorrow around my classes, I need 2 h for A09\" or \"what's left for MATH 137 before the final?\"")
-                                .font(.hand(17)).foregroundStyle(Ink.muted)
+                                .font(.body(14)).foregroundStyle(Ink.muted)
                         }
                         ForEach(transcript.indices, id: \.self) { i in
                             let line = transcript[i]
@@ -73,7 +73,7 @@ struct AIPanel: View {
             RailCard(title: "Waiting for your OK", amber: true) {
                 ForEach(model.pendingProposals) { change in
                     HStack {
-                        Text(change.summary).font(.hand(18)).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(change.summary).font(.body(14)).frame(maxWidth: .infinity, alignment: .leading)
                         Button("Apply") {
                             Task { applyError = await model.apply(change) ?? "" }
                         }

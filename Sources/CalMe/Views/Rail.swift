@@ -1,7 +1,7 @@
 import SwiftUI
 import CalMeCore
 
-/// The fold-away desk rail: from yesterday, still on your plate, today, coming up.
+/// The side panel: from yesterday, the selected day's to-dos, this week's checklist, and what's graded next.
 struct Rail: View {
     @Environment(AppModel.self) private var model
     @AppStorage("dayEnd") private var dayEnd = 21
@@ -10,69 +10,74 @@ struct Rail: View {
     var body: some View {
         let _ = model.revision
         let now = Date()
+        let day = model.selectedTab == .term || model.selectedTab == .month ? now : model.selectedDay
         let leftovers = model.store.rolloverCandidates(today: now)
-        // On the Today tab the checklist follows the day being shown.
-        let listDay = model.selectedTab == .today ? model.anchorDate : now
-        let today = model.store.dayList(now)
-        let shown = model.store.dayList(listDay)
-        let gradedShown = model.selectedTab == .today ? model.store.graded(in: Calendar.current.dateInterval(of: .day, for: listDay)!) : []
+        let dayItems = model.store.dayList(day)
+        let gradedDay = model.store.graded(in: Calendar.current.dateInterval(of: .day, for: day)!)
+        let week = model.store.weekList(weekOf: day)
         let evening = Calendar.current.component(.hour, from: now) >= dayEnd - 2
-        let unfinished = today.filter { !$0.isDone }
+        let unfinishedToday = model.store.dayList(now).filter { !$0.isDone }
 
         ScrollView {
             VStack(spacing: 12) {
                 if model.calendarAccess == .denied {
                     RailCard(title: "Calendar access is off", amber: true) {
-                        Text("CalMe can't show your classes until it may read your calendars. It only reads them.")
-                            .font(.body(14))
+                        Text("CalMe can't show or add events until it may use your calendars.").font(.body(13))
                         Button("Open Privacy Settings") {
                             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
                         }
-                        .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 8)
+                        .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 6)
                     }
                 }
                 if !autoMove && !leftovers.isEmpty {
                     RailCard(title: "From yesterday, \(leftovers.count) left", amber: true) {
-                        ForEach(leftovers) { CheckRow(item: $0, ink: Ink.fg) }
+                        ForEach(leftovers) { CheckRow(item: $0) }
                         HStack(spacing: 8) {
                             Button("Move all to today") { move(leftovers, to: now) }.buttonStyle(InkButtonStyle(primary: true))
                             Menu("Choose a day") {
                                 ForEach(1..<8, id: \.self) { offset in
-                                    let day = Calendar.current.date(byAdding: .day, value: offset, to: now)!
-                                    Button(TimeCopy.format(day, "EEEE, MMM d")) { move(leftovers, to: day) }
+                                    let d = Calendar.current.date(byAdding: .day, value: offset, to: now)!
+                                    Button(TimeCopy.format(d, "EEEE, MMM d")) { move(leftovers, to: d) }
                                 }
                             }
-                            .menuStyle(.button).buttonStyle(InkButtonStyle()).fixedSize()
+                            .fixedSize()
                         }
-                        .padding(.top, 8)
+                        .padding(.top, 6)
                     }
                 }
-                if !autoMove && evening && !unfinished.isEmpty {
+                if !autoMove && evening && !unfinishedToday.isEmpty {
                     RailCard(title: "Still on your plate today", amber: true) {
-                        ForEach(unfinished) { CheckRow(item: $0, ink: Ink.fg) }
+                        ForEach(unfinishedToday) { CheckRow(item: $0) }
                         Button("Move to tomorrow") {
-                            move(unfinished, to: Calendar.current.date(byAdding: .day, value: 1, to: now)!)
+                            move(unfinishedToday, to: Calendar.current.date(byAdding: .day, value: 1, to: now)!)
                         }
-                        .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 8)
+                        .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 6)
                     }
                 }
-                RailCard(title: Calendar.current.isDateInToday(listDay) ? "Today" : TimeCopy.format(listDay, "EEEE, MMM d")) {
-                    if shown.isEmpty && gradedShown.isEmpty {
-                        Text("Nothing due yet. Drag a task onto this day's hours or column.").font(.hand(16)).foregroundStyle(Ink.muted)
+                RailCard(title: Calendar.current.isDateInToday(day) ? "Today" : TimeCopy.format(day, "EEEE, MMM d"),
+                         addLabel: "Add a to-do", onAdd: { model.adding = .todo(day: day) }) {
+                    if dayItems.isEmpty && gradedDay.isEmpty {
+                        Text("No to-dos yet. Use + to add one.").font(.body(13)).foregroundStyle(Ink.muted)
                     }
-                    ForEach(gradedShown) { CheckRow(item: $0, ink: Ink.red) }
-                    ForEach(shown) { item in
+                    ForEach(gradedDay) { CheckRow(item: $0, ink: Ink.red) }
+                    ForEach(dayItems) { item in
                         CheckRow(item: item)
-                        ForEach(item.children) { CheckRow(item: $0, size: 15).padding(.leading, 26) }
+                        ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 24) }
                     }
                 }
-                RailCard(title: "Coming up") {
-                    VStack(spacing: 8) {
-                        ForEach(model.store.comingUp(from: now)) { RedTicket(item: $0) }
+                RailCard(title: "This week", addLabel: "Add a weekly to-do", onAdd: { model.adding = .weekly(weekOf: day) }) {
+                    if week.isEmpty {
+                        Text("Nothing for the week yet. Use + to add one.").font(.body(13)).foregroundStyle(Ink.muted)
+                    }
+                    ForEach(week) { CheckRow(item: $0) }
+                }
+                RailCard(title: "Coming up", addLabel: "Add an assessment", onAdd: { model.adding = .assessment(laneCode: nil) }) {
+                    VStack(spacing: 6) {
+                        ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) }
                     }
                 }
             }
-            .padding(.vertical, 16)
+            .padding(.vertical, 12)
         }
         .scrollIndicators(.never)
     }

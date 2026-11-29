@@ -61,3 +61,18 @@ struct BoardLayoutTests {
         #expect(item.blockMinutes == 15)
     }
 }
+
+@MainActor
+struct AllDayRowTests {
+    @Test func allDayRowHasAllDayEventsAndUntimedGraded() throws {
+        let store = try emptyStore()
+        let cs3 = addItem(store, "Case Study 3", due: "2026-12-08")
+        cs3.kind = .assignment
+        let quiz = addItem(store, "Quiz 10", due: "2026-12-08 17:30", time: true)
+        quiz.kind = .quiz
+        let holiday = CalEvent(id: "h", title: "Holiday", start: d("2026-12-08"), end: d("2026-12-09"), isAllDay: true, calendarName: "Holidays")
+        let row = BoardLayout.allDay(day: d("2026-12-08"), events: [holiday], items: [cs3, quiz])
+        #expect(row.map(\.title) == ["Holiday", "Case Study 3"])
+        #expect(row.map(\.kind) == [.calendarBlock, .graded])
+    }
+}
