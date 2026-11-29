@@ -87,16 +87,15 @@ struct RedTicket: View {
     let item: Item
     var body: some View {
         Button { model.inspecting = item } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(item.due.map(ticketTime) ?? "")
-                    .font(.body(13)).foregroundStyle(Ink.muted)
-                    .frame(width: 78, alignment: .leading)
-                Text(ticketTitle).font(.body(13, bold: true)).foregroundStyle(Ink.red)
-                    .lineLimit(1).truncationMode(.tail).layoutPriority(1)
-                Spacer(minLength: 4)
-                WeightPill(text: item.weight)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(ticketTitle).font(.body(13, bold: true)).foregroundStyle(Ink.red).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(item.due.map(ticketTime) ?? "").font(.body(12)).foregroundStyle(Ink.muted)
+                    WeightPill(text: item.weight)
+                }
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10).padding(.vertical, 6)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.red.opacity(0.45)))
             .contentShape(Rectangle())
         }
