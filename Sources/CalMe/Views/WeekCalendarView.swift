@@ -26,6 +26,10 @@ struct CalendarDays: View {
     @State private var mirror = ScrollMirror()
     /// The day this view last scrolled to itself, so an anchor change it caused doesn't scroll it again.
     @State private var settledOn: Date?
+    @State private var frameInWindow: CGRect = .zero
+    @State private var monitor: Any?
+    /// Sideways tracking speed: days move this many points per point the fingers travel (system default is 1).
+    static let swipeSpeed = 1.6
 
     var body: some View {
         VStack(spacing: 0) {
@@ -79,9 +83,11 @@ struct CalendarDays: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(GeometryReader { g in
             Color.clear
-                .onAppear { colWidth = max(1, (g.size.width - gutter) / CGFloat(visible)) }
-                .onChange(of: g.size.width) { colWidth = max(1, (g.size.width - gutter) / CGFloat(visible)) }
+                .onAppear { colWidth = max(1, (g.size.width - gutter) / CGFloat(visible)); frameInWindow = g.frame(in: .global) }
+                .onChange(of: g.size) { colWidth = max(1, (g.size.width - gutter) / CGFloat(visible)); frameInWindow = g.frame(in: .global) }
         })
+        .onAppear(perform: startBoosting)
+        .onDisappear { if let monitor { NSEvent.removeMonitor(monitor) }; monitor = nil }
         .onAppear {
             let target = target(for: model.anchorDate)
             base = Calendar.current.date(byAdding: .day, value: -Self.span, to: target)!
@@ -95,6 +101,31 @@ struct CalendarDays: View {
             withAnimation(Motion.standard) { position.scrollTo(id: target) }
         }
         .onChange(of: visible) { position.scrollTo(id: target(for: model.anchorDate)) }
+    }
+
+    /// Speeds up sideways trackpad scrolling over the day columns (tracking and momentum alike) by handing the
+    /// scroll view a copy of each event with its horizontal distance scaled. Vertical scrolling is untouched.
+    private func startBoosting() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            // Local monitors run on the main thread, so handing the event to main-actor code is safe.
+            nonisolated(unsafe) let e = event
+            nonisolated(unsafe) var out = event
+            MainActor.assumeIsolated { out = boosted(e) }
+            return out
+        }
+    }
+
+    private func boosted(_ e: NSEvent) -> NSEvent {
+        guard e.hasPreciseScrollingDeltas, e.scrollingDeltaX != 0, let content = e.window?.contentView else { return e }
+        let p = CGPoint(x: e.locationInWindow.x, y: content.bounds.height - e.locationInWindow.y)
+        var days = frameInWindow
+        days.origin.x += gutter; days.size.width -= gutter // the hour labels don't scroll
+        guard days.contains(p), let c = e.cgEvent?.copy() else { return e }
+        c.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: c.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2) * Self.swipeSpeed)
+        c.setIntegerValueField(.scrollWheelEventPointDeltaAxis2,
+                               value: Int64((Double(c.getIntegerValueField(.scrollWheelEventPointDeltaAxis2)) * Self.swipeSpeed).rounded()))
+        return NSEvent(cgEvent: c) ?? e
     }
 
     /// Week view lines Today up with the start of its week; anything else (arrows, a picked day) stays put.
@@ -124,12 +155,12 @@ struct CalendarDays: View {
     }
 }
 
-/// Snaps where the trackpad's momentum would end to a day edge, carrying flicks a bit further than the system
-/// does (Apple Calendar travels further per flick), so paging through days feels quick.
+/// Snaps where the trackpad's momentum would end to a day edge. (Flicks already travel further because the
+/// momentum events are sped up with the rest of the swipe; `carry` can push them further still.)
 struct DaySnap: ScrollTargetBehavior {
     let colWidth: CGFloat
     let mirror: ScrollMirror
-    private let carry: CGFloat = 1.3
+    private let carry: CGFloat = 1.0
 
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
         guard colWidth > 0 else { return }
