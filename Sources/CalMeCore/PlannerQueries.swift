@@ -16,9 +16,9 @@ extension PlannerStore {
         return DateInterval(start: start, end: cal.date(byAdding: .day, value: 7, to: start)!)
     }
 
-    /// Day-scope work due that day (top level, plus their subtasks via `children`).
+    /// Day-scope tasks due that day (graded work is shown in red elsewhere; subtasks via `children`).
     public func dayList(_ day: Date) -> [Item] {
-        items(dueIn: dayInterval(day)).filter { $0.scope == .day && $0.kind != .section && $0.parent == nil }
+        items(dueIn: dayInterval(day)).filter { $0.scope == .day && !$0.kind.isGraded && $0.kind != .section && $0.parent == nil }
     }
 
     public func weekList(weekOf date: Date) -> [Item] {
@@ -44,7 +44,7 @@ extension PlannerStore {
         let todayStart = cal.startOfDay(for: today)
         let floor = cal.date(byAdding: .day, value: -7, to: todayStart)!
         return items(dueIn: DateInterval(start: floor, end: todayStart))
-            .filter { $0.scope == .day && !$0.isDone && $0.kind != .section && $0.parent == nil }
+            .filter { $0.scope == .day && !$0.isDone && !$0.kind.isGraded && $0.kind != .section && $0.parent == nil }
     }
 
     /// Moves items to `day`, keeping each one's time of day when it has one.

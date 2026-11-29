@@ -15,22 +15,12 @@ struct CalMeApp: App {
 
     var body: some Scene {
         WindowGroup("CalMe") {
-            DebugClasses()
+            MainWindow()
                 .environment(model)
-                .task { await model.reloadClasses() }
+                .frame(minWidth: 1200, minHeight: 760)
+                .onAppear { model.applyAutoMove() }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.applyAutoMove() }
         }
         .defaultSize(width: 1440, height: 900)
-    }
-}
-
-/// Temporary (Task 8 check, replaced in Task 9): this week's classes as read from Apple Calendar.
-struct DebugClasses: View {
-    @Environment(AppModel.self) private var model
-    var body: some View {
-        List(model.events.filter { !$0.isAllDay }) { e in
-            Text("\(TimeCopy.dayHead(e.start)) \(TimeCopy.time(e.start))  \(e.displayTitle)  [\(e.calendarName)]")
-                .font(.body(14))
-        }
-        .background(WhiteboardBackground())
     }
 }

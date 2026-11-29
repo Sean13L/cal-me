@@ -46,6 +46,14 @@ import CalMeCore
         events = await classes.events(in: week.union(month))
     }
 
+    /// Settings › Auto-move: unfinished day items from the past week roll onto today by themselves.
+    func applyAutoMove() {
+        guard UserDefaults.standard.bool(forKey: "autoMove") else { return }
+        let now = Date()
+        store.moveToDay(store.rolloverCandidates(today: now), day: now)
+        changed()
+    }
+
     func changed() {
         try? store.save()
         revision += 1

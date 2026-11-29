@@ -89,6 +89,9 @@ public struct GradePart: Codable, Hashable, Sendable {
     }
 
     public var isDone: Bool { status == .done }
+
+    /// "A09" for numbered assignments, otherwise the title ("Quiz 9").
+    public var shortTitle: String { kind == .assignment && !code.isEmpty ? code : title }
 }
 
 public func makeContainer(inMemory: Bool) throws -> ModelContainer {

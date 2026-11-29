@@ -1,0 +1,54 @@
+import SwiftUI
+import CalMeCore
+
+/// Top bar, the selected view, and the fold-away desk rail (the "board with a rail" layout).
+struct MainWindow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TopBar()
+            HStack(alignment: .top, spacing: 16) {
+                Group {
+                    switch model.selectedTab {
+                    case .week: WeekBoardView()
+                    default: PlaceholderView(title: model.selectedTab.rawValue)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !model.railFolded {
+                    Rail().frame(width: 352).transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+        }
+        .background(WhiteboardBackground())
+        .foregroundStyle(Ink.fg)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: model.railFolded)
+        .task(id: model.anchorDate) { await model.reloadClasses() }
+        .preferredColorScheme(.dark)
+    }
+}
+
+struct WeekBoardView: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        let week = model.store.weekInterval(of: model.anchorDate)
+        HStack(alignment: .top, spacing: 8) {
+            ForEach(0..<7, id: \.self) { i in
+                DayColumn(day: Calendar.current.date(byAdding: .day, value: i, to: week.start)!)
+            }
+        }
+        .padding(.bottom, 16)
+    }
+}
+
+/// Stand-in for views built in Task 10.
+struct PlaceholderView: View {
+    let title: String
+    var body: some View {
+        Text(title).font(.hand(30)).foregroundStyle(Ink.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

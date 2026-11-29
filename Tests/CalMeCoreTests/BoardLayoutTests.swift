@@ -1,0 +1,63 @@
+import Testing
+import Foundation
+@testable import CalMeCore
+
+private func ev(_ title: String, _ s: String, _ e: String, allDay: Bool = false) -> CalEvent {
+    CalEvent(id: title + s, title: title, start: d(s), end: d(e), isAllDay: allDay, calendarName: "Calendar")
+}
+
+@MainActor
+struct BoardLayoutTests {
+    @Test func gradedReplacesSameCourseTutorial() throws {
+        let store = try seededStore()
+        let day = d("2026-11-30")
+        let events = [ev("MATH137 - LEC 005", "2026-11-30 10:30", "2026-11-30 11:20"),
+                      ev("MATH137 - TUT 105", "2026-11-30 17:30", "2026-11-30 18:50")]
+        let blocks = BoardLayout.blocks(day: day, events: events, items: store.items(dueIn: DateInterval(start: day, duration: 86_400)))
+        #expect(blocks.map(\.kind) == [.classSession, .graded])
+        #expect(blocks.last?.title == "MATH137 Quiz 9")
+        #expect(blocks.last?.end == d("2026-11-30 18:50")) // takes the slot it replaced
+    }
+
+    @Test func calendarQuizDuplicateDropped() throws {
+        let store = try seededStore()
+        let day = d("2026-11-30")
+        let blocks = BoardLayout.blocks(day: day, events: [ev("MATH 137: Quiz 9", "2026-11-30 17:30", "2026-11-30 18:20")],
+                                        items: store.items(dueIn: DateInterval(start: day, duration: 86_400)))
+        #expect(blocks.map(\.kind) == [.graded])
+    }
+
+    @Test func studyBlockIsCalendarBlock() {
+        let blocks = BoardLayout.blocks(day: d("2026-11-29"), events: [ev("MATH137 3.1, 3.2", "2026-11-29 13:45", "2026-11-29 15:00")], items: [])
+        #expect(blocks.first?.kind == .calendarBlock)
+        #expect(blocks.first?.laneCode == "MATH 137")
+    }
+
+    @Test func allDayExcluded() {
+        let blocks = BoardLayout.blocks(day: d("2026-11-28"), events: [ev("CS135 A09 Q1,2", "2026-11-28", "2026-11-29", allDay: true)], items: [])
+        #expect(blocks.isEmpty)
+    }
+
+    @Test func overlapsSplitColumns() throws {
+        let store = try emptyStore()
+        let a = addItem(store, "A", due: "2026-11-29"); a.blockStart = d("2026-11-29 10:00"); a.blockMinutes = 120
+        let b = addItem(store, "B", due: "2026-11-29"); b.blockStart = d("2026-11-29 11:00"); b.blockMinutes = 60
+        let c = addItem(store, "C", due: "2026-11-29"); c.blockStart = d("2026-11-29 14:00"); c.blockMinutes = 60
+        let blocks = BoardLayout.blocks(day: d("2026-11-29"), events: [], items: [a, b, c])
+        #expect(blocks.map(\.columns) == [2, 2, 1])
+        #expect(blocks.map(\.column) == [0, 1, 0])
+    }
+
+    @Test func scheduleSnapsAndDefaults() throws {
+        let store = try emptyStore()
+        let item = addItem(store, "MATH137 4.7", due: "2026-11-29")
+        store.schedule(id: item.id, start: d("2026-11-30 13:07"))
+        #expect(item.blockStart == d("2026-11-30 13:00"))
+        #expect(item.blockMinutes == 60)
+        #expect(item.due == d("2026-11-30")) // the task moves to the day it was blocked on
+        store.schedule(id: item.id, start: d("2026-11-30 09:00"), minutes: 100)
+        #expect(item.blockMinutes == 105) // snapped to 15
+        store.resize(id: item.id, minutes: 5)
+        #expect(item.blockMinutes == 15)
+    }
+}

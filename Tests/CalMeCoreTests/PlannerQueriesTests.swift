@@ -73,3 +73,26 @@ struct PlannerQueriesTests {
         #expect(slots.allSatisfy { $0.duration >= 3600 })
     }
 }
+
+@MainActor
+struct GradedSeparationTests {
+    @Test func rolloverIgnoresGraded() throws {
+        let store = try seededStore()
+        // Quiz W9 (Wed Nov 25) and A08 (Tue Nov 24) are past graded items, not leftovers.
+        #expect(store.rolloverCandidates(today: d("2026-11-29 09:00")).isEmpty)
+    }
+
+    @Test func dayListExcludesGraded() throws {
+        let store = try seededStore()
+        addItem(store, "MATH135 10.3", due: "2026-11-30")
+        #expect(store.dayList(d("2026-11-30")).map(\.title) == ["MATH135 10.3"])
+    }
+
+    @Test func shortTitleUsesAssignmentCode() throws {
+        let store = try seededStore()
+        let a09 = try #require(store.allItems().first { $0.lane?.code == "CS 135" && $0.code == "A09" })
+        #expect(a09.shortTitle == "A09")
+        let q9 = try #require(store.allItems().first { $0.lane?.code == "MATH 137" && $0.code == "Q9" })
+        #expect(q9.shortTitle == "Quiz 9")
+    }
+}
