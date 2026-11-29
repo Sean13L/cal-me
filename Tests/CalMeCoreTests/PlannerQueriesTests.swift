@@ -1,0 +1,75 @@
+import Testing
+import Foundation
+import SwiftData
+@testable import CalMeCore
+
+@MainActor
+func emptyStore() throws -> PlannerStore {
+    let container = try makeContainer(inMemory: true)
+    retainedContainers.append(container)
+    return PlannerStore(context: ModelContext(container))
+}
+
+@MainActor
+@discardableResult
+func addItem(_ store: PlannerStore, _ title: String, due: String?, time: Bool = false,
+             scope: Scope = .day, status: Status = .todo) -> Item {
+    let item = Item(title: title, due: due.map(d), dueHasTime: time, scope: scope, status: status)
+    store.insert(item)
+    return item
+}
+
+@MainActor
+struct PlannerQueriesTests {
+    @Test func comingUpOrder() throws {
+        let store = try seededStore()
+        // Q10 (Mon Dec 7) lands before DATSC Case Study 3 (Tue Dec 8).
+        #expect(store.comingUp(from: d("2026-11-29 12:00")).map(\.code) == ["Q9", "A09", "W10", "Q10"])
+    }
+
+    @Test func rolloverFindsYesterday() throws {
+        let store = try emptyStore()
+        addItem(store, "MATH137 4.7", due: "2026-11-28")
+        addItem(store, "CS135 A09 Q1, Q2", due: "2026-11-28")
+        #expect(store.rolloverCandidates(today: d("2026-11-29 09:00")).count == 2)
+    }
+
+    @Test func rolloverIgnoresWeekScopeAndDone() throws {
+        let store = try emptyStore()
+        addItem(store, "week thing", due: "2026-11-28", scope: .week)
+        addItem(store, "done thing", due: "2026-11-28", status: .done)
+        addItem(store, "too old", due: "2026-11-10")
+        #expect(store.rolloverCandidates(today: d("2026-11-29 09:00")).isEmpty)
+    }
+
+    @Test func moveKeepsTime() throws {
+        let store = try emptyStore()
+        let item = addItem(store, "A09", due: "2026-11-28 21:00", time: true)
+        store.moveToDay([item], day: d("2026-11-29"))
+        #expect(item.due == d("2026-11-29 21:00"))
+    }
+
+    @Test func progressCounts() throws {
+        let store = try emptyStore()
+        for i in 0..<7 { addItem(store, "t\(i)", due: "2026-11-29", status: i < 3 ? .done : .todo) }
+        addItem(store, "other day", due: "2026-11-30")
+        let p = store.progress(day: d("2026-11-29"))
+        #expect(p.done == 3 && p.total == 7)
+    }
+
+    @Test func weekListExcludesSections() throws {
+        let store = try seededStore()
+        addItem(store, "MATH135 10.1 to 10.4 problems", due: "2026-12-01", scope: .week)
+        #expect(store.weekList(weekOf: d("2026-11-29")).map(\.title) == ["MATH135 10.1 to 10.4 problems"])
+    }
+
+    @Test func freeTimeMonday() {
+        let busy = [("10:30", "11:20"), ("14:30", "15:20"), ("17:30", "18:50")].map {
+            DateInterval(start: d("2026-11-30 \($0.0)"), end: d("2026-11-30 \($0.1)"))
+        }
+        let slots = FreeTime.slots(day: d("2026-11-30"), busy: busy, minutes: 60)
+        #expect(slots.first == DateInterval(start: d("2026-11-30 08:00"), end: d("2026-11-30 10:30")))
+        #expect(slots.allSatisfy { s in busy.allSatisfy { !s.intersects($0) || s.end == $0.start || s.start == $0.end } })
+        #expect(slots.allSatisfy { $0.duration >= 3600 })
+    }
+}

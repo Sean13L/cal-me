@@ -1,0 +1,83 @@
+import Foundation
+
+extension PlannerStore {
+    private var cal: Calendar { .current }
+
+    private func dayInterval(_ day: Date) -> DateInterval {
+        let s = cal.startOfDay(for: day)
+        return DateInterval(start: s, end: cal.date(byAdding: .day, value: 1, to: s)!)
+    }
+
+    /// Sunday-to-Saturday week containing `date`.
+    public func weekInterval(of date: Date) -> DateInterval {
+        let s = cal.startOfDay(for: date)
+        let back = cal.component(.weekday, from: s) - 1 // Sunday = 1
+        let start = cal.date(byAdding: .day, value: -back, to: s)!
+        return DateInterval(start: start, end: cal.date(byAdding: .day, value: 7, to: start)!)
+    }
+
+    /// Day-scope work due that day (top level, plus their subtasks via `children`).
+    public func dayList(_ day: Date) -> [Item] {
+        items(dueIn: dayInterval(day)).filter { $0.scope == .day && $0.kind != .section && $0.parent == nil }
+    }
+
+    public func weekList(weekOf date: Date) -> [Item] {
+        items(dueIn: weekInterval(of: date)).filter { $0.scope == .week && $0.kind != .section && $0.parent == nil }
+    }
+
+    public func monthList(monthOf date: Date) -> [Item] {
+        guard let month = cal.dateInterval(of: .month, for: date) else { return [] }
+        return items(dueIn: month).filter { $0.scope == .month && $0.parent == nil }
+    }
+
+    public func graded(in interval: DateInterval) -> [Item] {
+        items(dueIn: interval).filter { $0.kind.isGraded }
+    }
+
+    public func comingUp(from: Date, limit: Int = 4) -> [Item] {
+        Array(allItems().filter { $0.kind.isGraded && !$0.isDone && ($0.due.map { $0 >= from } ?? false) }
+            .sorted { $0.due! < $1.due! }.prefix(limit))
+    }
+
+    /// Unfinished day items from the past week that never got done.
+    public func rolloverCandidates(today: Date) -> [Item] {
+        let todayStart = cal.startOfDay(for: today)
+        let floor = cal.date(byAdding: .day, value: -7, to: todayStart)!
+        return items(dueIn: DateInterval(start: floor, end: todayStart))
+            .filter { $0.scope == .day && !$0.isDone && $0.kind != .section && $0.parent == nil }
+    }
+
+    /// Moves items to `day`, keeping each one's time of day when it has one.
+    public func moveToDay(_ items: [Item], day: Date) {
+        let target = cal.startOfDay(for: day)
+        for item in items {
+            guard let due = item.due, item.dueHasTime else { item.due = target; continue }
+            let t = cal.dateComponents([.hour, .minute], from: due)
+            item.due = cal.date(bySettingHour: t.hour ?? 0, minute: t.minute ?? 0, second: 0, of: target)
+        }
+    }
+
+    public func progress(day: Date) -> (done: Int, total: Int) {
+        let list = dayList(day)
+        return (list.filter(\.isDone).count, list.count)
+    }
+}
+
+public enum FreeTime {
+    /// Free gaps of at least `minutes` inside [dayStart, dayEnd) hours, around the busy intervals.
+    public static func slots(day: Date, busy: [DateInterval], dayStart: Int = 8, dayEnd: Int = 21,
+                             minutes: Int, calendar: Calendar = .current) -> [DateInterval] {
+        let base = calendar.startOfDay(for: day)
+        var cursor = calendar.date(byAdding: .hour, value: dayStart, to: base)!
+        let end = calendar.date(byAdding: .hour, value: dayEnd, to: base)!
+        var out: [DateInterval] = []
+        for b in busy.sorted(by: { $0.start < $1.start }) where b.end > cursor && b.start < end {
+            if b.start > cursor, b.start.timeIntervalSince(cursor) >= Double(minutes * 60) {
+                out.append(DateInterval(start: cursor, end: b.start))
+            }
+            cursor = max(cursor, b.end)
+        }
+        if end.timeIntervalSince(cursor) >= Double(minutes * 60) { out.append(DateInterval(start: cursor, end: end)) }
+        return out
+    }
+}
