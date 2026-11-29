@@ -123,6 +123,8 @@ import CalMeCore
         // A week either side too, so the page sliding in during a swipe already has its events.
         let around = DateInterval(start: week.start.addingTimeInterval(-7 * 86_400), end: week.end.addingTimeInterval(7 * 86_400))
         events = await classes.events(in: around.union(month))
+        eventCalendar = Dictionary(events.map { ($0.id, $0.calendarName) }, uniquingKeysWith: { a, _ in a })
+        calendarColors = [:] // calendar colours can change in Calendar.app; re-read after each load
     }
 
     /// Settings › Auto-move: unfinished day items from the past week roll onto today by themselves.
@@ -301,12 +303,55 @@ import CalMeCore
     }
 
     /// Course colour; otherwise the event's Apple Calendar colour; graded work with no course is red.
+    /// Every lookup is cached: this runs for each block on every calendar render, including mid-scroll.
     func color(for b: BoardBlock) -> Color {
-        if let hex = b.laneCode.flatMap({ store.lane(code: $0)?.colorHex }) { return Color(hex: hex) }
+        if let hex = b.laneCode.flatMap({ laneColor(code: $0) }) { return Color(hex: hex) }
         if b.kind == .graded { return Ink.red }
-        if b.id.hasPrefix("ev:"), let e = events.first(where: { $0.id == String(b.id.dropFirst(3)) }),
-           let hex = classes.colorHex(calendarTitle: e.calendarName) { return Color(hex: hex) }
+        if b.id.hasPrefix("ev:"), let name = eventCalendar[String(b.id.dropFirst(3))], let hex = calendarColor(name) { return Color(hex: hex) }
         return Color(hex: "#A9B4C9")
+    }
+
+    // MARK: Caches for the calendar (rebuilt once per data change, never per frame)
+
+    @ObservationIgnored private var laneColors: (revision: Int, map: [String: String])?
+    @ObservationIgnored private var dayItems: (revision: Int, due: [Date: [Item]], blocked: [Date: [Item]])?
+    @ObservationIgnored private var calendarColors: [String: String?] = [:]
+    @ObservationIgnored private var eventCalendar: [String: String] = [:]
+
+    private func laneColor(code: String) -> String? {
+        if laneColors?.revision != revision {
+            var map: [String: String] = [:]
+            // Same preference as store.lane(code:): a course in a live term wins.
+            for lane in store.allLanes().sorted(by: { ($0.term?.archived == false ? 1 : 0) < ($1.term?.archived == false ? 1 : 0) }) {
+                map[lane.code.lowercased()] = lane.colorHex
+            }
+            laneColors = (revision, map)
+        }
+        return laneColors?.map[code.lowercased()]
+    }
+
+    private func calendarColor(_ name: String) -> String? {
+        if let hit = calendarColors[name] { return hit }
+        let hex = classes.colorHex(calendarTitle: name)
+        calendarColors[name] = hex
+        return hex
+    }
+
+    /// Items due on a day, as store.items(dueIn:) would return them, from one fetch per data change.
+    func itemsDue(on day: Date) -> [Item] { dayIndex().due[Calendar.current.startOfDay(for: day)] ?? [] }
+    /// Items time-blocked on a day, as store.items(blockedIn:) would return them.
+    func itemsBlocked(on day: Date) -> [Item] { dayIndex().blocked[Calendar.current.startOfDay(for: day)] ?? [] }
+
+    private func dayIndex() -> (due: [Date: [Item]], blocked: [Date: [Item]]) {
+        if let c = dayItems, c.revision == revision { return (c.due, c.blocked) }
+        let cal = Calendar.current
+        let all = store.allItems()
+        let due = Dictionary(grouping: all.filter { $0.due != nil }) { cal.startOfDay(for: $0.due!) }
+            .mapValues { $0.sorted { ($0.due!, $0.sortIndex) < ($1.due!, $1.sortIndex) } }
+        let blocked = Dictionary(grouping: all.filter { $0.blockStart != nil }) { cal.startOfDay(for: $0.blockStart!) }
+            .mapValues { $0.sorted { $0.blockStart! < $1.blockStart! } }
+        dayItems = (revision, due, blocked)
+        return (due, blocked)
     }
 
     /// Settings › General › Appearance: "system", "light" or "dark".
