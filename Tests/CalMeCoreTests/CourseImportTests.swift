@@ -60,6 +60,17 @@ import SwiftData
         #expect(term.lanes.filter { $0.kind == .course }.count == 1)
     }
 
+    @Test func courseLinksParseAndDecode() {
+        let a = CourseLink.parse("Stewart Calculus textbook https://example.com/stewart.pdf")
+        #expect(a?.title == "Stewart Calculus textbook" && a?.url.absoluteString == "https://example.com/stewart.pdf")
+        #expect(CourseLink.parse("learn.uwaterloo.ca/d2l/home")?.title == "learn.uwaterloo.ca")
+        #expect(CourseLink.parse("www.math.uwaterloo.ca")?.url.absoluteString == "https://www.math.uwaterloo.ca")
+        #expect(CourseLink.parse("just some words") == nil)
+        #expect(CourseLink.parse("javascript:alert(1)") == nil) // only web links
+        #expect(CourseLink.decode(a!.stored) == a)
+        #expect(CourseLink.decode("https://www.notion.so/page")?.title == "notion.so") // older bare-URL entries
+    }
+
     @Test func noJSONIsAClearError() {
         #expect(throws: SyllabusImport.ImportError.self) { try SyllabusImport.parse("Sorry, I can't read that.") }
     }

@@ -6,14 +6,20 @@ struct MainWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.undoManager) private var undoManager
+    @State private var clearedLaunchFocus = false
 
     var body: some View {
         VStack(spacing: 0) {
             TopBar()
             HStack(alignment: .top, spacing: 0) {
-                if !model.sidebarHidden {
-                    Sidebar().transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
-                }
+                // Always present; only its width animates. Inserting and removing it with a transition let a quick
+                // double-click put two sidebars side by side, widening the window's content and shifting everything left.
+                Sidebar()
+                    .frame(width: model.sidebarHidden ? 0 : 220, alignment: .trailing)
+                    .clipped()
+                    .opacity(model.sidebarHidden ? 0 : 1)
+                    .allowsHitTesting(!model.sidebarHidden)
+                    .accessibilityHidden(model.sidebarHidden)
                 VStack(spacing: 0) {
                     if ![.folder, .assistant].contains(model.page) { PeriodHeader() }
                     if let err = model.lastError {
@@ -45,11 +51,16 @@ struct MainWindow: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                if !model.railFolded && model.page == .calendar {
+                if model.page == .calendar {
+                    let folded = model.railFolded
                     Rail().padding(.horizontal, 12).frame(width: 340)
                         .background(Ink.surface)
                         .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
-                        .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+                        .frame(width: folded ? 0 : 340, alignment: .leading) // same: width animates, never two copies
+                        .clipped()
+                        .opacity(folded ? 0 : 1)
+                        .allowsHitTesting(!folded)
+                        .accessibilityHidden(folded)
                 }
             }
         }
@@ -68,6 +79,14 @@ struct MainWindow: View {
         .sheet(isPresented: Binding(get: { model.showingPalette }, set: { model.showingPalette = $0 })) { CommandPalette().environment(model) }
         // Every change on the main context (clicks, adds, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
+        // macOS focuses the window's first text field when the window first becomes key (the sidebar's "Add course"),
+        // which may be later than launch if CalMe opened behind another app. Clear it that first time only, so
+        // switching apps never drops a half-typed line.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard !clearedLaunchFocus, let window = note.object as? NSWindow else { return }
+            clearedLaunchFocus = true
+            DispatchQueue.main.async { window.makeFirstResponder(nil) }
+        }
         .onDeleteCommand { model.deleteSelection() }
     }
 }

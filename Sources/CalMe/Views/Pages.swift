@@ -188,9 +188,6 @@ struct TasksPage: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    InlineAdd(prompt: laneCode.isEmpty ? "Add a to-do" : "Add a to-do to \(laneCode)") {
-                        model.add($0, .todo(day: nil, lane: laneCode.isEmpty ? nil : model.store.lane(code: laneCode)))
-                    }
                     ForEach(Self.order, id: \.self) { key in
                         if let items = groups[key] {
                             if Self.folded.contains(key) {
@@ -199,12 +196,11 @@ struct TasksPage: View {
                                 }
                                 .font(.body(13, bold: true)).foregroundStyle(Ink.muted)
                             } else {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(key).font(.body(13, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
-                                        .accessibilityAddTraits(.isHeader)
-                                    ForEach(items) { ItemLine(item: $0) }
-                                }
+                                TaskGroup(key: key, items: items, lane: laneCode.isEmpty ? nil : model.store.lane(code: laneCode))
                             }
+                        } else if Self.addable.contains(key) {
+                            // Today, Tomorrow, This week and No date are always there to add to, even when empty.
+                            TaskGroup(key: key, items: [], lane: laneCode.isEmpty ? nil : model.store.lane(code: laneCode))
                         }
                     }
                 }
@@ -217,6 +213,7 @@ struct TasksPage: View {
     }
 
     static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "No date", "Past graded work", "Done"]
+    static let addable: Set<String> = ["Today", "Tomorrow", "This week", "No date"]
     /// Folded by default: what's behind you shouldn't push today down the page.
     static let folded: Set<String> = ["Past graded work", "Done"]
 
@@ -225,6 +222,8 @@ struct TasksPage: View {
         let cal = Calendar.current
         guard let due = item.due else { return "No date" }
         let today = cal.startOfDay(for: Date())
+        // A weekly to-do belongs to its week, whichever day it was filed on.
+        if item.scope == .week, model.store.weekInterval(of: Date()).contains(due) { return "This week" }
         // A graded item's date passing means the deadline is over, not that it's overdue.
         if due < today { return item.kind.isGraded ? "Past graded work" : "Overdue" }
         if cal.isDateInToday(due) { return "Today" }
@@ -234,7 +233,38 @@ struct TasksPage: View {
     }
 }
 
-/// One habit: tick today, see the week, keep the streak. Right-click to change its days or remove it.
+/// A group of tasks with a Notion-style "+ New" that appears while the group is hovered; what's added there
+/// gets the group's date (Today, Tomorrow, this week, or none).
+private struct TaskGroup: View {
+    @Environment(AppModel.self) private var model
+    let key: String
+    let items: [Item]
+    let lane: Lane?
+    @State private var hovering = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(key).font(.body(13, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(items) { ItemLine(item: $0) }
+            if TasksPage.addable.contains(key) {
+                InlineAdd(prompt: "New", reveal: hovering) { text in
+                    let cal = Calendar.current
+                    switch key {
+                    case "Today": model.add(text, .todo(day: Date(), lane: lane))
+                    case "Tomorrow": model.add(text, .todo(day: cal.date(byAdding: .day, value: 1, to: Date())!, lane: lane))
+                    case "This week": let item = model.add(text, .weekly(weekOf: Date())); if let lane { item.lane = lane; model.changed() }
+                    default: model.add(text, .todo(day: nil, lane: lane))
+                    }
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+    }
+}
+
+/// One habit: tick today and see the streak. Right-click to change its days or remove it.
 struct HabitRow: View {
     @Environment(AppModel.self) private var model
     let habit: Habit
@@ -242,26 +272,15 @@ struct HabitRow: View {
     var body: some View {
         let cal = Calendar.current
         let done = model.store.isDone(habit, on: day)
-        let weekStart = model.store.weekInterval(of: day).start
-        HStack(spacing: 6) {
+        let streak = model.store.streak(habit, upTo: day)
+        HStack(spacing: 8) {
             Toggle(isOn: Binding(get: { done }, set: { _ in model.store.toggle(habit, on: day); model.changed() })) {
-                Text(habit.title).font(.body(14)).strikethrough(done).foregroundStyle(done ? Ink.muted : Ink.fg).lineLimit(1)
+                Text(habit.title).font(.body(14)).strikethrough(done).foregroundStyle(done ? Ink.muted : Ink.fg)
+                    .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             }
             .toggleStyle(InkCheckboxStyle(ink: Ink.accent))
-            Spacer(minLength: 4)
-            ForEach(0..<7, id: \.self) { offset in
-                let d = cal.date(byAdding: .day, value: offset, to: weekStart)!
-                let on = model.store.isDone(habit, on: d)
-                Button { model.store.toggle(habit, on: d); model.changed() } label: {
-                    Circle().fill(on ? Ink.accent : .clear).overlay(Circle().strokeBorder(on ? Ink.accent : Ink.line))
-                        .frame(width: 10, height: 10).frame(width: 14, height: 22).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(habit.title), \(TimeCopy.format(d, "EEEE")), \(on ? "done" : "not done")")
-            }
-            let streak = model.store.streak(habit, upTo: day)
             Label("\(streak)", systemImage: "flame").font(.body(12, bold: true)).foregroundStyle(streak > 0 ? Ink.accent : Ink.muted)
-                .frame(width: 40, alignment: .trailing).accessibilityLabel("\(streak) day streak")
+                .accessibilityLabel("\(streak) day streak")
         }
         .contextMenu {
             ForEach(1...7, id: \.self) { wd in

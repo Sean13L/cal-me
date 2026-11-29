@@ -33,6 +33,7 @@ struct CLIArgsTests {
         #expect(a[a.firstIndex(of: "--sandbox")! + 1] == "read-only")
         #expect(a.contains("mcp_servers.calme.command=\"/r/calme-mcp\""))
         #expect(a.contains("mcp_servers.calme.args=[\"--propose\"]"))
+        #expect(a.contains("mcp_servers.calme.default_tools_approval_mode=\"approve\""))
     }
 
     @Test func modelEffortAndStreaming() {

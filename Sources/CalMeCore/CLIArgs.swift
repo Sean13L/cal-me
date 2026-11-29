@@ -29,7 +29,10 @@ public enum CLIArgs {
         var a = ["exec", "--skip-git-repo-check", "--ephemeral",
                  "--sandbox", "read-only",
                  "-c", "mcp_servers.calme.command=\"\(relayPath)\"",
-                 "-c", "mcp_servers.calme.args=[\"--propose\"]"]
+                 "-c", "mcp_servers.calme.args=[\"--propose\"]",
+                 // `codex exec` can't show approval prompts, so it refused every calme tool. Approving them is safe:
+                 // the relay is in propose mode, so any change still waits for Sean's Apply in CalMe.
+                 "-c", "mcp_servers.calme.default_tools_approval_mode=\"approve\""]
         if let model, !model.isEmpty { a += ["-m", model] }
         if let effort, !effort.isEmpty { a += ["-c", "model_reasoning_effort=\"\(effort)\""] }
         return a + [prompt]

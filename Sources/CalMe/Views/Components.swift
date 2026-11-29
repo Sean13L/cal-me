@@ -115,57 +115,52 @@ struct InkCheckboxStyle: ToggleStyle {
     }
 }
 
-/// "+ Add …" that turns into a new line in place: type, Return adds it and leaves a fresh line; Esc stops.
+/// "+ Add …": a text field that looks like a row. Click it and type; Return adds the line and leaves a fresh
+/// one; Esc or clicking away stops (keeping anything typed). It's always a real field: swapping a button for a
+/// field let macOS hand focus to the next field in the window (the day's notes) before this one could take it.
 struct InlineAdd: View {
     let prompt: String
-    /// Bump to open and focus the line from elsewhere (the top bar's +).
+    /// Bump to focus the line from elsewhere (the top bar's +).
     var focusRequest = 0
     /// Width of the leading icon slot: 26 lines up with tick boxes in lists, 10 with the sidebar's colour dots.
     var iconWidth: CGFloat = 26
+    /// Notion-style: when set, the line shows only while this is true (its group is hovered), and stays while typing.
+    var reveal: Bool? = nil
     let onAdd: (String) -> Void
     @State private var text = ""
-    @State private var editing = false
     @FocusState private var focused: Bool
 
     var body: some View {
-        Group {
-            if editing {
-                HStack(spacing: 8) {
-                    Group {
-                        if iconWidth >= 16 { CheckBox(on: false, ink: Ink.accent).opacity(0.5) }
-                        else { RoundedRectangle(cornerRadius: 3).strokeBorder(Ink.muted).frame(width: 10, height: 10) }
-                    }
-                    .frame(width: iconWidth)
-                    TextField(prompt, text: $text).textFieldStyle(.plain).font(.body(14)).focused($focused)
-                        .onSubmit(commit)
-                        .onExitCommand { text = ""; editing = false }
-                        .onAppear { focused = true }
+        let shown = reveal ?? true || focused || !text.isEmpty
+        HStack(spacing: 8) {
+            Group {
+                if focused {
+                    if iconWidth >= 16 { CheckBox(on: false, ink: Ink.accent).opacity(0.5) }
+                    else { RoundedRectangle(cornerRadius: 3).strokeBorder(Ink.muted).frame(width: 10, height: 10) }
+                } else {
+                    Image(systemName: "plus").font(.system(size: iconWidth >= 16 ? 12 : 10, weight: .semibold)).foregroundStyle(Ink.accent)
                 }
-                .frame(minHeight: 28)
-            } else {
-                Button { editing = true } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "plus").font(.system(size: iconWidth >= 16 ? 12 : 10, weight: .semibold)).foregroundStyle(Ink.accent).frame(width: iconWidth)
-                        Text(prompt).font(.body(14)).foregroundStyle(Ink.muted)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 28).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .hoverHighlight()
             }
+            .frame(width: iconWidth)
+            TextField(prompt, text: $text).textFieldStyle(.plain).font(.body(14)).focused($focused)
+                .onSubmit(commit)
+                .onExitCommand { text = ""; focused = false }
         }
+        .frame(minHeight: 28)
         .padding(.horizontal, 2) // same inset as CheckRow, so + lines up under the tick boxes
-        .onChange(of: focused) { if !focused { if text.trimmingCharacters(in: .whitespaces).isEmpty { editing = false } else { commit() } } }
-        .onChange(of: focusRequest) { editing = true; focused = true }
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true } // the + and the empty end of the row focus the field too
+        .hoverHighlight()
+        .opacity(shown ? 1 : 0) // hidden lines still take a click, so the row works the moment it appears
+        .onChange(of: focused) { if !focused && !text.trimmingCharacters(in: .whitespaces).isEmpty { commit() } }
+        .onChange(of: focusRequest) { focused = true }
     }
 
     private func commit() {
         let t = text.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { editing = false; return }
+        guard !t.isEmpty else { return }
         onAdd(t)
         text = ""
-        focused = true
     }
 }
 

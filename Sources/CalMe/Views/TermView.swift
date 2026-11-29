@@ -125,8 +125,7 @@ struct TermCell: View {
             ForEach(graded) { TermLine(item: $0, graded: true) }
             if !graded.isEmpty && !sections.isEmpty { Spacer().frame(height: 2) }
             ForEach(sections) { TermLine(item: $0, graded: false) }
-            InlineAdd(prompt: "Add a topic") { model.add($0, .section(lane: lane, week: week)) }
-                .opacity(hovering ? 1 : 0)
+            InlineAdd(prompt: "Add a topic", reveal: hovering) { model.add($0, .section(lane: lane, week: week)) }
         }
         .onHover { hovering = $0 }
     }

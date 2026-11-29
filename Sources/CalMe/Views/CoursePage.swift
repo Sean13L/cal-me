@@ -42,13 +42,6 @@ struct CoursePage: View {
                         stat("Next graded", next.map { $0.shortTitle } ?? "All done", next?.due.map { TimeCopy.format($0, "EEE MMM d") } ?? "")
                         stat("Final exam", finalExam?.due.map { TimeCopy.format($0, "EEE MMM d") } ?? "Not set", finalExam?.weight ?? "")
                     }
-                    if !lane.links.isEmpty {
-                        HStack {
-                            ForEach(lane.links, id: \.self) { link in
-                                if let url = URL(string: link) { Link("Open my \(lane.code) notes", destination: url).font(.body(14, bold: true)) }
-                            }
-                        }
-                    }
                 }
                 HStack(alignment: .top, spacing: 16) {
                     VStack(spacing: 14) {
@@ -95,6 +88,7 @@ struct CoursePage: View {
                                 }
                             }
                         }
+                        MaterialsCard(lane: lane)
                         if !lane.rules.isEmpty {
                             RailCard(title: "Rules to remember") {
                                 Text((try? AttributedString(markdown: lane.rules, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(lane.rules))
@@ -154,7 +148,6 @@ private struct LaneEditor: View {
     @Environment(AppModel.self) private var model
     @Bindable var lane: Lane
     @State private var grades = ""
-    @State private var links = ""
 
     var body: some View {
         Form {
@@ -176,8 +169,6 @@ private struct LaneEditor: View {
                 TextField("Meets", text: $lane.meeting, prompt: Text("Like Lectures Mon Wed Fri 10:30, MC 2066"))
                 TextField("Grade weights", text: $grades, prompt: Text("Like Assignments 20%, Midterm 30%, Final 50%"))
                     .onChange(of: grades) { lane.grades = GradePart.parse(grades) }
-                TextField("Links", text: $links, prompt: Text("Course site or notes, separated by spaces"))
-                    .onChange(of: links) { lane.links = links.split(separator: " ").map(String.init).filter { URL(string: $0)?.scheme != nil } }
                 LabeledContent("Rules to remember") {
                     TextEditor(text: $lane.rules).font(.body(13)).frame(minHeight: 70)
                         .scrollContentBackground(.hidden).background(RoundedRectangle(cornerRadius: 6).fill(Ink.surface2))
@@ -195,6 +186,70 @@ private struct LaneEditor: View {
         .frame(maxWidth: 720, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line))
-        .onAppear { grades = GradePart.format(lane.grades); links = lane.links.joined(separator: " ") }
+        .onAppear { grades = GradePart.format(lane.grades) }
+    }
+}
+
+/// Textbooks, the course site, lecture notes: named links that open in the browser. Paste a link, optionally
+/// with a name before it ("Stewart textbook https://…"); right-click to rename or remove.
+private struct MaterialsCard: View {
+    @Environment(AppModel.self) private var model
+    @Bindable var lane: Lane
+    @State private var renaming: Int?
+    @State private var newName = ""
+
+    var body: some View {
+        let links = lane.links.compactMap(CourseLink.decode)
+        RailCard(title: "Materials") {
+            ForEach(Array(links.enumerated()), id: \.offset) { i, link in
+                if renaming == i {
+                    TextField("Name", text: $newName).textFieldStyle(.roundedBorder).font(.body(13))
+                        .onSubmit { rename(i, link) }.onExitCommand { renaming = nil }
+                } else {
+                    Link(destination: link.url) {
+                        HStack(spacing: 8) {
+                            Image(systemName: icon(link)).foregroundStyle(Ink.accent).frame(width: 26)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(link.title).font(.body(14)).foregroundStyle(Ink.fg).lineLimit(1)
+                                Text(link.url.host ?? link.url.absoluteString).font(.body(11)).foregroundStyle(Ink.muted).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Ink.muted)
+                        }
+                        .frame(minHeight: 32).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .hoverHighlight()
+                    .help(link.url.absoluteString)
+                    .contextMenu {
+                        Button("Rename") { newName = link.title; renaming = i }
+                        Button("Copy link") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(link.url.absoluteString, forType: .string) }
+                        Button("Remove", role: .destructive) { lane.links.removeAll { CourseLink.decode($0) == link }; model.changed() }
+                    }
+                }
+            }
+            InlineAdd(prompt: "Add a textbook or link: name, then paste the URL") { typed in
+                guard let link = CourseLink.parse(typed) else { return }
+                lane.links.append(link.stored)
+                model.changed()
+            }
+        }
+    }
+
+    private func rename(_ i: Int, _ link: CourseLink) {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty, let index = lane.links.firstIndex(where: { CourseLink.decode($0) == link }) {
+            lane.links[index] = CourseLink(title: name, url: link.url).stored
+            model.changed()
+        }
+        renaming = nil
+    }
+
+    private func icon(_ link: CourseLink) -> String {
+        let t = (link.title + " " + link.url.absoluteString).lowercased()
+        if t.contains("textbook") || t.contains("book") || t.hasSuffix(".pdf") { return "book.closed" }
+        if t.contains("youtube") || t.contains("video") || t.contains("lecture") { return "play.rectangle" }
+        if t.contains("piazza") || t.contains("discord") || t.contains("forum") { return "bubble.left.and.bubble.right" }
+        return "link"
     }
 }

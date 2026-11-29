@@ -59,6 +59,9 @@ public struct ImportedCourse: Codable, Equatable, Sendable {
     public var weights: [Weight]?
     public var rules: String?
     public var assessments: [Assessment]?
+    /// Textbooks, the course site and other materials with a web link.
+    public var materials: [Material]?
+    public struct Material: Codable, Equatable, Sendable { public var title: String; public var url: String }
 }
 
 public enum SyllabusImport {
@@ -68,6 +71,7 @@ public enum SyllabusImport {
     [{"code": "MATH 137", "name": "Calculus 1", "meeting": "Lectures Mon Wed Fri 10:30 am, MC 2066",
       "weights": [{"name": "Assignments", "percent": 20}],
       "rules": "short policies worth remembering (missed work, late penalties, AI use)",
+      "materials": [{"title": "Textbook: Calculus, Stewart 9e", "url": "https://..."}],
       "assessments": [{"title": "Quiz 1", "kind": "quiz", "due": "2027-01-20 17:30", "weight": "2%"}]}]
     kind is one of assignment, quiz, test, midterm, final. due is local time, "YYYY-MM-DD" or "YYYY-MM-DD HH:MM"; leave it out when the outline gives no date.
     Only include what the outline actually says. Do not use any tools.
@@ -95,6 +99,10 @@ public enum SyllabusImport {
         if let meeting = c.meeting, !meeting.isEmpty { lane.meeting = meeting }
         if let weights = c.weights, !weights.isEmpty { lane.grades = weights.map { GradePart(name: $0.name, percent: $0.percent) } }
         if let rules = c.rules, !rules.isEmpty { lane.rules = rules }
+        for m in c.materials ?? [] {
+            guard let link = CourseLink.parse(m.title + " " + m.url) ?? CourseLink.decode(m.url) else { continue }
+            if !lane.links.compactMap(CourseLink.decode).contains(where: { $0.url == link.url }) { lane.links.append(link.stored) }
+        }
         for a in c.assessments ?? [] where !a.title.isEmpty {
             store.upsert(externalId: "ai:\(code):\(a.title.lowercased())", source: "ai", make: { Item(title: a.title) }) { item in
                 item.lane = lane
@@ -119,5 +127,45 @@ public enum SyllabusImport {
     public enum ImportError: LocalizedError {
         case noJSON
         public var errorDescription: String? { "The AI didn't return course details. Try again, or paste less text." }
+    }
+}
+
+/// A named course link: a textbook, the course site, lecture notes. Stored in `Lane.links` as "Name|URL"
+/// (older entries are a bare URL), so no data migration is needed.
+public struct CourseLink: Equatable, Sendable {
+    public var title: String
+    public var url: URL
+
+    public init(title: String, url: URL) { self.title = title; self.url = url }
+
+    /// What's saved in `Lane.links`.
+    public var stored: String { "\(title)|\(url.absoluteString)" }
+
+    public static func decode(_ s: String) -> CourseLink? {
+        let parts = s.split(separator: "|", maxSplits: 1).map(String.init)
+        guard let raw = parts.last, let url = webURL(raw) else { return nil }
+        return CourseLink(title: parts.count == 2 && !parts[0].isEmpty ? parts[0] : defaultTitle(url), url: url)
+    }
+
+    /// From what was typed: "Stewart Calculus textbook https://…", "learn.uwaterloo.ca/…", or just a URL.
+    public static func parse(_ typed: String) -> CourseLink? {
+        let words = typed.split(separator: " ").map(String.init)
+        guard let i = words.lastIndex(where: { webURL($0) != nil }), let url = webURL(words[i]) else { return nil }
+        let title = words.enumerated().filter { $0.offset != i }.map(\.element).joined(separator: " ")
+        return CourseLink(title: title.isEmpty ? defaultTitle(url) : title, url: url)
+    }
+
+    /// Only web links (http/https); a bare "site.com/path" gets https.
+    static func webURL(_ s: String) -> URL? {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let u = URL(string: t), let scheme = u.scheme?.lowercased() { return ["http", "https"].contains(scheme) && u.host != nil ? u : nil }
+        guard t.contains("."), !t.contains("@"), let u = URL(string: "https://" + t), let host = u.host, host.contains(".") else { return nil }
+        return u
+    }
+
+    static func defaultTitle(_ url: URL) -> String {
+        var host = url.host ?? url.absoluteString
+        if host.hasPrefix("www.") { host.removeFirst(4) }
+        return host
     }
 }
