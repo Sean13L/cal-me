@@ -1,0 +1,1370 @@
+{
+ "term": {
+  "name": "Fall 2026",
+  "start": "2026-09-06",
+  "readingWeek": 5,
+  "examWeek": 14
+ },
+ "lanes": [
+  {
+   "code": "MATH 137",
+   "name": "Calculus 1 for Honours Mathematics",
+   "color": "#F2A65A",
+   "meeting": "Quizzes every Monday 5:30–6:50 pm in your tutorial slot, seat via Odyssey · no assignments in this course.",
+   "grades": [
+    {
+     "name": "Final",
+     "percent": 50
+    },
+    {
+     "name": "Midterm",
+     "percent": 30
+    },
+    {
+     "name": "Quizzes (best 9 of 10)",
+     "percent": 20
+    }
+   ],
+   "rules": "An approved missed midterm moves its 30% onto the final.\nMissed quiz: an approved exemption shifts its weight to the rest; with 5+ exemptions remaining quizzes are 2% each and the dropped-lowest perk is lost; no documentation means a zero.\nMissed midterm: an exemption moves its 30% onto the final (final becomes 80%); there is no make-up midterm.\nGenerative AI is allowed for studying, never during a quiz, midterm or final.",
+   "links": [
+    "https://claude.ai/artifact/9bC6zeHkYAaaoM1o8V3byp"
+   ]
+  },
+  {
+   "code": "MATH 135",
+   "name": "Algebra for Honours Mathematics",
+   "color": "#B79CFF",
+   "meeting": "MWF 2:30–3:20 pm, QNC 2502 (Michelle Molino) · weekly quizzes Wed 4:00–5:20 pm, seat via Odyssey.",
+   "grades": [
+    {
+     "name": "Weekly (W0–W3 + Quizzes W4–W10)",
+     "percent": 44
+    },
+    {
+     "name": "Final",
+     "percent": 31
+    },
+    {
+     "name": "Midterm",
+     "percent": 25
+    }
+   ],
+   "rules": "Bonus: up to 3% from the four Academic Integrity quizzes on Pearson.",
+   "links": [
+    "https://claude.ai/artifact/EbtWZgZ3eRWVLpauxMLaL5"
+   ]
+  },
+  {
+   "code": "CS 135",
+   "name": "Designing Functional Programs",
+   "color": "#5FD4C8",
+   "meeting": "Lectures Tue and Thu · optional tutorials Fri · assignments due Tuesdays 9:00 pm on the course website.",
+   "grades": [
+    {
+     "name": "Final",
+     "percent": 45
+    },
+    {
+     "name": "Midterm",
+     "percent": 25
+    },
+    {
+     "name": "Assignments",
+     "percent": 15
+    },
+    {
+     "name": "Clickers",
+     "percent": 10
+    },
+    {
+     "name": "Diagnostic",
+     "percent": 5
+    }
+   ],
+   "rules": "To pass you need at least half of the assignment marks and at least half of the exam marks (midterm + final).",
+   "links": [
+    "https://claude.ai/artifact/TRC5rinFKtERANKedwtxWK"
+   ]
+  },
+  {
+   "code": "DATSC 101",
+   "name": "Introduction to Data Science",
+   "color": "#D9B48A",
+   "meeting": "Tue/Thu 11:30 am–12:50 pm, RCH 112 · tutorial Fri 9:30–10:20, MC 2054 (1.5% participation each, tests are in this slot) · Nathaniel Stevens.",
+   "grades": [
+    {
+     "name": "Final",
+     "percent": 40
+    },
+    {
+     "name": "Tests",
+     "percent": 30
+    },
+    {
+     "name": "Case studies",
+     "percent": 15
+    },
+    {
+     "name": "Tutorials",
+     "percent": 15
+    }
+   ],
+   "rules": "Case studies are due on Crowdmark by 5:00 pm. Late case studies are not accepted.",
+   "links": [
+    "https://claude.ai/artifact/MkFknK3bQ7aWKTnrD5HdvW"
+   ]
+  },
+  {
+   "code": "ECON 101",
+   "name": "Introduction to Microeconomics",
+   "color": "#F48FB8",
+   "meeting": "Tue/Thu 2:30–3:50 pm, M3 1006 · Prof. Skuterud · office hours Tue/Thu 4:00–5:30 pm, HH 204 · no assignments.",
+   "grades": [
+    {
+     "name": "Final (cumulative MC)",
+     "percent": 50
+    },
+    {
+     "name": "Term tests (best 2 of 3)",
+     "percent": 50
+    }
+   ],
+   "rules": "Your lowest of the three term tests is dropped automatically.",
+   "links": [
+    "https://claude.ai/artifact/WEryGg34i8kTNMT5MXBNnp"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "lane": "MATH 135",
+   "kind": "assignment",
+   "code": "W0",
+   "title": "Assignment W0",
+   "due": "2026-09-11T16:05",
+   "weight": "part of 44%",
+   "coverage": "",
+   "notes": "Crowdmark. Based on the Getting Started video."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A00",
+   "title": "Assignment 0",
+   "due": "2026-09-15T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "L00–L01."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "assignment",
+   "code": "W1",
+   "title": "Assignment W1",
+   "due": "2026-09-16T16:05",
+   "weight": "part of 44%",
+   "coverage": "",
+   "notes": "LO 1–3 · Φ1.1–1.5 (Lec 1–2)."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q1",
+   "title": "Quiz 1",
+   "due": "2026-09-21T17:30",
+   "weight": "part of 20%",
+   "coverage": "",
+   "notes": "0.1–1.1 pre-calculus review, absolute values, triangle inequality."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A01",
+   "title": "Assignment 1",
+   "due": "2026-09-22T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L02–L03."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "assignment",
+   "code": "W2",
+   "title": "Assignment W2",
+   "due": "2026-09-23T16:05",
+   "weight": "part of 44%",
+   "coverage": "",
+   "notes": "LO 4–6 · Φ2.1–3.1 (Lec 3–6)."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q2",
+   "title": "Quiz 2",
+   "due": "2026-09-28T17:30",
+   "weight": "part of 20%",
+   "coverage": "",
+   "notes": "1.2–1.3 sequences and limit rules."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A02",
+   "title": "Assignment 2",
+   "due": "2026-09-29T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L04–L05."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "assignment",
+   "code": "W3",
+   "title": "Assignment W3",
+   "due": "2026-09-30T16:05",
+   "weight": "part of 44%",
+   "coverage": "",
+   "notes": "LO 7–10 · Φ3.2–3.5, Φ5.1–5.3."
+  },
+  {
+   "lane": "ECON 101",
+   "kind": "test",
+   "code": "T1",
+   "title": "Term Test 1",
+   "due": "2026-10-02T16:30",
+   "weight": "25% (best 2 of 3)",
+   "coverage": "",
+   "notes": "Ch 0–3. Multiple choice."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q3",
+   "title": "Quiz 3",
+   "due": "2026-10-05T17:30",
+   "weight": "part of 20%",
+   "coverage": "",
+   "notes": "1.4 Squeeze, 1.5 recursive sequences, 2.1 function limits (ε–δ for linear functions only)."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A03",
+   "title": "Assignment 3",
+   "due": "2026-10-06T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L06–L07."
+  },
+  {
+   "lane": "DATSC 101",
+   "kind": "assignment",
+   "code": "CS1",
+   "title": "Case Study 1",
+   "due": "2026-10-06T17:00",
+   "weight": "5%",
+   "coverage": "",
+   "notes": "Crowdmark. No late submissions."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "quiz",
+   "code": "W4",
+   "title": "Quiz W4",
+   "due": "2026-10-07T16:00",
+   "weight": "part of 44%",
+   "coverage": "",
+   "notes": "LO 11–17 · Φ3.6–4.3, Φ5.4–5.5."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "quiz",
+   "code": "DQ",
+   "title": "Diagnostic Quiz",
+   "due": "2026-10-08T19:00",
+   "weight": "5%",
+   "coverage": "",
+   "notes": "L01–L06, up to a third on recursion on lists."
+  },
+  {
+   "lane": "DATSC 101",
+   "kind": "test",
+   "code": "T1",
+   "title": "Test 1",
+   "due": "2026-10-09T09:30",
+   "weight": "15%",
+   "coverage": "",
+   "notes": "In the tutorial slot. MC, calculations, short answer, Python code and output."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q4",
+   "title": "Quiz 4",
+   "due": "2026-10-19T17:30",
+   "weight": "part of 20%",
+   "coverage": "",
+   "notes": "2.2–2.6 sequential characterization, one-sided limits, trig limit, limits at infinity, log limit."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A04",
+   "title": "Assignment 4",
+   "due": "2026-10-20T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L08–L09. Spanned reading week."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "midterm",
+   "code": "MT",
+   "title": "Midterm Exam",
+   "due": "2026-10-21T19:00",
+   "weight": "25%",
+   "coverage": "",
+   "notes": "LO 1–17 · Φ1–5 in full (Lec 1–11 + Extra Lectures 1–3)."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "task",
+   "code": "CS115",
+   "title": "Last day to switch to CS 115",
+   "due": "2026-10-23",
+   "weight": "",
+   "coverage": "",
+   "notes": "Penalty-free transfer deadline."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "midterm",
+   "code": "MT",
+   "title": "Midterm Exam",
+   "due": "2026-10-26T19:00",
+   "weight": "30%",
+   "coverage": "",
+   "notes": "Coverage not stated; most likely 0.1–2.10. No quiz that day."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A05",
+   "title": "Assignment 5",
+   "due": "2026-10-27T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L10–L11."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "quiz",
+   "code": "W5",
+   "title": "Quiz W5",
+   "due": "2026-10-28T16:00",
+   "weight": "part of 44%",
+   "coverage": "",
+   "notes": "LO 18–22 · Φ6.1–6.5 (GCD, Bézout, EEA)."
+  },
+  {
+   "lane": "ECON 101",
+   "kind": "test",
+   "code": "T2",
+   "title": "Term Test 2",
+   "due": "2026-10-30T16:30",
+   "weight": "25% (best 2 of 3)",
+   "coverage": "",
+   "notes": "Ch 4–5 (equilibrium, shifts, elasticity)."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q5",
+   "title": "Quiz 5",
+   "due": "2026-11-02T17:30",
+   "weight": "part of 20%",
+   "coverage": "2.9–3.4",
+   "notes": "Coverage from your sketch (the course page does not list quiz coverage)."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A06",
+   "title": "Assignment 6",
+   "due": "2026-11-03T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L12–L13."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "quiz",
+   "code": "W6",
+   "title": "Quiz W6",
+   "due": "2026-11-04T16:00",
+   "weight": "part of 44%",
+   "coverage": "6.6–7.2",
+   "notes": "LO 23–27 · Φ6.6–7.2."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "midterm",
+   "code": "MT",
+   "title": "Midterm Exam",
+   "due": "2026-11-09T19:00",
+   "weight": "25%",
+   "coverage": "",
+   "notes": "In person, 110 min. No lecture range was stated in the syllabus."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q6",
+   "title": "Quiz 6",
+   "due": "2026-11-09T17:30",
+   "weight": "part of 20%",
+   "coverage": "3.5, 3.6",
+   "notes": "Linear approximation, Newton’s Method."
+  },
+  {
+   "lane": "DATSC 101",
+   "kind": "assignment",
+   "code": "CS2",
+   "title": "Case Study 2",
+   "due": "2026-11-10T17:00",
+   "weight": "5%",
+   "coverage": "",
+   "notes": "Crowdmark. Two weeks to complete, no late submissions."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "quiz",
+   "code": "W7",
+   "title": "Quiz W7",
+   "due": "2026-11-11T16:00",
+   "weight": "part of 44%",
+   "coverage": "8.1–8.5",
+   "notes": "LO 28–32 · Φ8.1–8.5."
+  },
+  {
+   "lane": "DATSC 101",
+   "kind": "test",
+   "code": "T2",
+   "title": "Test 2",
+   "due": "2026-11-13T09:30",
+   "weight": "15%",
+   "coverage": "",
+   "notes": "In the tutorial slot, 50 min, closed book. Same format as Test 1."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q7",
+   "title": "Quiz 7",
+   "due": "2026-11-16T17:30",
+   "weight": "part of 20%",
+   "coverage": "3.7–4.1",
+   "notes": "Inverse derivatives, implicit and logarithmic differentiation, related rates."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A07",
+   "title": "Assignment 7",
+   "due": "2026-11-17T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L15–L17. Released Fri Nov 6."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "quiz",
+   "code": "W8",
+   "title": "Quiz W8",
+   "due": "2026-11-18T16:00",
+   "weight": "part of 44%",
+   "coverage": "8.6–8.8",
+   "notes": "LO 33–37 · Φ8.6–8.8."
+  },
+  {
+   "lane": "ECON 101",
+   "kind": "test",
+   "code": "T3",
+   "title": "Term Test 3",
+   "due": "2026-11-20T16:30",
+   "weight": "25% (best 2 of 3)",
+   "coverage": "",
+   "notes": "Coverage not stated in your files. Room posted on LEARN."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q8",
+   "title": "Quiz 8",
+   "due": "2026-11-23T17:30",
+   "weight": "part of 20%",
+   "coverage": "4.2–4.4",
+   "notes": "Extrema, Mean Value Theorem, antiderivatives."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A08",
+   "title": "Assignment 8",
+   "due": "2026-11-24T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L18–L19. Released Fri Nov 13."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "quiz",
+   "code": "W9",
+   "title": "Quiz W9",
+   "due": "2026-11-25T16:00",
+   "weight": "part of 44%",
+   "coverage": "8.9, 9.1–9.3",
+   "notes": "LO 38–41 · Φ8.9, Φ9.1–9.3."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q9",
+   "title": "Quiz 9",
+   "due": "2026-11-30T17:30",
+   "weight": "part of 20%",
+   "coverage": "4.5–4.7",
+   "notes": "Shape of a function from the 1st and 2nd derivatives, classifying critical points."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A09",
+   "title": "Assignment 9",
+   "due": "2026-12-01T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Roughly L20–L21. Released Fri Nov 20."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "quiz",
+   "code": "W10",
+   "title": "Quiz W10",
+   "due": "2026-12-02T16:00",
+   "weight": "part of 44%",
+   "coverage": "10.1–10.4",
+   "notes": "LO 42–46 · Φ10.1–10.4. Last quiz."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "quiz",
+   "code": "Q10",
+   "title": "Quiz 10",
+   "due": "2026-12-07T17:30",
+   "weight": "part of 20%",
+   "coverage": "4.8–4.9",
+   "notes": "L’Hôpital’s Rule, curve sketching. Last quiz. (4.10 optimization is final-exam material.)"
+  },
+  {
+   "lane": "CS 135",
+   "kind": "assignment",
+   "code": "A10",
+   "title": "Assignment 10",
+   "due": "2026-12-08T21:00",
+   "weight": "part of 15%",
+   "coverage": "",
+   "notes": "Last assignment, roughly L22–L23. Released Fri Nov 27."
+  },
+  {
+   "lane": "DATSC 101",
+   "kind": "assignment",
+   "code": "CS3",
+   "title": "Case Study 3",
+   "due": "2026-12-08T17:00",
+   "weight": "5%",
+   "coverage": "",
+   "notes": "Crowdmark. No late submissions."
+  },
+  {
+   "lane": "DATSC 101",
+   "kind": "final",
+   "code": "FIN",
+   "title": "Final Exam",
+   "due": "2026-12-12T12:30",
+   "weight": "40%",
+   "coverage": "",
+   "notes": "Saturday. 2.5 h, closed book, cumulative, same format as the tests."
+  },
+  {
+   "lane": "MATH 137",
+   "kind": "final",
+   "code": "FIN",
+   "title": "Final Exam",
+   "due": "2026-12-13T16:00",
+   "weight": "50%",
+   "coverage": "",
+   "notes": "Sunday. Includes 4.10 optimization."
+  },
+  {
+   "lane": "CS 135",
+   "kind": "final",
+   "code": "FIN",
+   "title": "Final Exam",
+   "due": "2026-12-14T19:30",
+   "weight": "45%",
+   "coverage": "",
+   "notes": "Monday evening. Needed for the 50%-on-exams pass rule."
+  },
+  {
+   "lane": "MATH 135",
+   "kind": "final",
+   "code": "FIN",
+   "title": "Final Exam",
+   "due": "2026-12-17T16:00",
+   "weight": "31%",
+   "coverage": "",
+   "notes": "Cumulative · LO 1–50 · Φ1–10."
+  },
+  {
+   "lane": "ECON 101",
+   "kind": "final",
+   "code": "FIN",
+   "title": "Final Exam",
+   "due": "2026-12-18T16:00",
+   "weight": "50%",
+   "coverage": "",
+   "notes": "Friday. Cumulative, multiple choice."
+  }
+ ],
+ "sections": [
+  {
+   "lane": "MATH 137",
+   "week": 0,
+   "group": "",
+   "code": "w0",
+   "title": "0.1–1.1 · pre-calculus review, absolute values, the triangle inequality",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 1,
+   "group": "",
+   "code": "w1",
+   "title": "1.2–1.3 · sequences and their limits, arithmetic rules for limits",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 2,
+   "group": "",
+   "code": "w2",
+   "title": "1.4–1.5 · the Squeeze Theorem, recursive sequences",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 3,
+   "group": "",
+   "code": "w3",
+   "title": "2.1 · introduction to limits of functions (ε–δ for linear functions)",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 4,
+   "group": "",
+   "code": "w4",
+   "title": "2.2–2.6 · sequential characterization, one-sided limits, the fundamental trig limit, limits at infinity, the fundamental log limit",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 6,
+   "group": "L15–17 · infinite limits, continuity, IVT",
+   "code": "2.7",
+   "title": "Infinite limits and vertical asymptotes",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 6,
+   "group": "L15–17 · infinite limits, continuity, IVT",
+   "code": "2.8",
+   "title": "Continuity",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 6,
+   "group": "L15–17 · infinite limits, continuity, IVT",
+   "code": "2.9",
+   "title": "Types of discontinuities",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 6,
+   "group": "L15–17 · infinite limits, continuity, IVT",
+   "code": "2.10",
+   "title": "Intermediate Value Theorem",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 7,
+   "group": "L18–20 · derivatives and rules",
+   "code": "3.1",
+   "title": "Average and instantaneous velocity",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 7,
+   "group": "L18–20 · derivatives and rules",
+   "code": "3.2",
+   "title": "Definition of the derivative",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 7,
+   "group": "L18–20 · derivatives and rules",
+   "code": "3.3",
+   "title": "Derivatives of some common functions",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 7,
+   "group": "L18–20 · derivatives and rules",
+   "code": "3.4",
+   "title": "Derivative rules",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 8,
+   "group": "L21–22 · Linear approximation",
+   "code": "3.5",
+   "title": "Linear approximation",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 8,
+   "group": "L21–22 · Linear approximation",
+   "code": "3.6",
+   "title": "Newton’s method",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 9,
+   "group": "L23–25 · Newton’s method, inverse and implicit derivatives, related rates",
+   "code": "3.6",
+   "title": "Newton’s method",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 9,
+   "group": "L23–25 · Newton’s method, inverse and implicit derivatives, related rates",
+   "code": "3.7",
+   "title": "Derivatives of inverse functions",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 9,
+   "group": "L23–25 · Newton’s method, inverse and implicit derivatives, related rates",
+   "code": "3.8",
+   "title": "Implicit and logarithmic differentiation",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 9,
+   "group": "L23–25 · Newton’s method, inverse and implicit derivatives, related rates",
+   "code": "4.1",
+   "title": "Related rates",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 10,
+   "group": "L26–28 · Extrema, Mean Value Theorem, antiderivatives",
+   "code": "4.2",
+   "title": "Extrema",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 10,
+   "group": "L26–28 · Extrema, Mean Value Theorem, antiderivatives",
+   "code": "4.3",
+   "title": "Mean Value Theorem",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 10,
+   "group": "L26–28 · Extrema, Mean Value Theorem, antiderivatives",
+   "code": "4.4",
+   "title": "Antiderivatives",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 11,
+   "group": "L29–31 · Shape of a function, critical points",
+   "code": "4.5",
+   "title": "The first derivative and the shape of a function",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 11,
+   "group": "L29–31 · Shape of a function, critical points",
+   "code": "4.6",
+   "title": "The second derivative and the shape of a function",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 11,
+   "group": "L29–31 · Shape of a function, critical points",
+   "code": "4.7",
+   "title": "Classifying critical points",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 12,
+   "group": "L32–34 · L’Hôpital’s Rule, curve sketching",
+   "code": "4.8",
+   "title": "L’Hôpital’s Rule",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 12,
+   "group": "L32–34 · L’Hôpital’s Rule, curve sketching",
+   "code": "4.9",
+   "title": "Curve sketching",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 137",
+   "week": 13,
+   "group": "L35 · Optimization",
+   "code": "4.10",
+   "title": "Optimization",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 0,
+   "group": "",
+   "code": "w0",
+   "title": "Lec 1–2 · Φ1.1–1.5 · the language of mathematics, sets, statements and negation, quantifiers",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 1,
+   "group": "",
+   "code": "w1",
+   "title": "Lec 3–5 + Extra Lecture 1 · Φ2.1–2.6, Φ3.1–3.3 · truth tables, logical operators, implication; proving universally quantified statements",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 2,
+   "group": "",
+   "code": "w2",
+   "title": "Lec 6–8 + Extra Lecture 2 · Φ3.3–3.6, Φ5.1–5.3 · existential proofs, proving implications, divisibility, contrapositive; sets and set operations",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 3,
+   "group": "",
+   "code": "w3",
+   "title": "Lec 9–11 + Extra Lecture 3 · Φ3.7–4.3, Φ5.4–5.5 · induction and the rest of sets",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 4,
+   "group": "",
+   "code": "w4",
+   "title": "Lec 12–14 · Φ6.1–6.3 · the Division Algorithm, the GCD, certificate of correctness and Bézout’s Lemma",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 6,
+   "group": "",
+   "code": "w6",
+   "title": "Lec 15–17 · Φ6.4–6.7 · the Extended Euclidean Algorithm and further GCD properties",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 7,
+   "group": "",
+   "code": "w7",
+   "title": "Lec 18–20 · Φ6.7–8.1 · primes and unique factorization, linear Diophantine equations, start of congruence",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 8,
+   "group": "L21–23 · Congruence (Φ8)",
+   "code": "8.1",
+   "title": "Congruence",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 8,
+   "group": "L21–23 · Congruence (Φ8)",
+   "code": "8.2",
+   "title": "Elementary Properties of Congruence",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 8,
+   "group": "L21–23 · Congruence (Φ8)",
+   "code": "8.3",
+   "title": "Congruence and Remainders",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 8,
+   "group": "L21–23 · Congruence (Φ8)",
+   "code": "8.4",
+   "title": "Linear Congruences",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 8,
+   "group": "L21–23 · Congruence (Φ8)",
+   "code": "8.5",
+   "title": "Non-Linear Congruences",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 9,
+   "group": "L24–26 · Congruence (Φ8)",
+   "code": "8.6",
+   "title": "Congruence Classes and Modular Arithmetic",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 9,
+   "group": "L24–26 · Congruence (Φ8)",
+   "code": "8.7",
+   "title": "Fermat’s Little Theorem",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 9,
+   "group": "L24–26 · Congruence (Φ8)",
+   "code": "8.8",
+   "title": "The Chinese Remainder Theorem",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 9,
+   "group": "L24–26 · Congruence (Φ8)",
+   "code": "8.9",
+   "title": "Splitting a Modulus",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 10,
+   "group": "L27–29 · RSA (Φ9), start of complex numbers (Φ10)",
+   "code": "9.1",
+   "title": "Public-Key Cryptography",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 10,
+   "group": "L27–29 · RSA (Φ9), start of complex numbers (Φ10)",
+   "code": "9.2",
+   "title": "Implementing the RSA Scheme",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 10,
+   "group": "L27–29 · RSA (Φ9), start of complex numbers (Φ10)",
+   "code": "9.3",
+   "title": "Proving that the RSA Scheme Works",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 10,
+   "group": "L27–29 · RSA (Φ9), start of complex numbers (Φ10)",
+   "code": "10.1",
+   "title": "Standard Form",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 11,
+   "group": "L30–32 · Complex numbers (Φ10)",
+   "code": "10.1",
+   "title": "Standard Form",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 11,
+   "group": "L30–32 · Complex numbers (Φ10)",
+   "code": "10.2",
+   "title": "Conjugate and Modulus",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 11,
+   "group": "L30–32 · Complex numbers (Φ10)",
+   "code": "10.3",
+   "title": "The Complex Plane and Polar Form",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 11,
+   "group": "L30–32 · Complex numbers (Φ10)",
+   "code": "10.4",
+   "title": "De Moivre’s Theorem",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 12,
+   "group": "L33–35 · Complex numbers (Φ10)",
+   "code": "10.4",
+   "title": "De Moivre’s Theorem",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 12,
+   "group": "L33–35 · Complex numbers (Φ10)",
+   "code": "10.5",
+   "title": "Complex n-th Roots",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 12,
+   "group": "L33–35 · Complex numbers (Φ10)",
+   "code": "10.6",
+   "title": "Square Roots and the Quadratic Formula",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 12,
+   "group": "L33–35 · Complex numbers (Φ10)",
+   "code": "10.7",
+   "title": "Real and Complex Polynomials and their Arithmetic",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 12,
+   "group": "L33–35 · Complex numbers (Φ10)",
+   "code": "10.8",
+   "title": "Roots of Polynomials and Factoring Polynomials",
+   "estimated": false
+  },
+  {
+   "lane": "MATH 135",
+   "week": 13,
+   "group": "L36 · Complex numbers (Φ10)",
+   "code": "10.8",
+   "title": "Roots of Polynomials and Factoring Polynomials",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 0,
+   "group": "",
+   "code": "w0",
+   "title": "L00 - Welcome",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 1,
+   "group": "",
+   "code": "w1",
+   "title": "L01 - Values and expressions · L02 - Functions",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 2,
+   "group": "",
+   "code": "w2",
+   "title": "L03 - Conditional expressions · L04 - Recursion",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 3,
+   "group": "",
+   "code": "w3",
+   "title": "L05 - Lists · L06 - Recursion on lists",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 4,
+   "group": "",
+   "code": "w4",
+   "title": "L07 - Producing lists · L08 - Efficiency",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 6,
+   "group": "",
+   "code": "w6",
+   "title": "L09 - Recursion on multiple arguments · L10 - Accumulative recursion",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 7,
+   "group": "",
+   "code": "w7",
+   "title": "L11 - Lists of lists · L12 - Strings",
+   "estimated": false
+  },
+  {
+   "lane": "CS 135",
+   "week": 8,
+   "group": "L13–14",
+   "code": "L13",
+   "title": "Binary trees",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 8,
+   "group": "L13–14",
+   "code": "L14",
+   "title": "General recursion",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 9,
+   "group": "L15–16",
+   "code": "L15",
+   "title": "General trees",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 9,
+   "group": "L15–16",
+   "code": "L16",
+   "title": "Local definitions",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 10,
+   "group": "L17–18",
+   "code": "L17",
+   "title": "Lambda",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 10,
+   "group": "L17–18",
+   "code": "L18",
+   "title": "First-class functions",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 11,
+   "group": "L19–20",
+   "code": "L19",
+   "title": "Functional abstraction",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 11,
+   "group": "L19–20",
+   "code": "L20",
+   "title": "Directed graphs",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 12,
+   "group": "L21–22",
+   "code": "L21 (Tue)",
+   "title": "L21 (Tue)",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 12,
+   "group": "L21–22",
+   "code": "L22 (Thu)",
+   "title": "L22 (Thu)",
+   "estimated": true
+  },
+  {
+   "lane": "CS 135",
+   "week": 13,
+   "group": "L23",
+   "code": "L23 (Tue)",
+   "title": "L23 (Tue)",
+   "estimated": true
+  },
+  {
+   "lane": "DATSC 101",
+   "week": 0,
+   "group": "",
+   "code": "w0",
+   "title": "Introduction: what is data science?",
+   "estimated": true
+  },
+  {
+   "lane": "DATSC 101",
+   "week": 1,
+   "group": "",
+   "code": "w1",
+   "title": "PPDAC: Problem and Plan · the six question types and how they set the plan",
+   "estimated": true
+  },
+  {
+   "lane": "DATSC 101",
+   "week": 2,
+   "group": "",
+   "code": "w2",
+   "title": "PPDAC: Data, Analysis, Conclusion · data sources, three kinds of bias, analysis tools",
+   "estimated": true
+  },
+  {
+   "lane": "DATSC 101",
+   "week": 3,
+   "group": "",
+   "code": "w3",
+   "title": "Exploratory Data Analysis in Python · data structures, data frames, univariate summaries and plots",
+   "estimated": true
+  },
+  {
+   "lane": "DATSC 101",
+   "week": 4,
+   "group": "",
+   "code": "w4",
+   "title": "EDA: bivariate analysis (cross-tabs, groupby, scatter plots, correlation) · Test 1 on Friday",
+   "estimated": true
+  },
+  {
+   "lane": "DATSC 101",
+   "week": 6,
+   "group": "",
+   "code": "w6",
+   "title": "Estimation and inference · the Titanic population, samples and sample error",
+   "estimated": true
+  },
+  {
+   "lane": "DATSC 101",
+   "week": 7,
+   "group": "",
+   "code": "w7",
+   "title": "Sampling distributions · how sample size and the attribute change estimate quality",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 0,
+   "group": "",
+   "code": "w0",
+   "title": "Ch 0 · course introduction and living standards",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 1,
+   "group": "",
+   "code": "w1",
+   "title": "Ch 1 · core principles: cost-benefit, opportunity cost, the PPF, the marginal principle, interdependence",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 2,
+   "group": "",
+   "code": "w2",
+   "title": "Ch 2 · demand: individual and market demand, movement vs shift",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 3,
+   "group": "",
+   "code": "w3",
+   "title": "Ch 3 · supply: producer choice, market supply and its shifters · Term Test 1 Friday (Ch 0–3)",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 4,
+   "group": "",
+   "code": "w4",
+   "title": "Ch 4 · markets and equilibrium",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 6,
+   "group": "",
+   "code": "w6",
+   "title": "Ch 4–5 · shifts in supply and demand; price elasticity of demand",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 7,
+   "group": "",
+   "code": "w7",
+   "title": "Ch 5 · elasticity in use (revenue, cross-price, income, supply) · Term Test 2 Friday (Ch 4–5)",
+   "estimated": true
+  },
+  {
+   "lane": "ECON 101",
+   "week": 8,
+   "group": "",
+   "code": "w8",
+   "title": "Thu Nov 5: recorded lecture on LEARN, no class.",
+   "estimated": false
+  }
+ ]
+}

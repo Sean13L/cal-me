@@ -9,7 +9,7 @@ let package = Package(
         .executable(name: "calme-mcp", targets: ["calme-mcp"]),
     ],
     targets: [
-        .target(name: "CalMeCore"),
+        .target(name: "CalMeCore", resources: [.process("Resources")]),
         .executableTarget(name: "CalMe", dependencies: ["CalMeCore"], resources: [.process("Resources")]),
         .executableTarget(name: "calme-mcp"),
         .testTarget(name: "CalMeCoreTests", dependencies: ["CalMeCore"]),

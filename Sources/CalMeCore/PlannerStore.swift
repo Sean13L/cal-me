@@ -1,0 +1,88 @@
+import Foundation
+import SwiftData
+
+/// The app's one door to its data. Small data set (hundreds of items), so most queries
+/// fetch and filter in Swift instead of relying on SwiftData predicates over enums.
+@MainActor public final class PlannerStore {
+    public let context: ModelContext
+
+    public init(context: ModelContext) { self.context = context }
+
+    // MARK: Terms and lanes
+
+    public func terms() -> [Term] {
+        (try? context.fetch(FetchDescriptor<Term>(sortBy: [SortDescriptor(\.start)]))) ?? []
+    }
+
+    /// The live term containing `now`; otherwise the most recent one that isn't archived.
+    public func currentTerm(now: Date) -> Term? {
+        let live = terms().filter { !$0.archived }
+        return live.first { t in
+            let cal = t.calendar
+            let w = cal.weekIndex(of: now)
+            return w >= 0 && w <= t.examWeek
+        } ?? live.last
+    }
+
+    public func lanes(in term: Term) -> [Lane] { term.lanes.sorted { $0.code < $1.code } }
+
+    public func allLanes() -> [Lane] { (try? context.fetch(FetchDescriptor<Lane>())) ?? [] }
+
+    /// Courses of the current term first, then non-course lanes.
+    public func lane(code: String) -> Lane? {
+        let all = allLanes().filter { $0.code.caseInsensitiveCompare(code) == .orderedSame }
+        return all.first { $0.term?.archived == false } ?? all.first
+    }
+
+    // MARK: Items
+
+    public func allItems() -> [Item] { (try? context.fetch(FetchDescriptor<Item>())) ?? [] }
+
+    public func item(id: UUID) -> Item? {
+        var fd = FetchDescriptor<Item>(predicate: #Predicate { $0.id == id })
+        fd.fetchLimit = 1
+        return try? context.fetch(fd).first
+    }
+
+    public func items(dueIn interval: DateInterval) -> [Item] {
+        allItems().filter { i in i.due.map { $0 >= interval.start && $0 < interval.end } ?? false }
+            .sorted { ($0.due ?? .distantPast, $0.sortIndex) < ($1.due ?? .distantPast, $1.sortIndex) }
+    }
+
+    public func items(blockedIn interval: DateInterval) -> [Item] {
+        allItems().filter { i in i.blockStart.map { $0 >= interval.start && $0 < interval.end } ?? false }
+            .sorted { $0.blockStart! < $1.blockStart! }
+    }
+
+    public func sections(term: Term, week: Int) -> [Item] {
+        let laneIDs = Set(term.lanes.map(\.persistentModelID))
+        return allItems().filter { $0.kind == .section && $0.week == week && $0.lane.map { laneIDs.contains($0.persistentModelID) } == true }
+            .sorted { ($0.lane?.code ?? "", $0.sortIndex) < ($1.lane?.code ?? "", $1.sortIndex) }
+    }
+
+    /// Undated, unfinished, top-level work that isn't a term-map section.
+    public func inbox() -> [Item] {
+        allItems().filter { $0.due == nil && $0.parent == nil && $0.kind != .section && !$0.isDone }
+            .sorted { $0.sortIndex < $1.sortIndex }
+    }
+
+    @discardableResult
+    public func upsert(externalId: String, source: String, make: () -> Item, update: (Item) -> Void) -> Item {
+        var fd = FetchDescriptor<Item>(predicate: #Predicate { $0.externalId == externalId })
+        fd.fetchLimit = 1
+        if let existing = try? context.fetch(fd).first {
+            update(existing)
+            return existing
+        }
+        let item = make()
+        item.externalId = externalId
+        item.source = source
+        context.insert(item)
+        update(item)
+        return item
+    }
+
+    public func insert(_ item: Item) { context.insert(item) }
+
+    public func save() throws { try context.save() }
+}
