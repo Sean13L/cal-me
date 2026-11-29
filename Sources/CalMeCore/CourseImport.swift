@@ -14,8 +14,13 @@ public enum CourseDetector {
         let classes = events.filter { !$0.isAllDay && $0.classKind != .other && $0.courseCode != nil }
         let byCode = Dictionary(grouping: classes) { $0.courseCode! }
         return byCode.keys.sorted().map { code in
-            let parts: [String] = [(ClassKind.lecture, "Lecture"), (.tutorial, "Tutorial")].compactMap { kind, label in
-                let events = byCode[code]!.filter { $0.classKind == kind }
+            // Lectures first, then the rest in the order the components first appear.
+            let components = byCode[code]!.sorted { $0.start < $1.start }.compactMap(\.component)
+                .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+                .sorted { ($0 == "lecture" ? 0 : 1) < ($1 == "lecture" ? 0 : 1) }
+            let parts: [String] = components.compactMap { component in
+                let label = component.prefix(1).uppercased() + component.dropFirst()
+                let events = byCode[code]!.filter { $0.component == component }
                 guard !events.isEmpty else { return nil }
                 // time → weekdays it happens on, so different sections at different times stay separate
                 var days: [String: Set<Int>] = [:]

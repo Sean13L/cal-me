@@ -15,23 +15,42 @@ public struct CalEvent: Hashable, Sendable, Identifiable {
     }
 }
 
-public enum ClassKind: Sendable { case lecture, tutorial, other }
+public enum ClassKind: Sendable { case lecture, tutorial, lab, seminar, otherClass, other }
 
-private var classPattern: Regex<(Substring, Substring, Substring)> { /^\s*([A-Za-z]{2,6}\s?\d{3})\s*-\s*(LEC|TUT)\b/ }
+/// UW class components as they appear in schedule titles ("MTHEL298 - SEM 003"). TST (a test sitting) is left out:
+/// it's an exam, not a weekly class.
+let classComponents: [String: String] = [
+    "LEC": "lecture", "TUT": "tutorial", "LAB": "lab", "SEM": "seminar", "PRA": "practicum", "STU": "studio",
+    "CLN": "clinic", "DIS": "discussion", "ENS": "ensemble", "FLD": "field studies", "ORL": "oral",
+    "RDG": "reading", "WSP": "workshop", "PRJ": "project", "OLN": "online",
+]
+
+private var classPattern: Regex<(Substring, Substring, Substring)> { /^\s*([A-Za-z]{2,6}\s?\d{3}[A-Za-z]?)\s*-\s*([A-Za-z]{3})\b/ }
 
 extension CalEvent {
     public var courseCode: String? { CourseCode.normalize(title) }
 
-    public var classKind: ClassKind {
-        guard let m = title.firstMatch(of: classPattern) else { return .other }
-        return m.2.uppercased() == "LEC" ? .lecture : .tutorial
+    /// "lecture", "seminar", "lab"… for a class event; nil for anything else.
+    public var component: String? {
+        guard let m = title.firstMatch(of: classPattern) else { return nil }
+        return classComponents[m.2.uppercased()]
     }
 
-    /// "MATH137 - LEC 005" → "MATH137 lecture"; anything else unchanged.
+    public var classKind: ClassKind {
+        switch component {
+        case "lecture": .lecture
+        case "tutorial": .tutorial
+        case "lab": .lab
+        case "seminar": .seminar
+        case nil: .other
+        default: .otherClass
+        }
+    }
+
+    /// "MATH137 - LEC 005" → "MATH137 lecture", "MTHEL298 - SEM 003" → "MTHEL298 seminar"; anything else unchanged.
     public var displayTitle: String {
-        guard let m = title.firstMatch(of: classPattern) else { return title }
-        let code = m.1.replacing(" ", with: "")
-        return "\(code) \(m.2.uppercased() == "LEC" ? "lecture" : "tutorial")"
+        guard let m = title.firstMatch(of: classPattern), let c = classComponents[m.2.uppercased()] else { return title }
+        return "\(m.1.replacing(" ", with: "")) \(c)"
     }
 }
 

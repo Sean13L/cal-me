@@ -21,6 +21,19 @@ import SwiftData
         #expect(found[0].meeting == "Lecture Tue 1 pm")
     }
 
+    /// Regression: a course that only has seminars and labs (Sean's MTHEL 298) was not detected.
+    @Test func detectsSeminarAndLabOnlyCourse() {
+        let events = [ev("MTHEL298 - SEM 003", "2027-01-12 13:00"), ev("MTHEL298 - SEM 003", "2027-01-19 13:00"),
+                      ev("MTHEL298 - LAB 103", "2027-01-15 13:00"), ev("CS135 - TST 201", "2027-02-10 19:00")]
+        let found = CourseDetector.detect(events)
+        #expect(found == [DetectedCourse(code: "MTHEL 298", meeting: "Seminar Tue 1 pm · Lab Fri 1 pm")])
+        #expect(events[0].displayTitle == "MTHEL298 seminar")
+        #expect(events[3].classKind == .other)
+        #expect(CourseCode.normalize("CS136L - LAB 101") == "CS 136L")
+        #expect(CourseCode.normalize("CS135 A09 Q1") == "CS 135")
+        #expect(CourseCode.normalize("MATH137Quiz") == "MATH 137")
+    }
+
     @Test func parsesFencedReplyAndAppliesWithoutDuplicates() throws {
         let reply = """
         Here you go:
