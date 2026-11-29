@@ -27,6 +27,7 @@ struct MainWindow: View {
             .padding(.horizontal, 24)
             .padding(.top, 16)
         }
+        .ignoresSafeArea(.container, edges: .top) // the top bar shares the window buttons' row
         .background(WhiteboardBackground())
         .foregroundStyle(Ink.fg)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: model.railFolded)

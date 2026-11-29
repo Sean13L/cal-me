@@ -50,7 +50,7 @@ struct TopBar: View {
                 .accessibilityLabel(model.railFolded ? "Show the rail" : "Fold the rail")
         }
         .padding(.leading, 84) // clears the window buttons: the bar sits in the title bar row
-        .padding(.trailing, 24).padding(.vertical, 10)
+        .padding(.trailing, 24).padding(.top, 4).padding(.bottom, 10)
         .background(Ink.surface)
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
     }
