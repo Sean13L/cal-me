@@ -38,7 +38,6 @@ struct TermView: View {
                                         }
                                     }
                                     .id(w)
-                                    .opacity(w < current ? 0.66 : 1)
                                 }
                             }
                         }
@@ -69,10 +68,11 @@ struct TermView: View {
                                         TermCell(term: term, lane: lane, week: w)
                                             .padding(8)
                                             .frame(maxWidth: .infinity, alignment: .topLeading)
-                                            .background(RoundedRectangle(cornerRadius: 10).fill(w == current ? Ink.amber.opacity(0.07) : Ink.surface.opacity(0.8)))
-                                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(w == current ? Ink.amber : Ink.line,
+                                            // Past weeks dim their card, never their text (keeps AA contrast).
+                                            .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface.opacity(w < current ? 0.35 : 0.8))
+                                                .overlay(RoundedRectangle(cornerRadius: 10).fill(w == current ? Ink.amber.opacity(0.07) : .clear)))
+                                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(w == current ? Ink.amber : Ink.line.opacity(w < current ? 0.5 : 1),
                                                                                                      style: StrokeStyle(lineWidth: w == current ? 2 : 1, dash: w == current || w == tc.readingWeek ? [6, 4] : [])))
-                                            .opacity(w < current ? 0.66 : 1)
                                     }
                                 }
                             }
@@ -91,8 +91,8 @@ struct TermView: View {
             model.anchorDate = tc.weekInterval(w).start
             model.selectedTab = .week
         } label: {
-            HStack(spacing: 6) {
-                Text(tc.weekLabel(w)).font(.hand(20)).foregroundStyle(Ink.blue)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tc.weekLabel(w)).font(.hand(20)).foregroundStyle(Ink.blue).lineLimit(1).fixedSize()
                 if w == current { tag("this week", filled: true) }
                 if w == tc.examWeek { tag("exams", filled: false) }
             }
@@ -130,7 +130,7 @@ struct TermCell: View {
             }
             ForEach(graded) { item in
                 VStack(alignment: .leading, spacing: 0) {
-                    CheckRow(item: item, ink: Ink.red)
+                    CheckRow(item: item, ink: Ink.red, lineLimit: nil)
                     if item.kind == .final || item.kind == .midterm || item.kind == .test {
                         WeightPill(text: item.weight).padding(.leading, 26)
                     }
@@ -139,7 +139,7 @@ struct TermCell: View {
             ForEach(order, id: \.self) { group in
                 if !group.isEmpty { Text(group).font(.hand(16)).foregroundStyle(Ink.green).opacity(0.85) }
                 ForEach(groups[group] ?? []) { section in
-                    CheckRow(item: section, size: 16)
+                    CheckRow(item: section, size: 16, lineLimit: nil)
                 }
             }
             if graded.isEmpty && sections.isEmpty && week != term.readingWeek {

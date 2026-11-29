@@ -5,6 +5,7 @@ import CalMeCore
 /// Dropping a task here blocks it at that time; dragging a block's bottom edge resizes it.
 struct HourGrid: View {
     @Environment(AppModel.self) private var model
+    @State private var dropTargeted = false
     let day: Date
     let blocks: [BoardBlock]
     var hourHeight: CGFloat = 38
@@ -35,6 +36,7 @@ struct HourGrid: View {
         }
         .frame(height: hourHeight * CGFloat(Self.lastHour - Self.firstHour))
         .clipped() // late items (a 9 pm deadline) live in the day's red pin, not below the grid
+        .overlay { if dropTargeted { RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.amber, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) } }
         .contentShape(Rectangle())
         .dropDestination(for: String.self) { ids, location in
             guard let id = ids.first.flatMap(UUID.init(uuidString:)) else { return false }
@@ -43,7 +45,7 @@ struct HourGrid: View {
             model.store.schedule(id: id, start: start)
             model.changed()
             return true
-        }
+        } isTargeted: { dropTargeted = $0 }
     }
 
     private var nowLine: some View {
@@ -76,7 +78,8 @@ struct BlockView: View {
     let color: Color
     @State private var stretch: CGFloat = 0
 
-    private var solid: Bool { block.kind == .classSession || block.kind == .graded }
+    /// Dashed = a block Sean placed (in CalMe, or a course study block in his calendar); everything else solid.
+    private var solid: Bool { !(block.kind == .placed || (block.kind == .calendarBlock && block.laneCode != nil)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -96,7 +99,7 @@ struct BlockView: View {
         .overlay(alignment: .bottom) { if block.kind == .placed { resizeHandle } }
         .clipped()
         .modifier(DraggableIfPlaced(itemID: block.kind == .placed ? block.itemID : nil))
-        .onTapGesture { if let id = block.itemID { model.inspecting = model.store.item(id: id) } }
+        .modifier(OpensInspector(itemID: block.itemID))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(block.title), \(TimeCopy.time(block.start)) to \(TimeCopy.time(block.end))"))
     }
@@ -113,6 +116,17 @@ struct BlockView: View {
                     model.store.resize(id: id, minutes: Int(minutes))
                     model.changed()
                 })
+    }
+}
+
+/// Blocks tied to an item are buttons, so the keyboard can open their details too.
+private struct OpensInspector: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let itemID: UUID?
+    func body(content: Content) -> some View {
+        if let itemID {
+            Button { model.inspecting = model.store.item(id: itemID) } label: { content }.buttonStyle(.plain)
+        } else { content }
     }
 }
 

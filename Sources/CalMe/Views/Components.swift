@@ -7,6 +7,7 @@ struct CheckRow: View {
     let item: Item
     var ink: Color = Ink.green
     var size: CGFloat = 17
+    var lineLimit: Int? = 2
 
     var body: some View {
         Toggle(isOn: Binding(
@@ -17,11 +18,13 @@ struct CheckRow: View {
                 .foregroundStyle(ink)
                 .strikethrough(item.isDone)
                 .opacity(item.isDone ? 0.55 : 1)
-                .lineLimit(2)
+                .lineLimit(lineLimit)
+                .fixedSize(horizontal: false, vertical: lineLimit == nil)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(InkCheckboxStyle(ink: ink))
         .accessibilityLabel(Text([item.title, item.lane?.code].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityAction(named: "Open details") { model.inspecting = item }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { model.inspecting = item }
         .draggable(item.id.uuidString)
@@ -34,6 +37,7 @@ struct CheckRow: View {
 
 struct InkCheckboxStyle: ToggleStyle {
     var ink: Color
+    var minHeight: CGFloat = 28
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -44,7 +48,7 @@ struct InkCheckboxStyle: ToggleStyle {
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                 configuration.label
             }
-            .frame(minHeight: 28)
+            .frame(minHeight: minHeight)
         }
         .buttonStyle(.plain)
     }
@@ -69,18 +73,20 @@ struct RedTicket: View {
     @Environment(AppModel.self) private var model
     let item: Item
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(item.due.map(ticketTime) ?? "")
-                .font(.body(13)).foregroundStyle(Ink.muted)
-                .frame(width: 88, alignment: .leading)
-            Text(ticketTitle).font(.hand(18)).foregroundStyle(Ink.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            WeightPill(text: item.weight)
+        Button { model.inspecting = item } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(item.due.map(ticketTime) ?? "")
+                    .font(.body(13)).foregroundStyle(Ink.muted)
+                    .frame(width: 88, alignment: .leading)
+                Text(ticketTitle).font(.hand(18)).foregroundStyle(Ink.red).fixedSize() // "MATH137 Quiz 9": short by construction
+                WeightPill(text: item.weight)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.red.opacity(0.45)))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 12).padding(.vertical, 6)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.red.opacity(0.45)))
-        .contentShape(Rectangle())
-        .onTapGesture { model.inspecting = item }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
     }
 

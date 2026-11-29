@@ -10,6 +10,7 @@ struct TopBar: View {
 
     var body: some View {
         @Bindable var model = model
+        let _ = model.revision // inbox count and progress refresh on every change
         HStack(spacing: 16) {
             Text("CalMe").font(.hand(28))
             Picker("View", selection: $model.selectedTab) {
@@ -21,6 +22,10 @@ struct TopBar: View {
                 Text(periodTitle).font(.hand(30)).foregroundStyle(Ink.blue).lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 Button { model.step(1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Next")
+                if model.selectedTab == .today {
+                    let p = model.store.progress(day: model.anchorDate)
+                    if p.total > 0 { Text("\(p.done) of \(p.total) done").font(.body(14)).foregroundStyle(Ink.muted).padding(.leading, 8) }
+                }
             }
             .buttonStyle(.borderless)
             Spacer(minLength: 8)
@@ -44,7 +49,8 @@ struct TopBar: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(model.railFolded ? "Show the rail" : "Fold the rail")
         }
-        .padding(.horizontal, 24).padding(.vertical, 10)
+        .padding(.leading, 84) // clears the window buttons: the bar sits in the title bar row
+        .padding(.trailing, 24).padding(.vertical, 10)
         .background(Ink.surface)
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
     }

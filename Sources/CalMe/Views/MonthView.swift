@@ -70,7 +70,6 @@ private struct MonthCell: View {
         .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface.opacity(inMonth ? 0.85 : 0.35)))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(today ? Ink.amber : Ink.line,
                                                                  style: StrokeStyle(lineWidth: today ? 2 : 1, dash: today ? [6, 4] : [])))
-        .opacity(inMonth ? 1 : 0.6)
         .contentShape(Rectangle())
         .onTapGesture { model.anchorDate = day; model.selectedTab = .today }
         .accessibilityElement(children: .combine)

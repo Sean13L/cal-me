@@ -11,7 +11,11 @@ struct Rail: View {
         let _ = model.revision
         let now = Date()
         let leftovers = model.store.rolloverCandidates(today: now)
+        // On the Today tab the checklist follows the day being shown.
+        let listDay = model.selectedTab == .today ? model.anchorDate : now
         let today = model.store.dayList(now)
+        let shown = model.store.dayList(listDay)
+        let gradedShown = model.selectedTab == .today ? model.store.graded(in: Calendar.current.dateInterval(of: .day, for: listDay)!) : []
         let evening = Calendar.current.component(.hour, from: now) >= dayEnd - 2
         let unfinished = today.filter { !$0.isDone }
 
@@ -52,11 +56,15 @@ struct Rail: View {
                         .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 8)
                     }
                 }
-                RailCard(title: "Today") {
-                    if today.isEmpty {
-                        Text("Nothing due today. Drag a task onto today's column.").font(.hand(16)).foregroundStyle(Ink.muted)
+                RailCard(title: Calendar.current.isDateInToday(listDay) ? "Today" : TimeCopy.format(listDay, "EEEE, MMM d")) {
+                    if shown.isEmpty && gradedShown.isEmpty {
+                        Text("Nothing due yet. Drag a task onto this day's hours or column.").font(.hand(16)).foregroundStyle(Ink.muted)
                     }
-                    ForEach(today) { CheckRow(item: $0) }
+                    ForEach(gradedShown) { CheckRow(item: $0, ink: Ink.red) }
+                    ForEach(shown) { item in
+                        CheckRow(item: item)
+                        ForEach(item.children) { CheckRow(item: $0, size: 15).padding(.leading, 26) }
+                    }
                 }
                 RailCard(title: "Coming up") {
                     VStack(spacing: 8) {

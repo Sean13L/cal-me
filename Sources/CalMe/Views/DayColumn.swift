@@ -14,7 +14,7 @@ struct DayColumn: View {
         let dayItems = model.store.items(dueIn: dayInterval) + model.store.items(blockedIn: dayInterval)
         let blocks = BoardLayout.blocks(day: day, events: model.events, items: Array(Set(dayItems)))
         let list = model.store.dayList(day)
-        let pin = model.store.graded(in: dayInterval).first
+        let pins = model.store.graded(in: dayInterval)
 
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
@@ -26,20 +26,24 @@ struct DayColumn: View {
                         .padding(.horizontal, 8).background(Capsule().fill(Ink.amber))
                 }
             }
-            Group {
-                if let pin {
+            VStack(alignment: .leading, spacing: 0) {
+                // One graded item may wrap to two lines; two or more get a line each.
+                ForEach(pins.prefix(2)) { pin in
                     Toggle(isOn: Binding(get: { pin.isDone },
                                          set: { pin.status = $0 ? .done : .todo; model.changed() })) {
-                        Text(pinText(pin)).font(.hand(16)).foregroundStyle(Ink.red).lineLimit(2)
-                            .strikethrough(pin.isDone).opacity(pin.isDone ? 0.55 : 1)
+                        Text(pinText(pin)).font(.hand(16)).foregroundStyle(Ink.red)
+                            .lineLimit(pins.count == 1 ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .strikethrough(pin.isDone)
                     }
-                    .toggleStyle(InkCheckboxStyle(ink: Ink.red))
+                    .toggleStyle(InkCheckboxStyle(ink: Ink.red, minHeight: 20))
                     .accessibilityLabel(Text("Graded: \(pinText(pin))"))
-                } else {
-                    Color.clear
+                }
+                if pins.count > 2 {
+                    Text("and \(pins.count - 2) more graded").font(.hand(14)).foregroundStyle(Ink.red)
                 }
             }
-            .frame(height: 40, alignment: .topLeading) // same height in every column keeps the hour grids aligned
+            .frame(height: 44, alignment: .topLeading) // same height in every column keeps the hour grids aligned
             HourGrid(day: day, blocks: blocks)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -54,7 +58,8 @@ struct DayColumn: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 12).fill(isToday ? Ink.amber.opacity(0.07) : Ink.surface.opacity(0.8)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface.opacity(0.8)).overlay(
+            RoundedRectangle(cornerRadius: 12).fill(isToday ? Ink.amber.opacity(0.07) : .clear)))
         .overlay {
             RoundedRectangle(cornerRadius: 12).strokeBorder(isToday ? Ink.amber : Ink.line,
                                                             style: StrokeStyle(lineWidth: isToday ? 2 : 1, dash: isToday ? [6, 4] : []))
