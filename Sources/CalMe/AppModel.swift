@@ -120,7 +120,9 @@ import CalMeCore
         if calendarAccess != .granted { calendarAccess = await classes.requestAccess() }
         let week = store.weekInterval(of: anchorDate)
         let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
-        events = await classes.events(in: week.union(month))
+        // A week either side too, so the page sliding in during a swipe already has its events.
+        let around = DateInterval(start: week.start.addingTimeInterval(-7 * 86_400), end: week.end.addingTimeInterval(7 * 86_400))
+        events = await classes.events(in: around.union(month))
     }
 
     /// Settings › Auto-move: unfinished day items from the past week roll onto today by themselves.

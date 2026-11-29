@@ -13,29 +13,43 @@ struct WeekCalendarView: View {
     }
 }
 
-/// Shared by Week (7 days) and Today (1 day).
+/// Shared by Week (7 days) and Day (1 day). A two-finger horizontal swipe pages through weeks (or days):
+/// the columns track the fingers 1:1 with the next page beside them, the release velocity is projected
+/// to decide whether to turn the page, and a critically damped spring finishes it. The hour gutter stays put.
 struct CalendarDays: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let days: [Date]
     private let hourHeight: CGFloat = 46
+    private let gutter: CGFloat = 56
+
+    @State private var dragX: CGFloat = 0
+    @State private var pageWidth: CGFloat = 1
+    @State private var frameInWindow: CGRect = .zero
+    @State private var swipe = SwipeTracker()
+    @State private var monitor: Any?
 
     var body: some View {
+        let n = days.count
+        let pages = [-1, 0, 1].map { p in days.map { Calendar.current.date(byAdding: .day, value: p * n, to: $0)! } }
         VStack(spacing: 0) {
             // Day view: the page title already says which day it is.
-            if days.count > 1 {
+            if n > 1 {
                 HStack(spacing: 0) {
-                    Color.clear.frame(width: 56, height: 1)
-                    ForEach(days, id: \.self) { day in
-                        Button { model.selectedDay = day } label: { DayHeading(day: day, selected: Calendar.current.isDate(day, inSameDayAs: model.selectedDay)) }
-                            .buttonStyle(.plain).frame(maxWidth: .infinity)
-                            .accessibilityHint("Shows this day's to-dos in the side panel")
+                    Color.clear.frame(width: gutter, height: 1)
+                    pager(pages) { week in
+                        ForEach(week, id: \.self) { day in
+                            Button { model.selectedDay = day } label: { DayHeading(day: day, selected: Calendar.current.isDate(day, inSameDayAs: model.selectedDay)) }
+                                .buttonStyle(.plain).frame(maxWidth: .infinity)
+                                .accessibilityHint("Shows this day's to-dos in the side panel")
+                        }
                     }
                 }
                 .padding(.bottom, 4)
             }
             HStack(alignment: .top, spacing: 0) {
-                Text("all-day").font(.body(11)).foregroundStyle(Ink.muted).frame(width: 52, alignment: .trailing).padding(.trailing, 4).padding(.top, 6)
-                ForEach(days, id: \.self) { day in AllDayCell(day: day).frame(maxWidth: .infinity) }
+                Text("all-day").font(.body(11)).foregroundStyle(Ink.muted).frame(width: gutter - 4, alignment: .trailing).padding(.trailing, 4).padding(.top, 6)
+                pager(pages) { week in ForEach(week, id: \.self) { day in AllDayCell(day: day).frame(maxWidth: .infinity) } }
             }
             .background(Ink.surface)
             .overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
@@ -44,17 +58,20 @@ struct CalendarDays: View {
                 ScrollView {
                     HStack(alignment: .top, spacing: 0) {
                         HourGutter(hourHeight: hourHeight).padding(.trailing, 4)
-                        ForEach(days, id: \.self) { day in
-                            let interval = Calendar.current.dateInterval(of: .day, for: day)!
-                            let items = Array(Set(model.store.items(dueIn: interval) + model.store.items(blockedIn: interval)))
-                            HourGrid(day: day, blocks: BoardLayout.blocks(day: day, events: model.events, items: items), hourHeight: hourHeight)
-                                .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
+                        pager(pages) { week in
+                            ForEach(week, id: \.self) { day in
+                                let interval = Calendar.current.dateInterval(of: .day, for: day)!
+                                let items = Array(Set(model.store.items(dueIn: interval) + model.store.items(blockedIn: interval)))
+                                HourGrid(day: day, blocks: BoardLayout.blocks(day: day, events: model.events, items: items), hourHeight: hourHeight)
+                                    .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
+                            }
                         }
                     }
                     .padding(.top, 8)
                 }
                 // Opens at now (an hour of context above) when today is showing, else at the start of the day.
-                .task(id: days.first) {
+                // Only on first appearance: paging to another week keeps the hours where you left them.
+                .task {
                     try? await Task.sleep(for: .milliseconds(60))
                     let showsToday = days.contains { Calendar.current.isDateInToday($0) }
                     let start = UserDefaults.standard.object(forKey: "dayStart") as? Int ?? 8
@@ -63,6 +80,110 @@ struct CalendarDays: View {
                 }
             }
         }
+        // Fill the space first, then measure it: the columns are sized from this width, so it can't come from them.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(GeometryReader { g in
+            Color.clear
+                .onAppear { pageWidth = max(1, g.size.width - gutter); frameInWindow = g.frame(in: .global) }
+                .onChange(of: g.size) { pageWidth = max(1, g.size.width - gutter); frameInWindow = g.frame(in: .global) }
+        })
+        .onAppear(perform: startMonitoring)
+        .onDisappear { if let monitor { NSEvent.removeMonitor(monitor) }; monitor = nil }
+    }
+
+    /// Previous, current and next page side by side, shifted so the current one fills the columns.
+    private func pager<C: View>(_ pages: [[Date]], @ViewBuilder _ row: @escaping ([Date]) -> C) -> some View {
+        HStack(spacing: 0) {
+            ForEach(0..<3, id: \.self) { i in
+                HStack(spacing: 0) { row(pages[i]) }.frame(width: pageWidth)
+                    // Clipping hides the neighbours but doesn't stop clicks: only the visible page takes them,
+                    // or a click on the sidebar could land on last week's hidden grid.
+                    .allowsHitTesting(i == 1)
+                    .accessibilityHidden(i != 1)
+            }
+        }
+        .offset(x: -pageWidth + dragX)
+        .frame(width: pageWidth, alignment: .leading)
+        .clipped()
+        .contentShape(Rectangle())
+    }
+
+    // MARK: Swipe
+
+    private func startMonitoring() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            // Local monitors run on the main thread, so handing the event to main-actor code is safe.
+            nonisolated(unsafe) let e = event
+            return MainActor.assumeIsolated { handle(e) } ? nil : event
+        }
+    }
+
+    /// Returns true when the event belongs to a horizontal swipe (so the vertical scroll view never sees it).
+    private func handle(_ e: NSEvent) -> Bool {
+        guard e.hasPreciseScrollingDeltas else { return false } // a mouse wheel scrolls; trackpads swipe
+        if e.phase == .began {
+            guard let window = e.window, let content = window.contentView else { return false }
+            let p = CGPoint(x: e.locationInWindow.x, y: content.bounds.height - e.locationInWindow.y)
+            swipe = SwipeTracker(state: frameInWindow.contains(p) ? .undecided : .ignored)
+        }
+        switch swipe.state {
+        case .ignored:
+            return false
+        case .momentum:
+            // The fling's momentum events after a page turn belong to the swipe, not the scroll view.
+            if e.momentumPhase == .ended || e.momentumPhase == .cancelled { swipe.state = .ignored }
+            return !e.momentumPhase.isEmpty
+        case .undecided:
+            let dx = e.scrollingDeltaX, dy = e.scrollingDeltaY
+            if dx == 0 && dy == 0 { return false }
+            swipe.state = abs(dx) > abs(dy) ? .horizontal : .ignored // commit to a direction on the first real movement
+            if swipe.state == .ignored { return false }
+            fallthrough
+        case .horizontal:
+            if e.phase == .ended || e.phase == .cancelled { finish(); return true }
+            dragX += e.scrollingDeltaX
+            swipe.record(dx: e.scrollingDeltaX, at: e.timestamp)
+            return true
+        }
+    }
+
+    private func finish() {
+        swipe.state = .momentum
+        let width = pageWidth
+        // Where the fling would come to rest (Apple's momentum projection, deceleration 0.998).
+        let projected = dragX + swipe.velocity / 1000 * 0.998 / (1 - 0.998)
+        let turn = projected < -width / 2 ? 1 : projected > width / 2 ? -1 : 0
+        guard turn != 0 else {
+            withAnimation(Motion.or(Motion.standard, reduce: reduceMotion)) { dragX = 0 }
+            return
+        }
+        if reduceMotion { model.step(turn); dragX = 0; return }
+        withAnimation(Motion.standard) { dragX = CGFloat(-turn) * width } completion: {
+            // The page beside it is now the current one: swap the dates and drop the offset in the same frame.
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { model.step(turn); dragX = 0 }
+        }
+    }
+}
+
+/// The state of one two-finger swipe, and its recent speed.
+private struct SwipeTracker {
+    enum State { case ignored, undecided, horizontal, momentum }
+    var state = State.ignored
+    private var samples: [(t: TimeInterval, dx: CGFloat)] = []
+
+    init(state: State = .ignored) { self.state = state }
+
+    mutating func record(dx: CGFloat, at t: TimeInterval) {
+        samples.append((t, dx))
+        samples.removeAll { t - $0.t > 0.1 }
+    }
+
+    /// Points per second over the last 100 ms.
+    var velocity: CGFloat {
+        guard let first = samples.first, let last = samples.last, last.t > first.t else { return 0 }
+        return samples.dropFirst().reduce(0) { $0 + $1.dx } / CGFloat(last.t - first.t)
     }
 }
 
