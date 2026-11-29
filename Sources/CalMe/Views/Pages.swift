@@ -363,6 +363,7 @@ private struct TermCard: View {
     @State private var aiImport = false
     @State private var calendarMessage = ""
     @State private var importingCalendar = false
+    @State private var pickingStart = false
 
     var body: some View {
         let courses = term.lanes.filter { $0.kind == .course }.sorted { $0.code < $1.code }
@@ -380,13 +381,34 @@ private struct TermCard: View {
                 Button(term.archived ? "Unarchive" : "Archive") { term.archived.toggle(); if term.archived && model.pickedTerm == term { model.pickedTerm = nil }; model.changed() }
                     .buttonStyle(InkButtonStyle())
             }
-            Form {
-                DatePicker("Week 0 starts", selection: Binding(get: { term.start }, set: { term.start = model.store.weekInterval(of: $0).start; model.changed() }),
-                           displayedComponents: .date)
-                Stepper("Reading week: week \(term.readingWeek)", value: $term.readingWeek, in: 0...20)
-                Stepper("Exam week: week \(term.examWeek)", value: $term.examWeek, in: 1...26)
+            // Dates in words and weeks by their dates: no numeric fields, no up/down arrows.
+            VStack(alignment: .leading, spacing: 8) {
+                fieldRow("Starts") {
+                    Button { withAnimation(Motion.standard) { pickingStart.toggle() } } label: {
+                        HStack(spacing: 6) {
+                            Text(TimeCopy.format(term.start, "EEEE, MMM d, yyyy")).font(.body(14))
+                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Ink.muted)
+                                .rotationEffect(.degrees(pickingStart ? 180 : 0))
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(RoundedRectangle(cornerRadius: 7).fill(Ink.surface2))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Term starts \(TimeCopy.format(term.start, "EEEE, MMMM d, yyyy"))")
+                }
+                if pickingStart {
+                    DatePicker("Term starts", selection: Binding(get: { term.start }, set: {
+                        term.start = model.store.weekInterval(of: $0).start // weeks run Sunday to Saturday
+                        model.changed()
+                    }), displayedComponents: .date)
+                    .datePickerStyle(.graphical).labelsHidden().frame(width: 240)
+                    .padding(.leading, 120)
+                    .panelTransition()
+                }
+                fieldRow("Reading week") { weekMenu($term.readingWeek, upTo: max(term.examWeek - 1, 1)) }
+                fieldRow("Exam week") { weekMenu($term.examWeek, upTo: 26, from: 1) }
             }
-            .formStyle(.columns)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("Courses").font(.body(13, bold: true)).foregroundStyle(Ink.muted)
@@ -435,6 +457,23 @@ private struct TermCard: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(current ? Ink.accent.opacity(0.6) : Ink.line))
         .onChange(of: term.readingWeek) { model.changed() }
         .onChange(of: term.examWeek) { model.changed() }
+    }
+
+    private func fieldRow<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
+        HStack(spacing: 12) {
+            Text(label).font(.body(13)).foregroundStyle(Ink.muted).frame(width: 108, alignment: .leading)
+            content()
+        }
+    }
+
+    /// Each week by its dates: "Week 6 · Feb 7 to 13".
+    private func weekMenu(_ week: Binding<Int>, upTo last: Int, from first: Int = 0) -> some View {
+        Picker("", selection: week) {
+            ForEach(first...max(first, last), id: \.self) { w in
+                Text("Week \(w) · \(term.calendar.weekLabel(w))").tag(w)
+            }
+        }
+        .labelsHidden().fixedSize()
     }
 }
 
