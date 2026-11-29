@@ -50,7 +50,14 @@ struct CalendarDays: View {
                     }
                     .padding(.top, 8)
                 }
-                .onAppear { proxy.scrollTo(6, anchor: .top) } // opens on the morning, with 7 AM fully visible
+                // Opens at now (an hour of context above) when today is showing, else at the start of the day.
+                .task(id: days.first) {
+                    try? await Task.sleep(for: .milliseconds(60))
+                    let showsToday = days.contains { Calendar.current.isDateInToday($0) }
+                    let start = UserDefaults.standard.object(forKey: "dayStart") as? Int ?? 8
+                    let hour = showsToday ? Calendar.current.component(.hour, from: Date()) - 1 : start - 1
+                    proxy.scrollTo(min(max(0, hour), HourGrid.hours - 10), anchor: .top)
+                }
             }
         }
     }

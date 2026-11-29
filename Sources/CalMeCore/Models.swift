@@ -17,6 +17,20 @@ public struct GradePart: Codable, Hashable, Sendable {
     public var name: String
     public var percent: Int
     public init(name: String, percent: Int) { self.name = name; self.percent = percent }
+
+    /// "Assignments 20%, Midterm 30, Final 50%" → three parts. Pieces without a number are skipped.
+    public static func parse(_ text: String) -> [GradePart] {
+        text.split(separator: ",").compactMap { piece in
+            let words = piece.replacingOccurrences(of: "%", with: " ").split(separator: " ")
+            guard let n = words.last.flatMap({ Int($0) }), (0...100).contains(n) else { return nil }
+            let name = words.dropLast().joined(separator: " ")
+            return name.isEmpty ? nil : GradePart(name: name, percent: n)
+        }
+    }
+
+    public static func format(_ parts: [GradePart]) -> String {
+        parts.map { "\($0.name) \($0.percent)%" }.joined(separator: ", ")
+    }
 }
 
 @Model public final class Term {

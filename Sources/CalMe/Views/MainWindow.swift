@@ -11,9 +11,11 @@ struct MainWindow: View {
         VStack(spacing: 0) {
             TopBar()
             HStack(alignment: .top, spacing: 0) {
-                Sidebar()
+                if !model.sidebarHidden {
+                    Sidebar().transition(.move(edge: .leading).combined(with: .opacity))
+                }
                 VStack(spacing: 0) {
-                    if ![.folder, .assistant, .settings].contains(model.page) { PeriodHeader() }
+                    if ![.folder, .assistant].contains(model.page) { PeriodHeader() }
                     if let err = model.lastError {
                         HStack {
                             Text(err).font(.body(12)).foregroundStyle(Ink.red)
@@ -37,7 +39,7 @@ struct MainWindow: View {
                         case .folder:
                             if let lane = model.openCourse { CoursePage(lane: lane).id(lane.id) } else { TodayPage() }
                         case .courses: CoursesPage()
-                        case .assistant: AIPanel().frame(maxWidth: 820).frame(maxWidth: .infinity)
+                        case .assistant: AIPanel().frame(maxWidth: 820).frame(maxWidth: .infinity, alignment: .leading)
                         case .settings: SettingsView()
                         }
                     }
@@ -55,7 +57,8 @@ struct MainWindow: View {
         .background(WhiteboardBackground())
         .foregroundStyle(Ink.fg)
         .tint(Ink.accent)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: model.railFolded)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.railFolded)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.sidebarHidden)
         .task(id: model.anchorDate) { await model.reloadClasses() }
         .onChange(of: model.anchorDate) { model.selectedDay = model.anchorDate }
         .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {

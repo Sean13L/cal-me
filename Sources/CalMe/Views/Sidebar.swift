@@ -10,7 +10,7 @@ struct Sidebar: View {
         let now = Date()
         let todayOpen = model.store.dayList(now).filter { !$0.isDone }.count + model.store.rolloverCandidates(today: now).count
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }
-        let courses = lanes.filter { $0.kind == .course }.sorted { $0.code < $1.code }
+        let courses = lanes.filter { $0.kind == .course && $0.term == model.term }.sorted { $0.code < $1.code }
         let lists = lanes.filter { $0.kind != .course }.sorted { $0.code < $1.code }
         let coming = model.store.comingUp(from: now, limit: 40)
 
@@ -23,10 +23,15 @@ struct Sidebar: View {
                 ForEach(courses) { lane in
                     folderRow(lane, next: coming.first { $0.lane == lane })
                 }
+                if model.term == nil {
+                    row("Set up your term", icon: "plus", selected: false, badge: nil) { model.page = .courses }
+                } else {
+                    InlineAdd(prompt: "Add course", iconWidth: 10) { model.addCourse($0) }.padding(.horizontal, 8)
+                }
                 heading("Folders")
                 ForEach(lists) { lane in folderRow(lane, next: nil) }
-                InlineAdd(prompt: "New folder") { model.addFolder($0) }
-                    .padding(.horizontal, 4)
+                InlineAdd(prompt: "New folder", iconWidth: 10) { model.addFolder($0) }
+                    .padding(.horizontal, 8)
                 Divider().padding(.vertical, 10)
                 ForEach([AppModel.Page.courses, .assistant, .settings]) { page in
                     row(page.rawValue, icon: page.icon, selected: model.page == page, badge: nil) { model.page = page }
@@ -35,6 +40,7 @@ struct Sidebar: View {
             .padding(10)
         }
         .frame(width: 220)
+        .fixedSize(horizontal: true, vertical: false) // a wide page never squeezes the sidebar
         .background(Ink.surface)
         .overlay(alignment: .trailing) { Rectangle().fill(Ink.line).frame(width: 1) }
     }

@@ -39,6 +39,10 @@ import CalMeCore
     var selectedNote: Note?
     var anchorDate = Date()
     var railFolded = false
+    /// The left sidebar, hidden with ⌃⌘S or the toolbar button; remembered between launches.
+    var sidebarHidden = UserDefaults.standard.bool(forKey: "sidebarHidden") {
+        didSet { UserDefaults.standard.set(sidebarHidden, forKey: "sidebarHidden") }
+    }
     /// The day the rail's checklist follows (click a day heading to pick it).
     var selectedDay = Date()
     /// An Apple Calendar event being added or edited.
@@ -72,7 +76,7 @@ import CalMeCore
         self.store = PlannerStore(context: container.mainContext)
         self.classes = CalendarSource()
         self.tools = AssistantTools(store: store, classes: classes)
-        if store.terms().isEmpty { try? SeedImporter.importBundledSeed(into: store) }
+        // A fresh install starts empty (Today shows setup); the sample term is in Settings › Data.
         store.ensureDefaultLanes()
         try? store.save()
         let host = SocketHost { [unowned self] in
@@ -82,9 +86,25 @@ import CalMeCore
         }
         mcpError = host.start()
         socketHost = host
+        Self.applyAppearance()
+        // `-openCourse "MATH 137"` opens a course page at launch (used for screenshots and scripts).
+        if let code = UserDefaults.standard.string(forKey: "openCourse") { openCourse = store.lane(code: code) }
+        // macOS keeps a text field focused when you click empty space; Notes, Things and Finder end the edit.
+        // So any click outside the focused field ends it (an inline + line then keeps what was typed).
+        NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            if let window = event.window, let editor = window.firstResponder as? NSTextView {
+                let field = editor.isFieldEditor ? (editor.delegate as? NSView) : editor
+                if let field, !field.bounds.contains(field.convert(event.locationInWindow, from: nil)) {
+                    window.makeFirstResponder(nil)
+                }
+            }
+            return event
+        }
     }
 
-    var term: Term? { store.currentTerm(now: anchorDate) }
+    /// The term the term map shows: one picked there, else the one running now.
+    var pickedTerm: Term?
+    var term: Term? { pickedTerm.flatMap { $0.isDeleted ? nil : $0 } ?? store.currentTerm(now: Date()) }
 
     var visibleInterval: DateInterval {
         switch selectedTab {
@@ -111,15 +131,14 @@ import CalMeCore
         changed()
     }
 
-    /// Previous / next day, week or month for the current tab (weeks in Term).
+    /// Previous / next day, week or month for the calendar.
     func step(_ direction: Int) {
         let mode: Calendar.Component = switch selectedTab {
         case .day: .day
         case .week: .weekOfYear
         case .month: .month
         }
-        let unit = page == .term ? Calendar.Component.weekOfYear : mode
-        anchorDate = Calendar.current.date(byAdding: unit, value: direction, to: anchorDate)!
+        anchorDate = Calendar.current.date(byAdding: mode, value: direction, to: anchorDate)!
     }
 
     /// Quick add: parse one line and create the item. Returns a short confirmation.
@@ -169,10 +188,32 @@ import CalMeCore
         return item
     }
 
+    /// A new course in the term the term map shows, opened on its page to fill in. Returns false with no term.
+    @discardableResult
+    func addCourse(_ text: String) -> Bool {
+        guard let term else { return false }
+        let code = CourseCode.normalize(text) ?? text
+        let lane = Lane(kind: .course, code: code, name: code, colorHex: Self.palette[store.allLanes().count % Self.palette.count], term: term)
+        store.insert(lane)
+        changed()
+        openCourse = lane
+        return true
+    }
+
+    /// A new term starting the Sunday after the last one ends (or this week), opened for its dates.
+    func addTerm(_ name: String) {
+        let last = store.terms().filter { !$0.archived }.max { $0.start < $1.start }
+        let start = last.map { $0.calendar.weekInterval($0.examWeek).end } ?? store.weekInterval(of: Date()).start
+        let t = Term(name: name, start: start, readingWeek: 6, examWeek: 13)
+        store.context.insert(t)
+        changed()
+    }
+
+    static let palette = ["#7FB7A4", "#C9A98F", "#A9B4C9", "#D8A7B1", "#B7A6D9", "#9FC5D9", "#F2A65A", "#E6D47A"]
+
     /// A new folder (a list like "Applications" or "Gym"), opened on its page.
     func addFolder(_ name: String) {
-        let palette = ["#7FB7A4", "#C9A98F", "#A9B4C9", "#D8A7B1", "#B7A6D9", "#9FC5D9"]
-        let lane = Lane(kind: .personal, code: name, name: name, colorHex: palette[store.allLanes().count % palette.count])
+        let lane = Lane(kind: .personal, code: name, name: name, colorHex: Self.palette[store.allLanes().count % Self.palette.count])
         store.insert(lane)
         changed()
         openCourse = lane
@@ -187,9 +228,21 @@ import CalMeCore
         return Color(hex: "#A9B4C9")
     }
 
-    /// Delete key: removes the selected event (from Apple Calendar) or the selected time block.
+    /// Settings › General › Appearance: "system", "light" or "dark".
+    static func applyAppearance() {
+        NSApplication.shared.appearance = switch UserDefaults.standard.string(forKey: "appearance") {
+        case "light": NSAppearance(named: .aqua)
+        case "dark": NSAppearance(named: .darkAqua)
+        default: nil
+        }
+    }
+
+    /// Delete / ⌘⌫: removes the selected calendar event or time block, else the selected item (⌘Z brings it back).
     func deleteSelection() {
-        guard let sel = selectedEventID else { return }
+        guard let sel = selectedEventID else {
+            if let item = inspecting { delete(item) }
+            return
+        }
         if sel.hasPrefix("ev:") {
             let id = String(sel.dropFirst(3))
             guard classes.canEdit(id: id) else { return }

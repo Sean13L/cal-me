@@ -68,3 +68,12 @@ struct WodayTests {
         #expect(store.search("math 137").contains { if case .lane(let l) = $0 { return l.code == "MATH 137" } else { return false } })
     }
 }
+
+@Suite struct GradePartTests {
+    @Test func parsesWeightsAndRoundTrips() {
+        let parts = GradePart.parse("Assignments 20%, Midterm 30, Final exam 50%, notes")
+        #expect(parts == [GradePart(name: "Assignments", percent: 20), GradePart(name: "Midterm", percent: 30), GradePart(name: "Final exam", percent: 50)])
+        #expect(GradePart.parse(GradePart.format(parts)) == parts)
+        #expect(GradePart.parse("Quiz 150%").isEmpty)
+    }
+}

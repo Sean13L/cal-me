@@ -43,12 +43,21 @@ struct TermView: View {
                     }
                     .padding(.bottom, 16)
                 }
-                .onAppear { proxy.scrollTo(max(0, tc.weekIndex(of: model.anchorDate)), anchor: .top) }
-                .onChange(of: model.anchorDate) { proxy.scrollTo(max(0, min(tc.examWeek, tc.weekIndex(of: model.anchorDate))), anchor: .top) }
+                // Opens on this week (the week before stays in view for context). Waits one layout pass:
+                // a lazy stack can't scroll to a row it hasn't measured yet.
+                .task(id: term.id) {
+                    try? await Task.sleep(for: .milliseconds(60))
+                    proxy.scrollTo(max(0, min(tc.examWeek, current - 1)), anchor: .top)
+                }
             }
             }
         } else {
-            Text("No term yet. Add one in Courses & terms.").font(.body(15)).foregroundStyle(Ink.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 12) {
+                Text("No term yet").font(.title(20))
+                Text("The term map lays out every course week by week: topics, and graded work in red.").font(.body(14)).foregroundStyle(Ink.muted)
+                Button("Set up your term") { model.page = .courses }.buttonStyle(InkButtonStyle(primary: true))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -85,10 +94,9 @@ private struct TermWeekRow: View {
             .accessibilityHint("Plans this week on the calendar")
             ForEach(courses) { lane in
                 TermCell(term: term, lane: lane, week: week)
-                    .padding(10)
+                    .padding(.horizontal, 10).padding(.vertical, 12)
                     .frame(width: col, alignment: .topLeading)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -101,7 +109,7 @@ private struct TermWeekRow: View {
     }
 }
 
-/// One course in one week: graded items first (red), then topics. + appears on hover.
+/// One course in one week: graded work first (red square, weight inline), then topics as a quiet checklist. + on hover.
 struct TermCell: View {
     @Environment(AppModel.self) private var model
     let term: Term
@@ -113,17 +121,51 @@ struct TermCell: View {
         let interval = term.calendar.weekInterval(week)
         let graded = model.store.graded(in: interval).filter { $0.lane == lane }
         let sections = model.store.sections(term: term, week: week).filter { $0.lane == lane }
-        VStack(alignment: .leading, spacing: 2) {
-            ForEach(graded) { item in
-                VStack(alignment: .leading, spacing: 0) {
-                    CheckRow(item: item, size: 13, showLane: false)
-                    if [.final, .midterm, .test].contains(item.kind) { WeightPill(text: item.weight).padding(.leading, 32) }
-                }
-            }
-            ForEach(sections) { CheckRow(item: $0, size: 13, showLane: false, splitDetail: true) }
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(graded) { TermLine(item: $0, graded: true) }
+            if !graded.isEmpty && !sections.isEmpty { Spacer().frame(height: 2) }
+            ForEach(sections) { TermLine(item: $0, graded: false) }
             InlineAdd(prompt: "Add a topic") { model.add($0, .section(lane: lane, week: week)) }
                 .opacity(hovering ? 1 : 0)
         }
         .onHover { hovering = $0 }
+    }
+}
+
+/// A term-map line: clicking anywhere on it ticks it; right-click for details.
+private struct TermLine: View {
+    @Environment(AppModel.self) private var model
+    let item: Item
+    let graded: Bool
+
+    var body: some View {
+        let label = item.title.components(separatedBy: " · ").first ?? item.title
+        Button { item.status = item.isDone ? .todo : .done; model.changed() } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Group {
+                    if graded { CheckBox(on: item.isDone, ink: Ink.red).scaleEffect(0.85) }
+                    else {
+                        Circle().strokeBorder(item.isDone ? Ink.accent : Ink.muted, lineWidth: 1.2)
+                            .background(Circle().fill(item.isDone ? Ink.accent : .clear)).frame(width: 11, height: 11)
+                    }
+                }
+                .frame(width: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                (Text(graded ? item.shortTitle : label)
+                    .font(.body(13, bold: graded)).foregroundStyle(graded ? Ink.red : (item.isDone ? Ink.muted : Ink.fg))
+                 + Text(graded && !item.weight.isEmpty ? "  \(item.weight)" : "").font(.body(11)).foregroundStyle(Ink.muted))
+                    .strikethrough(item.isDone)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(item.title)
+        .accessibilityLabel(Text(item.title))
+        .accessibilityValue(item.isDone ? "done" : "not done")
+        .contextMenu {
+            Button("Details") { model.inspecting = item }
+            Button("Delete", role: .destructive) { model.delete(item) }
+        }
     }
 }

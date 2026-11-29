@@ -19,6 +19,7 @@ struct TodayPage: View {
         ScrollView {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 18) {
+                    SetupSteps()
                     if !leftovers.isEmpty {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
@@ -48,6 +49,7 @@ struct TodayPage: View {
                         sectionTitle("Notes")
                         TextEditor(text: Binding(get: { note.body }, set: { note.body = $0; note.updated = Date(); model.changed() }))
                             .font(.body(14)).scrollContentBackground(.hidden).frame(minHeight: 160)
+                            .padding(.leading, -5) // the editor's own inset; this lines the text up under "Notes"
                             .overlay(alignment: .topLeading) {
                                 if note.body.isEmpty {
                                     Text("Plans, reminders, how the day went.").font(.body(14)).foregroundStyle(Ink.muted)
@@ -64,7 +66,13 @@ struct TodayPage: View {
 
                 VStack(spacing: 14) {
                     RailCard(title: "Schedule") {
-                        if schedule.isEmpty { Text("No classes or events today.").font(.body(13)).foregroundStyle(Ink.muted) }
+                        if model.calendarAccess == .denied {
+                            Text("Calendar access is off, so classes and events can't show here.").font(.body(13)).foregroundStyle(Ink.muted)
+                            Button("Open Privacy Settings") {
+                                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+                            }
+                            .buttonStyle(InkButtonStyle())
+                        } else if schedule.isEmpty { Text("No classes or events today.").font(.body(13)).foregroundStyle(Ink.muted) }
                         ForEach(schedule) { e in
                             HStack(spacing: 10) {
                                 Text(TimeCopy.time(e.start)).font(.body(12)).foregroundStyle(Ink.muted).frame(width: 64, alignment: .leading)
@@ -79,7 +87,9 @@ struct TodayPage: View {
                         InlineAdd(prompt: "Add a habit") { model.store.addHabit(title: $0, weekdays: Array(1...7)); model.changed() }
                     }
                     RailCard(title: "Coming up") {
-                        VStack(spacing: 6) { ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) } }
+                        let coming = model.store.comingUp(from: now, limit: 5)
+                        if coming.isEmpty { Text("No graded work coming up. Add assessments on a course page.").font(.body(13)).foregroundStyle(Ink.muted) }
+                        VStack(spacing: 6) { ForEach(coming) { RedTicket(item: $0) } }
                     }
                 }
                 .frame(width: 340)
@@ -90,6 +100,47 @@ struct TodayPage: View {
 
     private func sectionTitle(_ text: String, color: Color = Ink.fg) -> some View {
         Text(text).font(.body(15, bold: true)).foregroundStyle(color).accessibilityAddTraits(.isHeader).padding(.bottom, 2)
+    }
+}
+
+/// First run: three steps to a working planner, shown at the top of Today until done or skipped.
+private struct SetupSteps: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage("setupSkipped") private var skipped = false
+
+    var body: some View {
+        let hasTerm = model.term != nil
+        let hasCourse = model.store.allLanes().contains { $0.kind == .course }
+        let calendar = model.calendarAccess == .granted
+        if !skipped && !(hasTerm && hasCourse) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Set up CalMe").font(.body(15, bold: true)).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Skip for now") { skipped = true }.buttonStyle(.plain).foregroundStyle(Ink.muted).font(.body(13))
+                }
+                step(1, "Name your term and when it starts", done: hasTerm, button: hasTerm ? nil : "Set up term") { model.page = .courses }
+                step(2, "Add your courses", done: hasCourse, button: hasTerm && !hasCourse ? "Add courses" : nil) { model.page = .courses }
+                step(3, calendar ? "Apple Calendar is connected" : "Let CalMe read your calendar for classes", done: calendar,
+                     button: calendar ? nil : "Allow") { Task { await model.reloadClasses() } }
+                Text("Everything else is optional: Settings › Data can import a Notion export, or load a sample term to look around.")
+                    .font(.body(12)).foregroundStyle(Ink.muted)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Ink.amberSoft))
+        }
+    }
+
+    private func step(_ n: Int, _ text: String, done: Bool, button: String?, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            CheckBox(on: done, ink: Ink.accent).frame(width: 26)
+            Text(text).font(.body(14)).foregroundStyle(done ? Ink.muted : Ink.fg).strikethrough(done)
+            Spacer()
+            if let button { Button(button, action: action).buttonStyle(InkButtonStyle(primary: true)) }
+        }
+        .frame(minHeight: 32)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Step \(n): \(text)\(done ? ", done" : "")")
     }
 }
 
@@ -121,36 +172,40 @@ struct TasksPage: View {
                     }
                     ForEach(Self.order, id: \.self) { key in
                         if let items = groups[key] {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(key).font(.body(13, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
-                                    .accessibilityAddTraits(.isHeader)
-                                ForEach(items) { item in
-                                    HStack(alignment: .top) {
-                                        CheckRow(item: item)
-                                        WeightPill(text: item.kind.isGraded ? item.weight : "").padding(.top, 4)
-                                        if let due = item.due {
-                                            Text(TimeCopy.format(due, "EEE MMM d")).font(.body(12)).foregroundStyle(Ink.muted).padding(.top, 5)
-                                        }
-                                    }
+                            if Self.folded.contains(key) {
+                                DisclosureGroup("\(key) (\(items.count))") {
+                                    ForEach(items.reversed()) { ItemLine(item: $0) }
+                                }
+                                .font(.body(13, bold: true)).foregroundStyle(Ink.muted)
+                            } else {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(key).font(.body(13, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
+                                        .accessibilityAddTraits(.isHeader)
+                                    ForEach(items) { ItemLine(item: $0) }
                                 }
                             }
                         }
                     }
                 }
                 .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading) // a ScrollView centres narrower content; keep it on the left edge
             }
         }
         .padding(20)
     }
 
-    static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "No date", "Done"]
+    static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "No date", "Past graded work", "Done"]
+    /// Folded by default: what's behind you shouldn't push today down the page.
+    static let folded: Set<String> = ["Past graded work", "Done"]
 
     private func bucket(_ item: Item) -> String {
         if item.isDone { return "Done" }
         let cal = Calendar.current
         guard let due = item.due else { return "No date" }
         let today = cal.startOfDay(for: Date())
-        if due < today { return "Overdue" }
+        // A graded item's date passing means the deadline is over, not that it's overdue.
+        if due < today { return item.kind.isGraded ? "Past graded work" : "Overdue" }
         if cal.isDateInToday(due) { return "Today" }
         if cal.isDateInTomorrow(due) { return "Tomorrow" }
         if due < cal.date(byAdding: .day, value: 7, to: today)! { return "This week" }
@@ -208,11 +263,10 @@ struct NotesPage: View {
         let notes = model.store.allNotes()
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Button {
-                    model.selectedNote = model.store.addNote(title: "New note")
+                InlineAdd(prompt: "New note") {
+                    model.selectedNote = model.store.addNote(title: $0)
                     model.changed()
-                } label: { Label("New note", systemImage: "square.and.pencil") }.buttonStyle(InkButtonStyle(primary: true))
-                    .padding(.bottom, 6)
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Dictionary(grouping: notes) { $0.lane?.code ?? "" }.sorted { $0.key < $1.key }, id: \.key) { folder, notes in
@@ -269,18 +323,84 @@ private struct NoteEditor: View {
     }
 }
 
-/// Terms and courses: what used to sit in Settings.
+/// Terms and their courses: dates you can edit in place, + Add course, + New term, archive when a term ends.
 struct CoursesPage: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
+        let _ = model.revision
+        let terms = model.store.terms().sorted { $0.start > $1.start }
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Term").font(.title(18))
-                TermSettings()
-                Text("Courses & lanes").font(.title(18))
-                LaneSettings()
+            VStack(alignment: .leading, spacing: 16) {
+                if terms.isEmpty {
+                    Text("A term holds your courses and its weeks: when it starts, the reading week, and the exam week. Name your first one to begin.")
+                        .font(.body(14)).foregroundStyle(Ink.muted).frame(maxWidth: 560, alignment: .leading)
+                }
+                InlineAdd(prompt: terms.isEmpty ? "Name your term, like Winter 2027" : "New term, like Winter 2027") { model.addTerm($0) }
+                    .frame(maxWidth: 560)
+                ForEach(terms) { TermCard(term: $0) }
             }
             .padding(20)
-            .frame(maxWidth: 760, alignment: .leading)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+private struct TermCard: View {
+    @Environment(AppModel.self) private var model
+    @Bindable var term: Term
+
+    var body: some View {
+        let courses = term.lanes.filter { $0.kind == .course }.sorted { $0.code < $1.code }
+        let current = model.term == term
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                TextField("Term name", text: $term.name).font(.title(20)).textFieldStyle(.plain)
+                    .onSubmit { model.changed() }
+                if current { Text("showing in the term map").font(.body(12)).foregroundStyle(Ink.accent) }
+                if term.archived { Text("archived").font(.body(12)).foregroundStyle(Ink.muted) }
+                Spacer()
+                if !current && !term.archived {
+                    Button("Show in term map") { model.pickedTerm = term; model.page = .term }.buttonStyle(InkButtonStyle())
+                }
+                Button(term.archived ? "Unarchive" : "Archive") { term.archived.toggle(); if term.archived && model.pickedTerm == term { model.pickedTerm = nil }; model.changed() }
+                    .buttonStyle(InkButtonStyle())
+            }
+            Form {
+                DatePicker("Week 0 starts", selection: Binding(get: { term.start }, set: { term.start = model.store.weekInterval(of: $0).start; model.changed() }),
+                           displayedComponents: .date)
+                Stepper("Reading week: week \(term.readingWeek)", value: $term.readingWeek, in: 0...20)
+                Stepper("Exam week: week \(term.examWeek)", value: $term.examWeek, in: 1...26)
+            }
+            .formStyle(.columns)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Courses").font(.body(13, bold: true)).foregroundStyle(Ink.muted).padding(.bottom, 4)
+                ForEach(courses) { lane in
+                    Button { model.openCourse = lane } label: {
+                        HStack(spacing: 8) {
+                            RoundedRectangle(cornerRadius: 3).fill(Color(hex: lane.colorHex)).frame(width: 10, height: 10)
+                            Text(lane.code).font(.body(14, bold: true)).frame(width: 110, alignment: .leading)
+                            Text(lane.name == lane.code ? "" : lane.name).font(.body(13)).foregroundStyle(Ink.muted)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 11)).foregroundStyle(Ink.muted)
+                        }
+                        .frame(minHeight: 30).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                InlineAdd(prompt: "Add a course, like MATH 138") { text in
+                    let code = CourseCode.normalize(text) ?? text
+                    let lane = Lane(kind: .course, code: code, name: code, colorHex: AppModel.palette[model.store.allLanes().count % AppModel.palette.count], term: term)
+                    model.store.insert(lane)
+                    model.changed()
+                }
+            }
+        }
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(current ? Ink.accent.opacity(0.6) : Ink.line))
+        .onChange(of: term.readingWeek) { model.changed() }
+        .onChange(of: term.examWeek) { model.changed() }
     }
 }

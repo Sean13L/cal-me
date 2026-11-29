@@ -8,7 +8,8 @@ struct CalMeApp: App {
 
     init() {
         let container: ModelContainer
-        do { container = try makeContainer(inMemory: false) } catch { fatalError("CalMe could not open its data store: \(error)") }
+        // `-inMemoryStore YES` opens an empty, throwaway store: a first run, without touching real data.
+        do { container = try makeContainer(inMemory: UserDefaults.standard.bool(forKey: "inMemoryStore")) } catch { fatalError("CalMe could not open its data store: \(error)") }
         _model = State(initialValue: AppModel(container: container))
     }
 

@@ -7,6 +7,10 @@ struct TopBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
+            Button { model.sidebarHidden.toggle() } label: { Image(systemName: "sidebar.left").frame(width: 28, height: 28).contentShape(Rectangle()) }
+                .buttonStyle(.plain).foregroundStyle(Ink.muted)
+                .help(model.sidebarHidden ? "Show the sidebar (⌃⌘S)" : "Hide the sidebar (⌃⌘S)")
+                .accessibilityLabel(model.sidebarHidden ? "Show the sidebar" : "Hide the sidebar")
             Button { model.newTodo() } label: { Label("New to-do", systemImage: "plus") }
                 .buttonStyle(InkButtonStyle(primary: true)).fixedSize()
                 .help("Opens a new to-do line on Today (⌘N)")
@@ -25,8 +29,8 @@ struct TopBar: View {
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
             if model.page == .calendar {
-                Button { model.railFolded.toggle() } label: { Image(systemName: "sidebar.right") }
-                    .buttonStyle(.borderless)
+                Button { model.railFolded.toggle() } label: { Image(systemName: "sidebar.right").frame(width: 28, height: 28).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).foregroundStyle(Ink.muted)
                     .accessibilityLabel(model.railFolded ? "Show the side panel" : "Hide the side panel")
             }
         }
@@ -52,7 +56,16 @@ struct PeriodHeader: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
-            if model.page == .calendar || model.page == .term { navigation }
+            if model.page == .calendar { navigation }
+            if model.page == .term {
+                let terms = model.store.terms().filter { !$0.archived }.sorted { $0.start < $1.start }
+                if terms.count > 1 {
+                    Picker("Term", selection: Binding(get: { model.term }, set: { model.pickedTerm = $0 })) {
+                        ForEach(terms) { Text($0.name).tag(Optional($0)) }
+                    }
+                    .labelsHidden().fixedSize()
+                }
+            }
         }
         .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
     }
@@ -77,8 +90,10 @@ struct PeriodHeader: View {
             }
         case AppModel.Page.term.rawValue:
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(model.term?.name ?? "Term").font(.title(28))
-                if let t = model.term { Text("week \(t.calendar.weekIndex(of: d))").font(.body(17)).foregroundStyle(Ink.muted) }
+                Text(model.term?.name ?? "Term map").font(.title(28))
+                if let t = model.term, (0...t.examWeek).contains(t.calendar.weekIndex(of: Date())) {
+                    Text("week \(t.calendar.weekIndex(of: Date()))").font(.body(17)).foregroundStyle(Ink.muted)
+                }
             }
         case AppModel.Page.today.rawValue:
             HStack(alignment: .firstTextBaseline, spacing: 10) {

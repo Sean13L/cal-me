@@ -13,6 +13,15 @@ struct CalMeCommands: Commands {
                 model.eventDraft = EventDraft(start: start, end: start.addingTimeInterval(3600), calendarTitle: model.classes.defaultCalendarTitle)
             }.keyboardShortcut("n", modifiers: [.command, .shift])
         }
+        // Delete and ⌘⌫ remove the selected item. In a text field they edit text as usual.
+        CommandGroup(after: .pasteboard) {
+            Button("Delete Selected") { deleteOrEdit(#selector(NSText.deleteBackward(_:))) }.keyboardShortcut(.delete, modifiers: [])
+            Button("Delete Selected Now") { deleteOrEdit(#selector(NSResponder.deleteToBeginningOfLine(_:))) }.keyboardShortcut(.delete)
+        }
+        CommandGroup(before: .sidebar) {
+            Button(model.sidebarHidden ? "Show Sidebar" : "Hide Sidebar") { model.sidebarHidden.toggle() }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+        }
         CommandMenu("Go") {
             ForEach(Array(AppModel.Page.destinations.prefix(9).enumerated()), id: \.offset) { i, page in
                 Button(page.rawValue) { model.page = page }
@@ -30,5 +39,10 @@ struct CalMeCommands: Commands {
             Button("Ask AI") { model.page = .assistant }.keyboardShortcut("a", modifiers: [.command, .shift])
             Button("Settings") { model.page = .settings }.keyboardShortcut(",")
         }
+    }
+
+    private func deleteOrEdit(_ textAction: Selector) {
+        if NSApp.keyWindow?.firstResponder is NSText { NSApp.sendAction(textAction, to: nil, from: nil) }
+        else { model.deleteSelection() }
     }
 }

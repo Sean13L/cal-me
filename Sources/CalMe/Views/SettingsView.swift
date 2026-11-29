@@ -2,48 +2,31 @@ import SwiftUI
 import UniformTypeIdentifiers
 import CalMeCore
 
+/// Settings: one page, four sections, read top to bottom. No second sidebar.
 struct SettingsView: View {
-    enum Section: String, CaseIterable, Identifiable {
-        case general = "General", calendars = "Calendars", ai = "AI apps", data = "Data"
-        var id: Self { self }
-        var icon: String {
-            switch self { case .general: "gearshape"; case .calendars: "calendar"; case .ai: "sparkles"; case .data: "externaldrive" }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                section("General", "gearshape") { GeneralSettings() }
+                section("Calendars", "calendar") { CalendarSettings() }
+                section("AI apps", "sparkles") { DataSettings(showAI: true) }
+                section("Data", "externaldrive") { DataSettings(showAI: false) }
+            }
+            .padding(.horizontal, 20).padding(.bottom, 24)
+            .frame(maxWidth: 680, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
-    @State private var section = Section.general
 
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Settings").font(.title(18)).padding(.horizontal, 10).padding(.bottom, 8)
-                ForEach(Section.allCases) { s in
-                    Button { section = s } label: {
-                        Label(s.rawValue, systemImage: s.icon).frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(section == s ? Ink.accent.opacity(0.18) : .clear))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                Spacer()
-            }
-            .padding(14)
-            .frame(width: 200)
-            .background(Ink.surface2.opacity(0.4))
-            Divider()
-            ScrollView {
-                Group {
-                    switch section {
-                    case .general: GeneralSettings()
-                    case .calendars: CalendarSettings()
-                    case .ai: DataSettings(showAI: true)
-                    case .data: DataSettings(showAI: false)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
+    private func section<C: View>(_ title: String, _ icon: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: icon).font(.body(17, bold: true)).accessibilityAddTraits(.isHeader)
+            content()
+                .padding(4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line))
         }
-
     }
 }
 
@@ -51,8 +34,16 @@ private struct GeneralSettings: View {
     @AppStorage("dayStart") private var dayStart = 8
     @AppStorage("dayEnd") private var dayEnd = 21
     @AppStorage("autoMove") private var autoMove = false
+    @AppStorage("appearance") private var appearance = "system"
     var body: some View {
         Form {
+            Picker("Appearance", selection: $appearance) {
+                Text("Match the system").tag("system")
+                Text("Light").tag("light")
+                Text("Dark").tag("dark")
+            }
+            .pickerStyle(.radioGroup)
+            .onChange(of: appearance) { AppModel.applyAppearance() }
             Stepper("Day starts at \(dayStart):00", value: $dayStart, in: 5...12)
             Stepper("Day ends at \(dayEnd):00", value: $dayEnd, in: 15...24)
             Toggle("Move unfinished tasks to today by themselves", isOn: $autoMove)
@@ -63,86 +54,12 @@ private struct GeneralSettings: View {
     }
 }
 
-struct TermSettings: View {
-    @Environment(AppModel.self) private var model
-    @State private var confirmNew = false
-    var body: some View {
-        Form {
-            if let term = model.term {
-                @Bindable var term = term
-                TextField("Name", text: $term.name)
-                DatePicker("Week 0 starts (a Sunday)", selection: $term.start, displayedComponents: .date)
-                Stepper("Reading week: week \(term.readingWeek)", value: $term.readingWeek, in: 0...20)
-                Stepper("Exam week: week \(term.examWeek)", value: $term.examWeek, in: 1...20)
-            }
-            Button("Start a new term…") { confirmNew = true }
-            Text("The current term is archived (still browsable) and an empty one starts. Add its courses under Lanes.")
-                .font(.callout).foregroundStyle(.secondary)
-        }
-        .padding()
-        .onDisappear { model.changed() }
-        .confirmationDialog("Start a new term?", isPresented: $confirmNew) {
-            Button("Archive this term and start a new one") {
-                model.term?.archived = true
-                let next = model.store.weekInterval(of: Date()).end
-                model.store.context.insert(Term(name: "New term", start: next, readingWeek: 6, examWeek: 13))
-                model.changed()
-            }
-        }
-    }
-}
-
-struct LaneSettings: View {
-    @Environment(AppModel.self) private var model
-    @State private var newCode = ""
-    @State private var newKind = LaneKind.course
-    static let palette = ["#F2A65A", "#B79CFF", "#5FD4C8", "#D9B48A", "#F48FB8", "#A9B4C9", "#B8C4D6", "#C9A98F", "#E6D47A", "#9CC5F0"]
-
-    var body: some View {
-        let _ = model.revision
-        let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term == model.term }
-            .sorted { ($0.kind.rawValue, $0.code) < ($1.kind.rawValue, $1.code) }
-        Form {
-            ForEach(lanes) { lane in
-                @Bindable var lane = lane
-                HStack {
-                    Menu {
-                        ForEach(Self.palette, id: \.self) { hex in
-                            Button { lane.colorHex = hex; model.changed() } label: { Label(hex, systemImage: "circle.fill") }
-                        }
-                    } label: { Circle().fill(Color(hex: lane.colorHex)).frame(width: 14, height: 14) }
-                    .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Colour for \(lane.code)")
-                    TextField("Code", text: $lane.code).frame(width: 120)
-                    TextField("Name", text: $lane.name)
-                    Text(lane.kind.rawValue).foregroundStyle(.secondary)
-                }
-            }
-            HStack {
-                Picker("New", selection: $newKind) { ForEach(LaneKind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                    .fixedSize()
-                TextField("Code, like MATH 136 or wat.ai", text: $newCode)
-                Button("Add") {
-                    let code = CourseCode.normalize(newCode) ?? newCode.trimmingCharacters(in: .whitespaces)
-                    guard !code.isEmpty else { return }
-                    let lane = Lane(kind: newKind, code: code, name: code, colorHex: Self.palette[lanes.count % Self.palette.count])
-                    model.store.insert(lane)
-                    if newKind == .course { lane.term = model.term }
-                    newCode = ""
-                    model.changed()
-                }
-            }
-        }
-        .padding()
-        .onDisappear { model.changed() }
-    }
-}
-
 private struct CalendarSettings: View {
     @Environment(AppModel.self) private var model
     @State private var enabled: Set<String> = []
     var body: some View {
         Form {
-            Text("CalMe only reads these calendars. It never changes them.").font(.callout).foregroundStyle(.secondary)
+            Text("Events from the ticked calendars show in CalMe. Events you add or move in CalMe are saved to Apple Calendar.").font(.callout).foregroundStyle(.secondary)
             ForEach(model.classes.calendarTitles(), id: \.self) { title in
                 Toggle(title, isOn: Binding(
                     get: { enabled.contains(title) },
@@ -181,6 +98,13 @@ private struct DataSettings: View {
                 Text("For the Claude app, add that line under \"mcpServers\" in Settings › Developer › Edit Config. ChatGPT can use it too if your version supports local MCP servers.")
                     .font(.callout).foregroundStyle(.secondary)
             } } else { Section("Bring things in") {
+                Button("Load the Fall 2026 sample term") {
+                    do { try SeedImporter.importBundledSeed(into: model.store); model.changed(); message = "Loaded the Fall 2026 term map." }
+                    catch { message = "The sample term couldn't load: \(error.localizedDescription)" }
+                }
+                .disabled(model.store.terms().contains { $0.name == "Fall 2026" })
+                Text("A full University of Waterloo term with five courses, every lecture topic and graded item. Useful to see how CalMe works.")
+                    .font(.callout).foregroundStyle(.secondary)
                 Button("Import Notion export…") { importing = true }
                 Text("In Notion: ••• › Export › Markdown & CSV, include subpages. Pick the .zip or its folder. Safe to run again.")
                     .font(.callout).foregroundStyle(.secondary)

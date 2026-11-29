@@ -63,6 +63,23 @@ struct CheckRow: View {
     }
 }
 
+/// A list row with fixed trailing columns (weight, date), so every row in a list lines up like a table.
+struct ItemLine: View {
+    let item: Item
+    var dateFormat = "EEE MMM d"
+    var showLane = true
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            CheckRow(item: item, showLane: showLane)
+            Text(item.kind.isGraded ? item.weight : "").font(.body(12)).foregroundStyle(Ink.muted)
+                .lineLimit(1).frame(width: 110, alignment: .leading).padding(.top, 5)
+            Text(item.due.map { TimeCopy.format($0, dateFormat) } ?? "").font(.body(12).monospacedDigit()).foregroundStyle(Ink.muted)
+                .lineLimit(1).frame(width: 84, alignment: .leading).padding(.top, 5)
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
 /// The square tick box.
 struct CheckBox: View {
     let on: Bool
@@ -97,6 +114,8 @@ struct InlineAdd: View {
     let prompt: String
     /// Bump to open and focus the line from elsewhere (the top bar's +).
     var focusRequest = 0
+    /// Width of the leading icon slot: 26 lines up with tick boxes in lists, 10 with the sidebar's colour dots.
+    var iconWidth: CGFloat = 26
     let onAdd: (String) -> Void
     @State private var text = ""
     @State private var editing = false
@@ -106,7 +125,11 @@ struct InlineAdd: View {
         Group {
             if editing {
                 HStack(spacing: 8) {
-                    CheckBox(on: false, ink: Ink.accent).opacity(0.5).frame(width: 26)
+                    Group {
+                        if iconWidth >= 16 { CheckBox(on: false, ink: Ink.accent).opacity(0.5) }
+                        else { RoundedRectangle(cornerRadius: 3).strokeBorder(Ink.muted).frame(width: 10, height: 10) }
+                    }
+                    .frame(width: iconWidth)
                     TextField(prompt, text: $text).textFieldStyle(.plain).font(.body(14)).focused($focused)
                         .onSubmit(commit)
                         .onExitCommand { text = ""; editing = false }
@@ -116,7 +139,7 @@ struct InlineAdd: View {
             } else {
                 Button { editing = true } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.accent).frame(width: 26)
+                        Image(systemName: "plus").font(.system(size: iconWidth >= 16 ? 12 : 10, weight: .semibold)).foregroundStyle(Ink.accent).frame(width: iconWidth)
                         Text(prompt).font(.body(14)).foregroundStyle(Ink.muted)
                         Spacer(minLength: 0)
                     }
@@ -125,6 +148,7 @@ struct InlineAdd: View {
                 .buttonStyle(.plain)
             }
         }
+        .padding(.horizontal, 2) // same inset as CheckRow, so + lines up under the tick boxes
         .onChange(of: focused) { if !focused { if text.trimmingCharacters(in: .whitespaces).isEmpty { editing = false } else { commit() } } }
         .onChange(of: focusRequest) { editing = true; focused = true }
     }
@@ -135,24 +159,6 @@ struct InlineAdd: View {
         onAdd(t)
         text = ""
         focused = true
-    }
-}
-
-/// A + button for card headers: a 28-point square that is clickable everywhere inside it.
-struct PlusButton: View {
-    let label: String
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus").font(.system(size: 12, weight: .bold))
-                .frame(width: 28, height: 28)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Ink.surface2))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Ink.fg)
-        .accessibilityLabel(label)
-        .help(label)
     }
 }
 
@@ -204,12 +210,10 @@ struct RedTicket: View {
     }
 }
 
-/// A rounded panel used by the rail cards, with an optional + in its heading.
+/// A rounded panel used by the rail cards.
 struct RailCard<Content: View>: View {
     let title: String
     var amber = false
-    var addLabel: String? = nil
-    var onAdd: (() -> Void)? = nil
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -217,7 +221,6 @@ struct RailCard<Content: View>: View {
                 Text(title).font(.body(13, bold: true)).foregroundStyle(amber ? Ink.accent : Ink.fg)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                if let onAdd { PlusButton(label: addLabel ?? "Add", action: onAdd) }
             }
             content
         }
