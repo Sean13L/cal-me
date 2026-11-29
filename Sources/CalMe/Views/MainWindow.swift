@@ -34,6 +34,9 @@ struct MainWindow: View {
         .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {
             if let item = model.inspecting { ItemInspector(item: item).inspectorColumnWidth(min: 320, ideal: 360) }
         }
+        .sheet(isPresented: Binding(get: { model.showingAI }, set: { model.showingAI = $0 })) {
+            AIPanel().environment(model)
+        }
         .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in
             CoursePage(lane: lane).environment(model)
         }

@@ -14,5 +14,8 @@ cp "$BIN/CalMe" "$BIN/calme-mcp" "$APP/Contents/MacOS/"
 for b in CalMe_CalMe CalMe_CalMeCore; do cp -R "$BIN/$b.bundle" "$APP/Contents/Resources/"; done
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 
-codesign --force --deep -s - "$APP"
+# Ad-hoc signatures change every build, and macOS keys Calendar access to the signature.
+# Pinning the designated requirement to the bundle id keeps the grant across rebuilds.
+codesign --force -s - --identifier app.calme.calme-mcp "$APP/Contents/MacOS/calme-mcp"
+codesign --force -s - --identifier app.calme.CalMe -r='designated => identifier "app.calme.CalMe"' "$APP"
 echo "Built $APP"

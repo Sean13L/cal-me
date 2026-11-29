@@ -1,0 +1,61 @@
+import Foundation
+import CalMeCore
+
+/// An AI Sean already has. Every provider reaches the planner only through CalMe's tools, in propose mode.
+protocol AIProvider: Sendable {
+    var name: String { get }
+    func respond(to prompt: String, context: String) async throws -> String
+}
+
+enum AIProviders {
+    /// The providers available on this Mac right now, Apple Intelligence first.
+    @MainActor static func available(model: AppModel) -> [any AIProvider] {
+        var out: [any AIProvider] = []
+        if AppleIntelligenceProvider.isAvailable { out.append(AppleIntelligenceProvider(model: model)) }
+        for kind in CLIProvider.Kind.allCases {
+            if let path = CLIProvider.locate(kind) { out.append(CLIProvider(kind: kind, executable: path)) }
+        }
+        return out
+    }
+
+    /// Prepended to every prompt so the model knows when "tomorrow" is.
+    @MainActor static func context(model: AppModel) -> String {
+        let now = Date()
+        let week = model.term.map { t in "week \(t.calendar.weekIndex(of: now)) of \(t.name)" } ?? "this week"
+        let weekLabel = TermCalendar(start: model.store.weekInterval(of: now).start, readingWeek: -1, examWeek: -1).weekLabel(0)
+        return """
+        Today is \(TimeCopy.format(now, "EEEE, MMMM d, yyyy")), \(TimeCopy.time(now)). This week is \(weekLabel) (\(week)).
+        You are helping Sean plan his days in CalMe, his local planner. Read his schedule with the calme tools.
+        Any change you make is only proposed: Sean approves it in CalMe. Say briefly what you proposed and why.
+        Keep answers short and concrete. Dates are local; use YYYY-MM-DD.
+        """
+    }
+}
+
+/// Runs a tool for an AI provider in propose mode and returns text the model can read.
+extension AppModel {
+    func toolText(_ name: String, json: String) async -> String {
+        do {
+            switch try await tools.call(name, arguments: Data(json.utf8), mode: .propose) {
+            case .result(let data): return String(decoding: data, as: UTF8.self)
+            case .proposed(let change):
+                pendingProposals.append(change)
+                return "Proposed: \(change.summary). Waiting for Sean to approve it."
+            }
+        } catch {
+            return "Error: \(error.localizedDescription)"
+        }
+    }
+
+    func apply(_ change: ProposedChange) async -> String? {
+        do {
+            _ = try await tools.apply(change)
+            pendingProposals.removeAll { $0.id == change.id }
+            store.context.undoManager?.setActionName(change.summary)
+            changed()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+}

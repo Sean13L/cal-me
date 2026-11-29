@@ -17,6 +17,16 @@ struct Rail: View {
 
         ScrollView {
             VStack(spacing: 12) {
+                if model.calendarAccess == .denied {
+                    RailCard(title: "Calendar access is off", amber: true) {
+                        Text("CalMe can't show your classes until it may read your calendars. It only reads them.")
+                            .font(.body(14))
+                        Button("Open Privacy Settings") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+                        }
+                        .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 8)
+                    }
+                }
                 if !autoMove && !leftovers.isEmpty {
                     RailCard(title: "From yesterday, \(leftovers.count) left", amber: true) {
                         ForEach(leftovers) { CheckRow(item: $0, ink: Ink.fg) }

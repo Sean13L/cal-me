@@ -61,7 +61,7 @@ import CalMeCore
     }
 
     func reloadClasses() async {
-        if calendarAccess == .unknown { calendarAccess = await classes.requestAccess() }
+        if calendarAccess != .granted { calendarAccess = await classes.requestAccess() }
         let week = store.weekInterval(of: anchorDate)
         let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
         events = await classes.events(in: week.union(month))
