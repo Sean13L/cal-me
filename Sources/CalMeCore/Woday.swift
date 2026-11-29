@@ -104,10 +104,10 @@ extension PlannerStore {
         }
     }
 
-    /// Every to-do (graded work lives in Coming up, Upcoming and Term), soonest first, optionally for one lane.
-    public func tasks(laneCode: String?, includeDone: Bool) -> [Item] {
+    /// Every to-do (and, when asked, graded work), soonest first, optionally for one lane.
+    public func tasks(laneCode: String?, includeDone: Bool, includeGraded: Bool = false) -> [Item] {
         allItems().filter { i in
-            i.kind == .task && i.parent == nil && (includeDone || !i.isDone)
+            (i.kind == .task || (includeGraded && i.kind.isGraded)) && i.parent == nil && (includeDone || !i.isDone)
                 && (laneCode == nil || i.lane?.code == laneCode)
         }
         .sorted { ($0.due ?? .distantFuture, $0.sortIndex) < ($1.due ?? .distantFuture, $1.sortIndex) }

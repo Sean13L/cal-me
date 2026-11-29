@@ -1,49 +1,65 @@
 import SwiftUI
 import CalMeCore
 
-/// Woday-style navigation: pages, then courses and lanes.
+/// Navigation: the five pages, then folders (courses first, then your own lists), then setup.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let _ = model.revision
         let now = Date()
-        let todayOpen = model.store.dayList(now).filter { !$0.isDone }.count
-        let overdue = model.store.rolloverCandidates(today: now).count
+        let todayOpen = model.store.dayList(now).filter { !$0.isDone }.count + model.store.rolloverCandidates(today: now).count
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }
-            .sorted { ($0.kind == .course ? 0 : 1, $0.code) < ($1.kind == .course ? 0 : 1, $1.code) }
+        let courses = lanes.filter { $0.kind == .course }.sorted { $0.code < $1.code }
+        let lists = lanes.filter { $0.kind != .course }.sorted { $0.code < $1.code }
+        let coming = model.store.comingUp(from: now, limit: 40)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(AppModel.Page.allCases.filter { $0 != .courses }) { page in
-                    row(page.rawValue, icon: page.icon, selected: model.page == page,
-                        badge: page == .today ? todayOpen + overdue : nil) { model.page = page }
+                ForEach([AppModel.Page.today, .calendar, .term, .tasks, .notes]) { page in
+                    row(page.rawValue, icon: page.icon, selected: model.page == page, badge: page == .today ? todayOpen : nil) { model.page = page }
                 }
-                Text("Courses & lanes").font(.body(11, bold: true)).foregroundStyle(Ink.muted)
-                    .padding(.horizontal, 10).padding(.top, 16).padding(.bottom, 4)
-                ForEach(lanes) { lane in
-                    let next = model.store.comingUp(from: now, limit: 30).first { $0.lane == lane }
-                    Button { model.openCourse = lane } label: {
-                        HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: 3).fill(Color(hex: lane.colorHex)).frame(width: 10, height: 10)
-                            Text(lane.code).font(.body(13)).lineLimit(1)
-                            Spacer(minLength: 4)
-                            if let next { Text(next.shortTitle).font(.body(11)).foregroundStyle(Ink.red).lineLimit(1) }
-                        }
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens the course page")
+                heading("Courses")
+                ForEach(courses) { lane in
+                    folderRow(lane, next: coming.first { $0.lane == lane })
                 }
-                row("Manage courses & terms", icon: "slider.horizontal.3", selected: model.page == .courses, badge: nil) { model.page = .courses }
-                    .padding(.top, 4)
+                heading("Folders")
+                ForEach(lists) { lane in folderRow(lane, next: nil) }
+                InlineAdd(prompt: "New folder") { model.addFolder($0) }
+                    .padding(.horizontal, 4)
+                Divider().padding(.vertical, 10)
+                ForEach([AppModel.Page.courses, .assistant, .settings]) { page in
+                    row(page.rawValue, icon: page.icon, selected: model.page == page, badge: nil) { model.page = page }
+                }
             }
             .padding(10)
         }
         .frame(width: 220)
         .background(Ink.surface)
         .overlay(alignment: .trailing) { Rectangle().fill(Ink.line).frame(width: 1) }
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).font(.body(11, bold: true)).foregroundStyle(Ink.muted)
+            .padding(.horizontal, 10).padding(.top, 16).padding(.bottom, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func folderRow(_ lane: Lane, next: Item?) -> some View {
+        let selected = model.page == .folder && model.openCourse == lane
+        return Button { model.openCourse = lane } label: {
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 3).fill(Color(hex: lane.colorHex)).frame(width: 10, height: 10)
+                Text(lane.code).font(.body(13, bold: selected)).lineLimit(1)
+                Spacer(minLength: 4)
+                if let next { Text(next.shortTitle).font(.body(11)).foregroundStyle(Ink.red).lineLimit(1) }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Ink.accent.opacity(0.15) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func row(_ title: String, icon: String, selected: Bool, badge: Int?, action: @escaping () -> Void) -> some View {

@@ -21,6 +21,7 @@ struct SettingsView: View {
                         Label(s.rawValue, systemImage: s.icon).frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 10).padding(.vertical, 6)
                             .background(RoundedRectangle(cornerRadius: 6).fill(section == s ? Ink.accent.opacity(0.18) : .clear))
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }

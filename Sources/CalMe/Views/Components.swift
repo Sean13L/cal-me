@@ -1,44 +1,60 @@
 import SwiftUI
 import CalMeCore
 
-/// A tickable row; graded work is red. Hover shows ⓘ for details; drag it onto the calendar to block time.
+/// A tickable row. The box ticks (its whole square, not just the outline); the title opens details beside it.
+/// Graded work is red. Drag the title onto the calendar to block time.
 struct CheckRow: View {
     @Environment(AppModel.self) private var model
     let item: Item
     var ink: Color = Ink.fg
     var size: CGFloat = 14
     var lineLimit: Int? = 2
-    @State private var hovering = false
+    /// Off where the column already says the course (the term map).
+    var showLane = true
+    /// "Lec 3–5 · Φ2.1 · truth tables…": the first part as the label, the rest muted underneath.
+    var splitDetail = false
 
     var body: some View {
         let graded = item.kind.isGraded
-        Toggle(isOn: Binding(
-            get: { item.isDone },
-            set: { done in item.status = done ? .done : .todo; model.changed() })) {
-            HStack(spacing: 6) {
-                if let hex = item.lane?.colorHex {
-                    RoundedRectangle(cornerRadius: 2).fill(Color(hex: hex)).frame(width: 4, height: 14).accessibilityHidden(true)
+        let parts = splitDetail ? item.title.components(separatedBy: " · ") : [item.title]
+        let selected = model.inspecting == item
+        HStack(alignment: .top, spacing: 4) {
+            Button { item.status = item.isDone ? .todo : .done; model.changed() } label: {
+                CheckBox(on: item.isDone, ink: graded ? Ink.red : Ink.accent)
+                    .frame(width: 26, height: 24).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(item.title))
+            .accessibilityValue(item.isDone ? "done" : "not done")
+            HStack(alignment: .top, spacing: 6) {
+                if showLane, let hex = item.lane?.colorHex {
+                    RoundedRectangle(cornerRadius: 2).fill(Color(hex: hex)).frame(width: 4, height: 14).padding(.top, 4).accessibilityHidden(true)
                 }
-                Text(item.title)
-                    .font(.body(size))
-                    .foregroundStyle(graded ? Ink.red : (item.isDone ? Ink.muted : ink))
-                    .strikethrough(item.isDone)
-                    .lineLimit(lineLimit)
-                    .fixedSize(horizontal: false, vertical: lineLimit == nil)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(parts[0])
+                        .font(.body(size))
+                        .foregroundStyle(graded ? Ink.red : (item.isDone ? Ink.muted : ink))
+                        .strikethrough(item.isDone)
+                        .lineLimit(lineLimit)
+                        .fixedSize(horizontal: false, vertical: lineLimit == nil)
+                    if parts.count > 1 {
+                        Text(parts.dropFirst().joined(separator: " · ")).font(.body(size - 1)).foregroundStyle(Ink.muted).lineLimit(2)
+                    }
+                }
+                .padding(.top, 3)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 24, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .help(item.title)
+            .onTapGesture { model.inspecting = item }
+            .draggable(item.id.uuidString)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Shows details")
+            .accessibilityAction { model.inspecting = item }
         }
-        .toggleStyle(InkCheckboxStyle(ink: graded ? Ink.red : Ink.accent))
-        .accessibilityLabel(Text([item.title, item.lane?.code].compactMap { $0 }.joined(separator: ", ")))
-        .accessibilityAction(named: "Open details") { model.inspecting = item }
-        .overlay(alignment: .trailing) {
-            if hovering {
-                Button { model.inspecting = item } label: { Image(systemName: "info.circle") }
-                    .buttonStyle(.borderless).accessibilityLabel("Details for \(item.title)")
-            }
-        }
-        .onHover { hovering = $0 }
-        .draggable(item.id.uuidString)
+        .padding(.horizontal, 2)
+        .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Ink.accent.opacity(0.14) : .clear))
         .contextMenu {
             Button("Details") { model.inspecting = item }
             if item.blockStart != nil { Button("Remove time block") { model.store.unschedule(id: item.id); model.changed() } }
@@ -47,23 +63,96 @@ struct CheckRow: View {
     }
 }
 
+/// The square tick box.
+struct CheckBox: View {
+    let on: Bool
+    let ink: Color
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4)
+            .strokeBorder(on ? ink : Ink.muted, lineWidth: 1.5)
+            .background(RoundedRectangle(cornerRadius: 4).fill(on ? ink : .clear))
+            .overlay { if on { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.onAccent) } }
+            .frame(width: 16, height: 16)
+    }
+}
+
 struct InkCheckboxStyle: ToggleStyle {
     var ink: Color
     var minHeight: CGFloat = 28
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(configuration.isOn ? ink : Ink.muted, lineWidth: 1.5)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(configuration.isOn ? ink : .clear))
-                    .overlay { if configuration.isOn { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.onAccent) } }
-                    .frame(width: 16, height: 16)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+            HStack(spacing: 8) {
+                CheckBox(on: configuration.isOn, ink: ink)
                 configuration.label
             }
             .frame(minHeight: minHeight)
+            .contentShape(Rectangle()) // the whole row ticks, not only the drawn pixels
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// "+ Add …" that turns into a new line in place: type, Return adds it and leaves a fresh line; Esc stops.
+struct InlineAdd: View {
+    let prompt: String
+    /// Bump to open and focus the line from elsewhere (the top bar's +).
+    var focusRequest = 0
+    let onAdd: (String) -> Void
+    @State private var text = ""
+    @State private var editing = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        Group {
+            if editing {
+                HStack(spacing: 8) {
+                    CheckBox(on: false, ink: Ink.accent).opacity(0.5).frame(width: 26)
+                    TextField(prompt, text: $text).textFieldStyle(.plain).font(.body(14)).focused($focused)
+                        .onSubmit(commit)
+                        .onExitCommand { text = ""; editing = false }
+                        .onAppear { focused = true }
+                }
+                .frame(minHeight: 28)
+            } else {
+                Button { editing = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.accent).frame(width: 26)
+                        Text(prompt).font(.body(14)).foregroundStyle(Ink.muted)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .onChange(of: focused) { if !focused { if text.trimmingCharacters(in: .whitespaces).isEmpty { editing = false } else { commit() } } }
+        .onChange(of: focusRequest) { editing = true; focused = true }
+    }
+
+    private func commit() {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { editing = false; return }
+        onAdd(t)
+        text = ""
+        focused = true
+    }
+}
+
+/// A + button for card headers: a 28-point square that is clickable everywhere inside it.
+struct PlusButton: View {
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus").font(.system(size: 12, weight: .bold))
+                .frame(width: 28, height: 28)
+                .background(RoundedRectangle(cornerRadius: 7).fill(Ink.surface2))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Ink.fg)
+        .accessibilityLabel(label)
+        .help(label)
     }
 }
 
@@ -149,6 +238,7 @@ struct InkButtonStyle: ButtonStyle {
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 8).fill(primary ? Ink.amber : Ink.surface2))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(primary ? Ink.amber : Ink.line))
+            .contentShape(Rectangle())
             .offset(y: configuration.isPressed ? 1 : 0)
     }
 }

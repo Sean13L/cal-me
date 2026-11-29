@@ -6,14 +6,18 @@ import CalMeCore
 
 /// App-wide state: the store, the class source, and what the window is showing.
 @MainActor @Observable final class AppModel {
-    /// Sidebar pages (Woday-style navigation).
+    /// Sidebar pages. Everything opens here, in the window; nothing drops down as a sheet.
     enum Page: String, CaseIterable, Identifiable {
-        case today = "Today", upcoming = "Upcoming", calendar = "Calendar", term = "Term map", tasks = "Tasks", habits = "Habits", notes = "Notes", courses = "Courses & terms"
+        case today = "Today", calendar = "Calendar", term = "Term map", tasks = "Tasks", notes = "Notes"
+        case folder = "Folder", courses = "Courses & terms", assistant = "Ask AI", settings = "Settings"
         var id: Self { self }
+        /// Pages you can go to directly (a folder page needs a folder).
+        static var destinations: [Page] { allCases.filter { $0 != .folder } }
         var icon: String {
             switch self {
-            case .today: "sun.max"; case .upcoming: "calendar.day.timeline.left"; case .calendar: "calendar"; case .term: "square.grid.3x3"
-            case .tasks: "checklist"; case .habits: "repeat"; case .notes: "note.text"; case .courses: "graduationcap"
+            case .today: "sun.max"; case .calendar: "calendar"; case .term: "square.grid.3x3"
+            case .tasks: "checklist"; case .notes: "note.text"; case .folder: "folder"; case .courses: "graduationcap"
+            case .assistant: "sparkles"; case .settings: "gearshape"
             }
         }
     }
@@ -24,20 +28,17 @@ import CalMeCore
     let store: PlannerStore
     let classes: CalendarSource
     /// Reopens on the last page and calendar mode used.
-    var page: Page = Page(rawValue: UserDefaults.standard.string(forKey: "page") ?? "") ?? .today {
-        didSet { UserDefaults.standard.set(page.rawValue, forKey: "page") }
+    var page: Page = Page.destinations.first { $0.rawValue == UserDefaults.standard.string(forKey: "page") } ?? .today {
+        // A folder page isn't restored (the folder itself isn't remembered), so it isn't saved either.
+        didSet { if page != .folder { UserDefaults.standard.set(page.rawValue, forKey: "page") } }
     }
     var selectedTab: Tab = Tab(rawValue: UserDefaults.standard.string(forKey: "selectedTab") ?? "") ?? .week {
         didSet { UserDefaults.standard.set(selectedTab.rawValue, forKey: "selectedTab") }
     }
     var showingPalette = false
     var selectedNote: Note?
-    /// Events for the next 30 days, for Upcoming.
-    private(set) var upcomingEvents: [CalEvent] = []
     var anchorDate = Date()
     var railFolded = false
-    var showingAI = false
-    var showingSettings = false
     /// The day the rail's checklist follows (click a day heading to pick it).
     var selectedDay = Date()
     /// An Apple Calendar event being added or edited.
@@ -46,12 +47,13 @@ import CalMeCore
     var selectedEventID: String?
     /// Something that went wrong, shown in the header until dismissed.
     var lastError: String?
-    /// The add form, open for a kind of thing.
-    var adding: AddKind?
-    /// Bumped by ⌘N; the top bar focuses quick add when it changes.
-    var quickAddFocusRequest = 0
+    /// Bumped by ⌘N and the top bar's +; Today opens a new to-do line when it changes.
+    var newTodoRequest = 0
     var inspecting: Item?
-    var openCourse: Lane?
+    /// The course or folder whose page is showing.
+    var openCourse: Lane? {
+        didSet { page = openCourse == nil ? (page == .folder ? .today : page) : .folder }
+    }
     var calendarAccess: CalendarSource.Access = .unknown
     var isLoadingClasses = false
     /// Events for the visible range, deduplicated.
@@ -99,8 +101,6 @@ import CalMeCore
         let week = store.weekInterval(of: anchorDate)
         let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
         events = await classes.events(in: week.union(month))
-        let now = Calendar.current.startOfDay(for: Date())
-        upcomingEvents = await classes.events(in: DateInterval(start: now, duration: 30 * 86_400))
     }
 
     /// Settings › Auto-move: unfinished day items from the past week roll onto today by themselves.
@@ -133,6 +133,49 @@ import CalMeCore
             return "Added to \(TimeCopy.format(due, "EEE MMM d"))\(item.blockStart != nil ? ", blocked at \(TimeCopy.time(due))" : "")"
         }
         return "Added to today's to-dos"
+    }
+
+    /// A new to-do line on Today.
+    func newTodo() {
+        page = .today
+        newTodoRequest += 1
+    }
+
+    /// Adds what was typed on an inline + line. A course code in the text ("MATH137 …") files it in that course.
+    /// Assessments open their details right away so the date and weight can be set there.
+    @discardableResult
+    func add(_ text: String, _ kind: AddKind) -> Item {
+        let cal = Calendar.current
+        let item = Item(title: text)
+        store.insert(item)
+        item.lane = CourseCode.normalize(text).flatMap(store.lane(code:))
+        switch kind {
+        case .todo(let day, let lane):
+            item.due = day.map { cal.startOfDay(for: $0) }; item.scope = .day
+            if let lane { item.lane = lane }
+        case .weekly(let day):
+            item.due = cal.startOfDay(for: day); item.scope = .week
+        case .assessment(let lane):
+            let lower = text.lowercased()
+            item.kind = [ItemKind.quiz, .midterm, .final, .test].first { lower.contains($0.rawValue) } ?? .assignment
+            item.scope = .day
+            if let lane { item.lane = lane }
+            inspecting = item
+        case .section(let lane, let week):
+            item.kind = .section; item.week = week; item.scope = .week; item.lane = lane
+            item.due = term?.calendar.weekInterval(week).start
+        }
+        changed()
+        return item
+    }
+
+    /// A new folder (a list like "Applications" or "Gym"), opened on its page.
+    func addFolder(_ name: String) {
+        let palette = ["#7FB7A4", "#C9A98F", "#A9B4C9", "#D8A7B1", "#B7A6D9", "#9FC5D9"]
+        let lane = Lane(kind: .personal, code: name, name: name, colorHex: palette[store.allLanes().count % palette.count])
+        store.insert(lane)
+        changed()
+        openCourse = lane
     }
 
     /// Course colour; otherwise the event's Apple Calendar colour; graded work with no course is red.

@@ -54,24 +54,19 @@ struct Rail: View {
                         .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 6)
                     }
                 }
-                RailCard(title: Calendar.current.isDateInToday(day) ? "Today" : TimeCopy.format(day, "EEEE, MMM d"),
-                         addLabel: "Add a to-do", onAdd: { model.adding = .todo(day: day) }) {
-                    if dayItems.isEmpty && gradedDay.isEmpty {
-                        Text("No to-dos yet. Use + to add one.").font(.body(13)).foregroundStyle(Ink.muted)
-                    }
+                RailCard(title: Calendar.current.isDateInToday(day) ? "Today" : TimeCopy.format(day, "EEEE, MMM d")) {
                     ForEach(gradedDay) { CheckRow(item: $0, ink: Ink.red) }
                     ForEach(dayItems) { item in
                         CheckRow(item: item)
-                        ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 24) }
+                        ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
                     }
+                    InlineAdd(prompt: "Add a to-do") { model.add($0, .todo(day: day)) }
                 }
-                RailCard(title: "This week", addLabel: "Add a weekly to-do", onAdd: { model.adding = .weekly(weekOf: day) }) {
-                    if week.isEmpty {
-                        Text("Nothing for the week yet. Use + to add one.").font(.body(13)).foregroundStyle(Ink.muted)
-                    }
+                RailCard(title: "This week") {
                     ForEach(week) { CheckRow(item: $0) }
+                    InlineAdd(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: day)) }
                 }
-                RailCard(title: "Coming up", addLabel: "Add an assessment", onAdd: { model.adding = .assessment(laneCode: nil) }) {
+                RailCard(title: "Coming up") {
                     VStack(spacing: 6) {
                         ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) }
                     }

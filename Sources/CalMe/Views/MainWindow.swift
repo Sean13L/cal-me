@@ -13,7 +13,7 @@ struct MainWindow: View {
             HStack(alignment: .top, spacing: 0) {
                 Sidebar()
                 VStack(spacing: 0) {
-                    PeriodHeader()
+                    if ![.folder, .assistant, .settings].contains(model.page) { PeriodHeader() }
                     if let err = model.lastError {
                         HStack {
                             Text(err).font(.body(12)).foregroundStyle(Ink.red)
@@ -25,7 +25,6 @@ struct MainWindow: View {
                     Group {
                         switch model.page {
                         case .today: TodayPage()
-                        case .upcoming: UpcomingPage()
                         case .calendar:
                             switch model.selectedTab {
                             case .week: WeekCalendarView()
@@ -34,14 +33,17 @@ struct MainWindow: View {
                             }
                         case .term: TermView().padding(.horizontal, 20)
                         case .tasks: TasksPage()
-                        case .habits: HabitsPage()
                         case .notes: NotesPage()
+                        case .folder:
+                            if let lane = model.openCourse { CoursePage(lane: lane).id(lane.id) } else { TodayPage() }
                         case .courses: CoursesPage()
+                        case .assistant: AIPanel().frame(maxWidth: 820).frame(maxWidth: .infinity)
+                        case .settings: SettingsView()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                if !model.railFolded && (model.page == .calendar || model.page == .term) {
+                if !model.railFolded && model.page == .calendar {
                     Rail().padding(.horizontal, 12).frame(width: 340)
                         .background(Ink.surface)
                         .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
@@ -59,29 +61,9 @@ struct MainWindow: View {
         .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {
             if let item = model.inspecting { ItemInspector(item: item).inspectorColumnWidth(min: 320, ideal: 360) }
         }
-        .sheet(item: Binding(get: { model.adding }, set: { model.adding = $0 })) { AddItemSheet(kind: $0).environment(model) }
-        .sheet(isPresented: Binding(get: { model.showingSettings }, set: { model.showingSettings = $0 })) {
-            SettingsSheet().environment(model)
-        }
-        .sheet(isPresented: Binding(get: { model.showingAI }, set: { model.showingAI = $0 })) { AIPanel().environment(model) }
         .sheet(isPresented: Binding(get: { model.showingPalette }, set: { model.showingPalette = $0 })) { CommandPalette().environment(model) }
-        .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in CoursePage(lane: lane).environment(model) }
         // Every change on the main context (clicks, adds, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
         .onDeleteCommand { model.deleteSelection() }
-    }
-}
-
-/// Settings inside the app, with a close button.
-struct SettingsSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        SettingsView()
-            .overlay(alignment: .topTrailing) {
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 18)) }
-                    .buttonStyle(.borderless).foregroundStyle(Ink.muted).keyboardShortcut(.cancelAction)
-                    .accessibilityLabel("Close settings").padding(12)
-            }
-            .frame(width: 760, height: 500) // fixed size on the sheet itself, so nothing is clipped
     }
 }

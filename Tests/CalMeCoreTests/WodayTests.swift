@@ -46,6 +46,9 @@ struct WodayTests {
         let open = store.tasks(laneCode: "MATH 137", includeDone: false)
         #expect(open.map(\.title) == ["MATH137 4.7"])
         #expect(store.tasks(laneCode: "MATH 137", includeDone: true).count == 2)
+        let withGraded = store.tasks(laneCode: "MATH 137", includeDone: true, includeGraded: true)
+        #expect(withGraded.contains { $0.kind == .quiz })
+        #expect(!withGraded.contains { $0.kind == .section })
     }
 
     @Test func dayNoteIsOnePerDay() throws {

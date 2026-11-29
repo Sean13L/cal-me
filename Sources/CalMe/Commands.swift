@@ -6,7 +6,7 @@ struct CalMeCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New To-do…") { model.adding = .todo(day: model.selectedDay) }.keyboardShortcut("n")
+            Button("New To-do") { model.newTodo() }.keyboardShortcut("n")
             Button("New Event…") {
                 let start = Calendar.current.nextDate(after: Date(), matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? Date()
                 model.page = .calendar
@@ -14,7 +14,7 @@ struct CalMeCommands: Commands {
             }.keyboardShortcut("n", modifiers: [.command, .shift])
         }
         CommandMenu("Go") {
-            ForEach(Array(AppModel.Page.allCases.enumerated()), id: \.offset) { i, page in
+            ForEach(Array(AppModel.Page.destinations.prefix(9).enumerated()), id: \.offset) { i, page in
                 Button(page.rawValue) { model.page = page }
                     .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
             }
@@ -27,8 +27,8 @@ struct CalMeCommands: Commands {
             Divider()
             Button(model.railFolded ? "Show Rail" : "Fold Rail") { model.railFolded.toggle() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
-            Button("Ask AI") { model.showingAI = true }.keyboardShortcut("a", modifiers: [.command, .shift])
-            Button("Settings…") { model.showingSettings = true }.keyboardShortcut(",")
+            Button("Ask AI") { model.page = .assistant }.keyboardShortcut("a", modifiers: [.command, .shift])
+            Button("Settings") { model.page = .settings }.keyboardShortcut(",")
         }
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import CalMeCore
 
 /// An Apple Calendar event being added (id nil) or edited.
 struct EventDraft: Identifiable, Equatable {
@@ -19,18 +20,10 @@ struct EventDraft: Identifiable, Equatable {
     var isNew: Bool { id == nil }
 }
 
-/// What the add form is adding, and where.
-enum AddKind: Identifiable {
-    case todo(day: Date)
+/// What an inline + line adds, and where.
+enum AddKind {
+    case todo(day: Date?, lane: Lane? = nil)
     case weekly(weekOf: Date)
-    case assessment(laneCode: String?)
-    case section(laneCode: String, week: Int)
-    var id: String {
-        switch self {
-        case .todo(let d): "todo\(d.timeIntervalSince1970)"
-        case .weekly(let d): "weekly\(d.timeIntervalSince1970)"
-        case .assessment(let c): "assessment\(c ?? "")"
-        case .section(let c, let w): "section\(c)\(w)"
-        }
-    }
+    case assessment(lane: Lane?)
+    case section(lane: Lane, week: Int)
 }

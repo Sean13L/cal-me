@@ -4,7 +4,6 @@ import CalMeCore
 /// The assistant panel (⇧⌘A): pick an AI you already have, ask, then Apply or Dismiss what it proposes.
 struct AIPanel: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var providers: [any AIProvider] = []
     @State private var selected = 0
     @State private var prompt = ""
@@ -23,7 +22,7 @@ struct AIPanel: View {
                     }
                     .fixedSize()
                 }
-                Button("Close") { working?.cancel(); dismiss() }.buttonStyle(InkButtonStyle()).keyboardShortcut(.cancelAction)
+                if working != nil { Button("Stop") { working?.cancel(); working = nil }.buttonStyle(InkButtonStyle()) }
             }
 
             if providers.isEmpty {
@@ -61,7 +60,7 @@ struct AIPanel: View {
             }
         }
         .padding(20)
-        .frame(width: 560, height: 620)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(WhiteboardBackground())
         .foregroundStyle(Ink.fg)
         .onAppear { providers = AIProviders.available(model: model) }

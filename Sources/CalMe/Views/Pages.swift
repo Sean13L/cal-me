@@ -1,7 +1,7 @@
 import SwiftUI
 import CalMeCore
 
-/// Today dashboard (Woday's Today page): day note, schedule, habits, to-dos, what's graded next.
+/// Today: one day page (to-dos, this week, and the day's note together), with the schedule, habits and what's graded next beside it.
 struct TodayPage: View {
     @Environment(AppModel.self) private var model
 
@@ -10,24 +10,59 @@ struct TodayPage: View {
         let now = Date()
         let interval = Calendar.current.dateInterval(of: .day, for: now)!
         let schedule = model.events.filter { !$0.isAllDay && interval.contains($0.start) }.sorted { $0.start < $1.start }
-        let habits = model.store.habits(on: now)
         let leftovers = model.store.rolloverCandidates(today: now)
+        let graded = model.store.graded(in: interval)
         let todos = model.store.dayList(now)
+        let week = model.store.weekList(weekOf: now)
         let note = model.store.dayNote(now)
 
         ScrollView {
             HStack(alignment: .top, spacing: 16) {
-                VStack(spacing: 14) {
-                    RailCard(title: "Day note") {
+                VStack(alignment: .leading, spacing: 18) {
+                    if !leftovers.isEmpty {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                sectionTitle("From earlier", color: Ink.accent)
+                                Spacer()
+                                Button("Move all to today") { model.store.moveToDay(leftovers, day: now); model.changed() }
+                                    .buttonStyle(InkButtonStyle(primary: true))
+                            }
+                            ForEach(leftovers) { CheckRow(item: $0) }
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        sectionTitle("To-do")
+                        ForEach(graded) { CheckRow(item: $0) }
+                        ForEach(todos) { item in
+                            CheckRow(item: item)
+                            ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
+                        }
+                        InlineAdd(prompt: "Add a to-do", focusRequest: model.newTodoRequest) { model.add($0, .todo(day: now)) }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        sectionTitle("This week")
+                        ForEach(week) { CheckRow(item: $0) }
+                        InlineAdd(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: now)) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        sectionTitle("Notes")
                         TextEditor(text: Binding(get: { note.body }, set: { note.body = $0; note.updated = Date(); model.changed() }))
-                            .font(.body(14)).scrollContentBackground(.hidden).frame(minHeight: 120)
+                            .font(.body(14)).scrollContentBackground(.hidden).frame(minHeight: 160)
                             .overlay(alignment: .topLeading) {
                                 if note.body.isEmpty {
-                                    Text("What matters today? Plans, reminders, how it went.").font(.body(14)).foregroundStyle(Ink.muted)
-                                        .padding(.top, 1).padding(.leading, 5).allowsHitTesting(false)
+                                    Text("Plans, reminders, how the day went.").font(.body(14)).foregroundStyle(Ink.muted)
+                                        .padding(.leading, 5).allowsHitTesting(false)
                                 }
                             }
+                            .accessibilityLabel("Today's notes")
                     }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line))
+
+                VStack(spacing: 14) {
                     RailCard(title: "Schedule") {
                         if schedule.isEmpty { Text("No classes or events today.").font(.body(13)).foregroundStyle(Ink.muted) }
                         ForEach(schedule) { e in
@@ -39,33 +74,11 @@ struct TodayPage: View {
                             }
                         }
                     }
-                    RailCard(title: "Habits", addLabel: "Add a habit", onAdd: { model.page = .habits }) {
-                        if habits.isEmpty { Text("No habits for today. Add one on the Habits page.").font(.body(13)).foregroundStyle(Ink.muted) }
-                        ForEach(habits) { HabitRow(habit: $0, day: now) }
+                    RailCard(title: "Habits") {
+                        ForEach(model.store.allHabits()) { HabitRow(habit: $0, day: now) }
+                        InlineAdd(prompt: "Add a habit") { model.store.addHabit(title: $0, weekdays: Array(1...7)); model.changed() }
                     }
-                }
-                .frame(maxWidth: .infinity)
-                VStack(spacing: 14) {
-                    if !leftovers.isEmpty {
-                        RailCard(title: "From yesterday, \(leftovers.count) left", amber: true) {
-                            ForEach(leftovers) { CheckRow(item: $0) }
-                            Button("Move all to today") { model.store.moveToDay(leftovers, day: now); model.changed() }
-                                .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 6)
-                        }
-                    }
-                    RailCard(title: "To-dos", addLabel: "Add a to-do", onAdd: { model.adding = .todo(day: now) }) {
-                        if todos.isEmpty { Text("Nothing yet. Use + to add a to-do.").font(.body(13)).foregroundStyle(Ink.muted) }
-                        ForEach(todos) { item in
-                            CheckRow(item: item)
-                            ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 24) }
-                        }
-                    }
-                    RailCard(title: "This week", addLabel: "Add a weekly to-do", onAdd: { model.adding = .weekly(weekOf: now) }) {
-                        let week = model.store.weekList(weekOf: now)
-                        if week.isEmpty { Text("Nothing for the week yet.").font(.body(13)).foregroundStyle(Ink.muted) }
-                        ForEach(week) { CheckRow(item: $0) }
-                    }
-                    RailCard(title: "Coming up", addLabel: "Add an assessment", onAdd: { model.adding = .assessment(laneCode: nil) }) {
+                    RailCard(title: "Coming up") {
                         VStack(spacing: 6) { ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) } }
                     }
                 }
@@ -74,56 +87,13 @@ struct TodayPage: View {
             .padding(20)
         }
     }
-}
 
-/// The next 30 days, day by day: events, to-dos and graded work together.
-struct UpcomingPage: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let _ = model.revision
-        let days = model.store.upcoming(from: Date(), days: 30)
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                ForEach(days) { day in
-                    let interval = Calendar.current.dateInterval(of: .day, for: day.day)!
-                    let graded = day.items.filter { $0.kind.isGraded && $0.dueHasTime }
-                    // A calendar copy of a graded item ("MATH 137: Quiz 9") is shown once, as the graded item.
-                    let events = model.upcomingEvents.filter { e in
-                        (interval.contains(e.start) || (e.isAllDay && e.start <= day.day && e.end > day.day))
-                            && !(e.classKind == .other && graded.contains { $0.lane?.code == e.courseCode && abs($0.due!.timeIntervalSince(e.start)) < 1800 })
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(Calendar.current.isDateInToday(day.day) ? "Today" : Calendar.current.isDateInTomorrow(day.day) ? "Tomorrow" : TimeCopy.format(day.day, "EEEE, MMM d"))
-                                .font(.body(15, bold: true))
-                            Spacer()
-                            PlusButton(label: "Add a to-do on \(TimeCopy.format(day.day, "EEEE"))") { model.adding = .todo(day: day.day) }
-                        }
-                        if events.isEmpty && day.items.isEmpty {
-                            Text("Free").font(.body(12)).foregroundStyle(Ink.muted)
-                        }
-                        ForEach(events) { e in
-                            HStack(spacing: 10) {
-                                Text(e.isAllDay ? "all-day" : TimeCopy.time(e.start)).font(.body(12)).foregroundStyle(Ink.muted).frame(width: 64, alignment: .leading)
-                                RoundedRectangle(cornerRadius: 2).fill(Ink.lane(e.courseCode.flatMap { model.store.lane(code: $0)?.colorHex } ?? model.classes.colorHex(calendarTitle: e.calendarName)))
-                                    .frame(width: 4, height: 16)
-                                Text(e.displayTitle).font(.body(13))
-                            }
-                        }
-                        ForEach(day.items) { CheckRow(item: $0) }
-                    }
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line))
-                }
-            }
-            .padding(20)
-        }
+    private func sectionTitle(_ text: String, color: Color = Ink.fg) -> some View {
+        Text(text).font(.body(15, bold: true)).foregroundStyle(color).accessibilityAddTraits(.isHeader).padding(.bottom, 2)
     }
 }
 
-/// Every to-do in one list, grouped by when it's due, filtered by course.
+/// Every to-do and graded item in one list, grouped by when it's due, filtered by folder. Add in place at the top.
 struct TasksPage: View {
     @Environment(AppModel.self) private var model
     @State private var laneCode = ""
@@ -131,49 +101,54 @@ struct TasksPage: View {
 
     var body: some View {
         let _ = model.revision
-        let tasks = model.store.tasks(laneCode: laneCode.isEmpty ? nil : laneCode, includeDone: showDone)
+        let tasks = model.store.tasks(laneCode: laneCode.isEmpty ? nil : laneCode, includeDone: showDone, includeGraded: true)
         let groups = Dictionary(grouping: tasks, by: bucket)
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }.sorted { $0.code < $1.code }
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Picker("Course", selection: $laneCode) {
-                    Text("All courses and lanes").tag("")
+                Picker("Folder", selection: $laneCode) {
+                    Text("All folders").tag("")
                     ForEach(lanes) { Text($0.code).tag($0.code) }
                 }
                 .fixedSize()
                 Toggle("Show done", isOn: $showDone).toggleStyle(.checkbox)
                 Spacer()
-                Button { model.adding = .todo(day: Date()) } label: { Label("New to-do", systemImage: "plus") }.buttonStyle(InkButtonStyle(primary: true))
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if tasks.isEmpty { Text("No to-dos here. Use New to-do to add one.").font(.body(13)).foregroundStyle(Ink.muted) }
+                VStack(alignment: .leading, spacing: 16) {
+                    InlineAdd(prompt: laneCode.isEmpty ? "Add a to-do" : "Add a to-do to \(laneCode)") {
+                        model.add($0, .todo(day: nil, lane: laneCode.isEmpty ? nil : model.store.lane(code: laneCode)))
+                    }
                     ForEach(Self.order, id: \.self) { key in
                         if let items = groups[key] {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(key).font(.body(12, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
+                                Text(key).font(.body(13, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
+                                    .accessibilityAddTraits(.isHeader)
                                 ForEach(items) { item in
-                                    HStack {
+                                    HStack(alignment: .top) {
                                         CheckRow(item: item)
-                                        if let due = item.due { Text(TimeCopy.format(due, "EEE MMM d")).font(.body(12)).foregroundStyle(Ink.muted) }
+                                        WeightPill(text: item.kind.isGraded ? item.weight : "").padding(.top, 4)
+                                        if let due = item.due {
+                                            Text(TimeCopy.format(due, "EEE MMM d")).font(.body(12)).foregroundStyle(Ink.muted).padding(.top, 5)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: 820, alignment: .leading)
             }
         }
         .padding(20)
     }
 
-    static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "Done"]
+    static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "No date", "Done"]
 
     private func bucket(_ item: Item) -> String {
         if item.isDone { return "Done" }
         let cal = Calendar.current
-        guard let due = item.due else { return "Later" }
+        guard let due = item.due else { return "No date" }
         let today = cal.startOfDay(for: Date())
         if due < today { return "Overdue" }
         if cal.isDateInToday(due) { return "Today" }
@@ -183,88 +158,48 @@ struct TasksPage: View {
     }
 }
 
-/// One habit's check for a day, with its streak.
+/// One habit: tick today, see the week, keep the streak. Right-click to change its days or remove it.
 struct HabitRow: View {
     @Environment(AppModel.self) private var model
     let habit: Habit
     let day: Date
     var body: some View {
+        let cal = Calendar.current
         let done = model.store.isDone(habit, on: day)
-        HStack {
+        let weekStart = model.store.weekInterval(of: day).start
+        HStack(spacing: 6) {
             Toggle(isOn: Binding(get: { done }, set: { _ in model.store.toggle(habit, on: day); model.changed() })) {
-                Text(habit.title).font(.body(14)).strikethrough(done).foregroundStyle(done ? Ink.muted : Ink.fg)
+                Text(habit.title).font(.body(14)).strikethrough(done).foregroundStyle(done ? Ink.muted : Ink.fg).lineLimit(1)
             }
             .toggleStyle(InkCheckboxStyle(ink: Ink.accent))
-            Spacer()
-            let streak = model.store.streak(habit, upTo: day)
-            if streak > 0 { Label("\(streak)", systemImage: "flame").font(.body(12, bold: true)).foregroundStyle(Ink.accent).accessibilityLabel("\(streak) day streak") }
-        }
-    }
-}
-
-/// Habits: repeating check-offs on chosen weekdays, with this week's ticks and streaks.
-struct HabitsPage: View {
-    @Environment(AppModel.self) private var model
-    @State private var title = ""
-    @State private var weekdays: Set<Int> = [2, 3, 4, 5, 6]
-    private let names = ["S", "M", "T", "W", "T", "F", "S"]
-
-    var body: some View {
-        let _ = model.revision
-        let weekStart = model.store.weekInterval(of: Date()).start
-        let days = (0..<7).map { Calendar.current.date(byAdding: .day, value: $0, to: weekStart)! }
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                RailCard(title: "New habit") {
-                    HStack {
-                        TextField("Like: review lecture notes", text: $title).textFieldStyle(.roundedBorder).onSubmit(add)
-                        ForEach(1...7, id: \.self) { wd in
-                            Toggle(names[wd - 1], isOn: Binding(get: { weekdays.contains(wd) }, set: { if $0 { weekdays.insert(wd) } else { weekdays.remove(wd) } }))
-                                .toggleStyle(.button).accessibilityLabel(Calendar.current.weekdaySymbols[wd - 1])
-                        }
-                        Button("Add", action: add).buttonStyle(InkButtonStyle(primary: true)).disabled(title.isEmpty || weekdays.isEmpty)
-                    }
+            Spacer(minLength: 4)
+            ForEach(0..<7, id: \.self) { offset in
+                let d = cal.date(byAdding: .day, value: offset, to: weekStart)!
+                let on = model.store.isDone(habit, on: d)
+                Button { model.store.toggle(habit, on: d); model.changed() } label: {
+                    Circle().fill(on ? Ink.accent : .clear).overlay(Circle().strokeBorder(on ? Ink.accent : Ink.line))
+                        .frame(width: 10, height: 10).frame(width: 14, height: 22).contentShape(Rectangle())
                 }
-                let habits = model.store.allHabits()
-                if habits.isEmpty { Text("No habits yet.").font(.body(13)).foregroundStyle(Ink.muted) }
-                ForEach(habits) { habit in
-                    HStack(spacing: 10) {
-                        Text(habit.title).font(.body(14, bold: true)).frame(width: 220, alignment: .leading)
-                        ForEach(days, id: \.self) { day in
-                            let due = habit.weekdays.contains(Calendar.current.component(.weekday, from: day))
-                            let done = model.store.isDone(habit, on: day)
-                            Button { model.store.toggle(habit, on: day); model.changed() } label: {
-                                VStack(spacing: 2) {
-                                    Text(TimeCopy.format(day, "EEE")).font(.body(10)).foregroundStyle(Ink.muted)
-                                    Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 18))
-                                        .foregroundStyle(done ? Ink.accent : due ? Ink.fg : Ink.line)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("\(habit.title), \(TimeCopy.format(day, "EEEE")), \(done ? "done" : "not done")")
-                        }
-                        Spacer()
-                        Label("\(model.store.streak(habit, upTo: Date()))", systemImage: "flame").font(.body(12, bold: true)).foregroundStyle(Ink.accent)
-                        Button(role: .destructive) { habit.archived = true; model.changed() } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless).accessibilityLabel("Remove \(habit.title)")
-                    }
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface))
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(habit.title), \(TimeCopy.format(d, "EEEE")), \(on ? "done" : "not done")")
             }
-            .padding(20)
+            let streak = model.store.streak(habit, upTo: day)
+            Label("\(streak)", systemImage: "flame").font(.body(12, bold: true)).foregroundStyle(streak > 0 ? Ink.accent : Ink.muted)
+                .frame(width: 40, alignment: .trailing).accessibilityLabel("\(streak) day streak")
         }
-    }
-
-    private func add() {
-        guard !title.trimmingCharacters(in: .whitespaces).isEmpty, !weekdays.isEmpty else { return }
-        model.store.addHabit(title: title, weekdays: Array(weekdays), lane: CourseCode.normalize(title).flatMap(model.store.lane(code:)))
-        title = ""
-        model.changed()
+        .contextMenu {
+            ForEach(1...7, id: \.self) { wd in
+                Toggle(cal.weekdaySymbols[wd - 1], isOn: Binding(
+                    get: { habit.weekdays.contains(wd) },
+                    set: { on in habit.weekdays = on ? (habit.weekdays + [wd]).sorted() : habit.weekdays.filter { $0 != wd }; model.changed() }))
+            }
+            Divider()
+            Button("Remove habit", role: .destructive) { habit.archived = true; model.changed() }
+        }
     }
 }
 
-/// Notes: a list on the left, the selected note on the right.
+/// Notes: a list grouped by folder on the left, the selected note on the right.
 struct NotesPage: View {
     @Environment(AppModel.self) private var model
 
@@ -280,17 +215,21 @@ struct NotesPage: View {
                     .padding(.bottom, 6)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Dictionary(grouping: notes) { $0.lane?.code ?? "" }.sorted { $0.key < $1.key }, id: \.key) { folder, notes in
+                        Text(folder.isEmpty ? "Unfiled" : folder).font(.body(11, bold: true)).foregroundStyle(Ink.muted)
+                            .padding(.horizontal, 8).padding(.top, 10)
                         ForEach(notes) { note in
                             Button { model.selectedNote = note } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(note.title.isEmpty ? "Untitled" : note.title).font(.body(13, bold: true)).lineLimit(1)
-                                    Text(note.lane?.code ?? TimeCopy.format(note.updated, "MMM d")).font(.body(11)).foregroundStyle(Ink.muted)
+                                    Text(TimeCopy.format(note.updated, "MMM d")).font(.body(11)).foregroundStyle(Ink.muted)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(8)
                                 .background(RoundedRectangle(cornerRadius: 7).fill(model.selectedNote === note ? Ink.accent.opacity(0.15) : .clear))
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                        }
                         }
                     }
                 }
@@ -314,8 +253,8 @@ private struct NoteEditor: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 TextField("Title", text: $note.title).font(.title(22)).textFieldStyle(.plain)
-                Picker("Course", selection: Binding(get: { note.lane?.code ?? "" }, set: { note.lane = $0.isEmpty ? nil : model.store.lane(code: $0); model.changed() })) {
-                    Text("No course").tag("")
+                Picker("Folder", selection: Binding(get: { note.lane?.code ?? "" }, set: { note.lane = $0.isEmpty ? nil : model.store.lane(code: $0); model.changed() })) {
+                    Text("Unfiled").tag("")
                     ForEach(lanes) { Text($0.code).tag($0.code) }
                 }
                 .fixedSize()

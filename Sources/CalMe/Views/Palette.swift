@@ -10,7 +10,7 @@ struct CommandPalette: View {
 
     var body: some View {
         let hits = model.store.search(query)
-        let pages = AppModel.Page.allCases.filter { query.isEmpty || $0.rawValue.localizedCaseInsensitiveContains(query) }
+        let pages = AppModel.Page.destinations.filter { query.isEmpty || $0.rawValue.localizedCaseInsensitiveContains(query) }
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(Ink.muted)
@@ -66,7 +66,7 @@ struct CommandPalette: View {
         case .item(let i): model.inspecting = i
         case .note(let n): model.selectedNote = n; model.page = .notes
         case .lane(let l): model.openCourse = l
-        case .habit: model.page = .habits
+        case .habit: model.page = .today
         }
     }
 
