@@ -209,6 +209,38 @@ import CalMeCore
         changed()
     }
 
+    /// Finds the term's courses in Apple Calendar class events (and their meeting times), and turns all-day
+    /// course events into to-dos. Safe to run again. Returns a one-line result.
+    func importFromCalendar(into term: Term) async -> String {
+        if calendarAccess != .granted { calendarAccess = await classes.requestAccess() }
+        guard calendarAccess == .granted else { return "CalMe can't read your calendars yet. Allow it in System Settings › Privacy & Security › Calendars." }
+        let tc = term.calendar
+        let range = DateInterval(start: tc.weekInterval(0).start, end: tc.weekInterval(tc.examWeek).end)
+        let events = await classes.events(in: range)
+        var added = 0
+        let detected = CourseDetector.detect(events)
+        for c in detected {
+            if let lane = term.lanes.first(where: { $0.kind == .course && $0.code == c.code }) {
+                if lane.meeting.isEmpty { lane.meeting = c.meeting }
+            } else {
+                store.insert(Lane(kind: .course, code: c.code, name: c.code, colorHex: Self.palette[store.allLanes().count % Self.palette.count],
+                                  term: term, meeting: c.meeting))
+                added += 1
+            }
+        }
+        let codes = Set(store.allLanes().map(\.code))
+        var todos = 0
+        for e in events where e.isAllDay {
+            if let t = AllDayConverter.tasks(from: [e], knownLanes: codes).first { store.addTask(t, externalId: "allday:\(e.id)"); todos += 1 }
+        }
+        changed()
+        let found = detected.count
+        if found == 0 && todos == 0 {
+            return "No classes with course codes (like \"MATH137 - LEC 005\") between \(TimeCopy.format(range.start, "MMM d")) and \(TimeCopy.format(range.end, "MMM d"))."
+        }
+        return "Found \(found) course\(found == 1 ? "" : "s") (\(added) new)" + (todos > 0 ? ", and \(todos) all-day course events as to-dos." : ".")
+    }
+
     static let palette = ["#7FB7A4", "#C9A98F", "#A9B4C9", "#D8A7B1", "#B7A6D9", "#9FC5D9", "#F2A65A", "#E6D47A"]
 
     /// A new folder (a list like "Applications" or "Gym"), opened on its page.

@@ -7,6 +7,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                section("Appearance", "paintbrush") { AppearanceSettings() }
                 section("General", "gearshape") { GeneralSettings() }
                 section("Calendars", "calendar") { CalendarSettings() }
                 section("AI apps", "sparkles") { DataSettings(showAI: true) }
@@ -30,20 +31,73 @@ struct SettingsView: View {
     }
 }
 
+/// Mode, accent, graded-work colour, background tone and text size. Changes apply at once.
+private struct AppearanceSettings: View {
+    @AppStorage("appearance") private var appearance = "system"
+    @AppStorage("accent") private var accent = "blue"
+    @AppStorage("accentHex") private var accentHex = ""
+    @AppStorage("graded") private var graded = "red"
+    @AppStorage("tone") private var tone = "neutral"
+    @AppStorage("textSize") private var textSize = "default"
+    @AppStorage("themeKey") private var themeKey = 0
+    @State private var custom = Color.blue
+
+    var body: some View {
+        Form {
+            Picker("Mode", selection: $appearance) {
+                Text("Match the system").tag("system"); Text("Light").tag("light"); Text("Dark").tag("dark")
+            }
+            .pickerStyle(.segmented).fixedSize()
+            LabeledContent("Accent") {
+                HStack(spacing: 4) {
+                    ForEach(Theme.accents) { s in swatch(s, selected: accentHex.isEmpty && accent == s.id) { accent = s.id; accentHex = "" } }
+                    ColorPicker("Custom accent", selection: $custom, supportsOpacity: false).labelsHidden()
+                        .help("Pick any accent colour")
+                        .onChange(of: custom) { accentHex = custom.hex }
+                }
+            }
+            LabeledContent("Graded work") {
+                HStack(spacing: 4) { ForEach(Theme.gradedColors) { s in swatch(s, selected: graded == s.id) { graded = s.id } } }
+            }
+            Picker("Background", selection: $tone) {
+                ForEach(Theme.toneOrder, id: \.self) { Text(Theme.tones[$0]!.name).tag($0) }
+            }
+            .pickerStyle(.segmented).fixedSize()
+            Picker("Text size", selection: $textSize) {
+                ForEach(Theme.sizes, id: \.id) { Text($0.name).tag($0.id) }
+            }
+            .pickerStyle(.segmented).fixedSize()
+            Button("Reset to default") { appearance = "system"; accent = "blue"; accentHex = ""; graded = "red"; tone = "neutral"; textSize = "default" }
+                .buttonStyle(.link)
+        }
+        .padding()
+        .onAppear { if !accentHex.isEmpty { custom = Color(hex: accentHex) } }
+        .onChange(of: [appearance, accent, accentHex, graded, tone, textSize]) {
+            AppModel.applyAppearance()
+            Theme.current = Theme.load()
+            themeKey += 1
+        }
+    }
+
+    private func swatch(_ s: Theme.Swatch, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Circle().fill(Color(light: s.light, dark: s.dark)).frame(width: 18, height: 18)
+                .overlay(Circle().strokeBorder(Ink.fg, lineWidth: selected ? 2 : 0).padding(-3))
+                .frame(width: 28, height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(s.name)
+        .accessibilityLabel(s.name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 private struct GeneralSettings: View {
     @AppStorage("dayStart") private var dayStart = 8
     @AppStorage("dayEnd") private var dayEnd = 21
     @AppStorage("autoMove") private var autoMove = false
-    @AppStorage("appearance") private var appearance = "system"
     var body: some View {
         Form {
-            Picker("Appearance", selection: $appearance) {
-                Text("Match the system").tag("system")
-                Text("Light").tag("light")
-                Text("Dark").tag("dark")
-            }
-            .pickerStyle(.radioGroup)
-            .onChange(of: appearance) { AppModel.applyAppearance() }
             Stepper("Day starts at \(dayStart):00", value: $dayStart, in: 5...12)
             Stepper("Day ends at \(dayEnd):00", value: $dayEnd, in: 15...24)
             Toggle("Move unfinished tasks to today by themselves", isOn: $autoMove)

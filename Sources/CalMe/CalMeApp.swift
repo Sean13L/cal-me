@@ -15,7 +15,7 @@ struct CalMeApp: App {
 
     var body: some Scene {
         WindowGroup("CalMe") {
-            MainWindow()
+            ThemedRoot()
                 .environment(model)
                 .frame(minWidth: 1200, minHeight: 760)
                 .onAppear { model.applyAutoMove() }
@@ -31,4 +31,10 @@ struct CalMeApp: App {
         }
         .menuBarExtraStyle(.window)
     }
+}
+
+/// Rebuilds the window when Settings › Appearance changes, so every view picks up the new colours and text size.
+struct ThemedRoot: View {
+    @AppStorage("themeKey") private var themeKey = 0
+    var body: some View { MainWindow().id(themeKey) }
 }

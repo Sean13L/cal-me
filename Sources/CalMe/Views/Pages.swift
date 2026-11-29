@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFKit
 import CalMeCore
 
 /// Today: one day page (to-dos, this week, and the day's note together), with the schedule, habits and what's graded next beside it.
@@ -350,6 +351,9 @@ struct CoursesPage: View {
 private struct TermCard: View {
     @Environment(AppModel.self) private var model
     @Bindable var term: Term
+    @State private var aiImport = false
+    @State private var calendarMessage = ""
+    @State private var importingCalendar = false
 
     var body: some View {
         let courses = term.lanes.filter { $0.kind == .course }.sorted { $0.code < $1.code }
@@ -375,7 +379,23 @@ private struct TermCard: View {
             }
             .formStyle(.columns)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Courses").font(.body(13, bold: true)).foregroundStyle(Ink.muted).padding(.bottom, 4)
+                HStack(spacing: 8) {
+                    Text("Courses").font(.body(13, bold: true)).foregroundStyle(Ink.muted)
+                    Spacer()
+                    Text("Import").font(.body(12)).foregroundStyle(Ink.muted)
+                    Button {
+                        importingCalendar = true
+                        Task { calendarMessage = await model.importFromCalendar(into: term); importingCalendar = false }
+                    } label: { Label(importingCalendar ? "Reading calendar…" : "From Apple Calendar", systemImage: "calendar") }
+                    .buttonStyle(InkButtonStyle()).disabled(importingCalendar)
+                    .help("Finds this term's courses and meeting times in your class events")
+                    Button { aiImport.toggle() } label: { Label("From a syllabus with AI", systemImage: "sparkles") }
+                        .buttonStyle(InkButtonStyle(primary: aiImport))
+                        .help("Paste or choose a course outline; your AI reads out the weights and dated assessments")
+                }
+                .padding(.bottom, 4)
+                if !calendarMessage.isEmpty { Text(calendarMessage).font(.body(12)).foregroundStyle(Ink.muted).padding(.bottom, 4) }
+                if aiImport { AIImportPanel(term: term) { aiImport = false }.padding(.bottom, 8) }
                 ForEach(courses) { lane in
                     Button { model.openCourse = lane } label: {
                         HStack(spacing: 8) {
@@ -402,5 +422,104 @@ private struct TermCard: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(current ? Ink.accent.opacity(0.6) : Ink.line))
         .onChange(of: term.readingWeek) { model.changed() }
         .onChange(of: term.examWeek) { model.changed() }
+    }
+}
+
+/// Paste or pick a course outline; the user's own AI reads it into courses, weights and dated assessments.
+/// Nothing is added until "Add to <term>"; running it again updates instead of duplicating.
+private struct AIImportPanel: View {
+    @Environment(AppModel.self) private var model
+    let term: Term
+    let close: () -> Void
+    @State private var text = ""
+    @State private var providers: [any AIProvider] = []
+    @State private var selected = 0
+    @State private var working: Task<Void, Never>?
+    @State private var found: [ImportedCourse] = []
+    @State private var error = ""
+    @State private var pickingFile = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Paste a course outline or syllabus, or choose a file. Your AI reads it on your Mac; you check what it found before anything is added.")
+                .font(.body(13)).foregroundStyle(Ink.muted)
+            TextEditor(text: $text)
+                .font(.body(13)).scrollContentBackground(.hidden).frame(height: 140).padding(6)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Ink.surface2))
+                .accessibilityLabel("Course outline text")
+            HStack(spacing: 8) {
+                Button("Choose file…") { pickingFile = true }.buttonStyle(InkButtonStyle())
+                if providers.count > 1 {
+                    Picker("AI", selection: $selected) { ForEach(providers.indices, id: \.self) { Text(providers[$0].name).tag($0) } }
+                        .labelsHidden().fixedSize()
+                }
+                Spacer()
+                Button("Cancel") { working?.cancel(); close() }.buttonStyle(InkButtonStyle())
+                Button(working == nil ? "Read it" : "Reading…", action: read).buttonStyle(InkButtonStyle(primary: true))
+                    .disabled(working != nil || providers.isEmpty || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if providers.isEmpty {
+                Text("No AI found. Install Claude Code or Codex, or turn on Apple Intelligence in System Settings.").font(.body(12)).foregroundStyle(Ink.red)
+            }
+            if !error.isEmpty { Text(error).font(.body(12)).foregroundStyle(Ink.red) }
+            if !found.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Found").font(.body(13, bold: true))
+                    ForEach(found, id: \.code) { c in
+                        HStack(spacing: 10) {
+                            Text(CourseCode.normalize(c.code) ?? c.code).font(.body(14, bold: true)).frame(width: 110, alignment: .leading)
+                            Text(c.name ?? "").font(.body(13)).lineLimit(1)
+                            Spacer()
+                            Text("\(c.weights?.count ?? 0) weights · \(c.assessments?.count ?? 0) assessments").font(.body(12)).foregroundStyle(Ink.muted)
+                        }
+                    }
+                    Button("Add to \(term.name)") {
+                        var last: Lane?
+                        for (i, c) in found.enumerated() {
+                            last = SyllabusImport.apply(c, term: term, store: model.store,
+                                                        colorHex: AppModel.palette[(model.store.allLanes().count + i) % AppModel.palette.count])
+                        }
+                        model.changed()
+                        close()
+                        if found.count == 1, let last { model.openCourse = last }
+                    }
+                    .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 4)
+                }
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Ink.ground))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line))
+        .onAppear { providers = AIProviders.available(model: model) }
+        .onDisappear { working?.cancel() }
+        .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.pdf, .plainText, .text, .rtf, .html]) { result in
+            guard case .success(let url) = result else { return }
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            if url.pathExtension.lowercased() == "pdf" {
+                text = PDFDocument(url: url)?.string ?? ""
+            } else if let attributed = try? NSAttributedString(url: url, options: [:], documentAttributes: nil) {
+                text = attributed.string
+            }
+            if text.isEmpty { error = "That file has no readable text. If it's a scanned PDF, copy the text in instead." }
+        }
+    }
+
+    private func read() {
+        guard providers.indices.contains(selected) else { return }
+        let provider = providers[selected]
+        // shortcut: long outlines are cut at 15,000 characters (small on-device models can't take more).
+        let prompt = SyllabusImport.instructions + "\n\nOUTLINE:\n" + String(text.prefix(15_000))
+        error = ""; found = []
+        working = Task {
+            do {
+                let reply = try await provider.respond(to: prompt, context: "You turn course outlines into JSON. Reply with JSON only.")
+                found = try SyllabusImport.parse(reply)
+            } catch is CancellationError {
+            } catch let e {
+                error = e.localizedDescription
+            }
+            working = nil
+        }
     }
 }
