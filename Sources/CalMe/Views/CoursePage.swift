@@ -218,7 +218,7 @@ private struct MaterialsCard: View {
                         }
                         .frame(minHeight: 32).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.row)
                     .hoverHighlight()
                     .help(link.url.absoluteString)
                     .contextMenu {

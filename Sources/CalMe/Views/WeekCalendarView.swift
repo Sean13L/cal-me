@@ -98,6 +98,7 @@ struct CalendarDays: View {
         .onChange(of: model.anchorDate) {
             let target = target(for: model.anchorDate)
             if let settledOn, Calendar.current.isDate(settledOn, inSameDayAs: target) { return }
+            if model.instantNav { model.instantNav = false; position.scrollTo(id: target); return }
             withAnimation(Motion.standard) { position.scrollTo(id: target) }
         }
         .onChange(of: visible) { position.scrollTo(id: target(for: model.anchorDate)) }

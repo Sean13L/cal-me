@@ -141,7 +141,8 @@ struct HoverHighlight: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(hovering ? 0.06 : 0)))
-            .onHover { h in withAnimation(Motion.quick) { hovering = h } }
+            // Hover happens constantly: a quick 80 ms ease-out, not a spring.
+            .onHover { h in withAnimation(.easeOut(duration: 0.08)) { hovering = h } }
     }
 }
 
@@ -149,7 +150,10 @@ struct HoverHighlight: ViewModifier {
 struct PanelTransition: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func body(content: Content) -> some View {
-        content.transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+        // A small 8 pt drop with a fade in; out is a quicker fade (exits faster than entrances).
+        content.transition(reduceMotion ? .opacity : .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: -8)).animation(Motion.standard),
+            removal: .opacity.animation(.easeOut(duration: 0.12))))
     }
 }
 
@@ -166,4 +170,19 @@ struct SidebarMaterial: NSViewRepresentable {
         return v
     }
     func updateNSView(_ v: NSVisualEffectView, context: Context) {}
+}
+
+/// Press response for plain rows (sidebar items, linked headings, lines, links): a shade appears the moment the
+/// pointer goes down, the way macOS lists respond. Buttons use InkButtonStyle's 0.97 scale instead.
+struct RowPressStyle: ButtonStyle {
+    var cornerRadius: CGFloat = 6
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(configuration.isPressed ? 0.1 : 0)))
+            .contentShape(Rectangle())
+    }
+}
+
+extension ButtonStyle where Self == RowPressStyle {
+    static var row: RowPressStyle { RowPressStyle() }
 }

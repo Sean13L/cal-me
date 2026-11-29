@@ -35,10 +35,13 @@ import CalMeCore
     var selectedTab: Tab = Tab(rawValue: UserDefaults.standard.string(forKey: "selectedTab") ?? "") ?? .week {
         didSet { UserDefaults.standard.set(selectedTab.rawValue, forKey: "selectedTab") }
     }
-    var showingPalette = false
+    /// `-showPalette YES` opens ⌘K at launch (for screenshots and scripts).
+    var showingPalette = UserDefaults.standard.bool(forKey: "showPalette")
     var selectedNote: Note?
     var anchorDate = Date()
     var railFolded = false
+    /// Set by keyboard navigation (⌘[ ⌘] ⌘T): the calendar jumps instead of gliding.
+    @ObservationIgnored var instantNav = false
     /// The left sidebar, hidden with ⌃⌘S or the toolbar button; remembered between launches.
     var sidebarHidden = UserDefaults.standard.bool(forKey: "sidebarHidden") {
         didSet { UserDefaults.standard.set(sidebarHidden, forKey: "sidebarHidden") }

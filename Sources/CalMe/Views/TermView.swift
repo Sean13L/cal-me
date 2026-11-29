@@ -161,7 +161,7 @@ private struct TermLine: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle(cornerRadius: 4))
         .hoverHighlight(4)
         .help(item.title)
         .accessibilityLabel(Text(item.title))

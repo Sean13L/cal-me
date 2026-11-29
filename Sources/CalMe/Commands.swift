@@ -19,7 +19,7 @@ struct CalMeCommands: Commands {
             Button("Delete Selected Now") { deleteOrEdit(#selector(NSResponder.deleteToBeginningOfLine(_:))) }.keyboardShortcut(.delete)
         }
         CommandGroup(before: .sidebar) {
-            Button(model.sidebarHidden ? "Show Sidebar" : "Hide Sidebar") { model.sidebarHidden.toggle() }
+            Button(model.sidebarHidden ? "Show Sidebar" : "Hide Sidebar") { instantly { model.sidebarHidden.toggle() } }
                 .keyboardShortcut("s", modifiers: [.command, .control])
         }
         CommandMenu("Go") {
@@ -30,11 +30,11 @@ struct CalMeCommands: Commands {
             Divider()
             Button("Search or Create…") { model.showingPalette = true }.keyboardShortcut("k")
             Divider()
-            Button("Previous") { model.step(-1) }.keyboardShortcut("[")
-            Button("Next") { model.step(1) }.keyboardShortcut("]")
-            Button("Go to Today") { model.anchorDate = Date() }.keyboardShortcut("t")
+            Button("Previous") { model.instantNav = true; model.step(-1) }.keyboardShortcut("[")
+            Button("Next") { model.instantNav = true; model.step(1) }.keyboardShortcut("]")
+            Button("Go to Today") { model.instantNav = true; model.anchorDate = Date() }.keyboardShortcut("t")
             Divider()
-            Button(model.railFolded ? "Show Rail" : "Fold Rail") { model.railFolded.toggle() }
+            Button(model.railFolded ? "Show Rail" : "Fold Rail") { instantly { model.railFolded.toggle() } }
                 .keyboardShortcut("r", modifiers: [.command, .option])
             Button("Ask AI") { model.page = .assistant }.keyboardShortcut("a", modifiers: [.command, .shift])
             Button("Settings") { model.page = .settings }.keyboardShortcut(",")
@@ -44,5 +44,11 @@ struct CalMeCommands: Commands {
     private func deleteOrEdit(_ textAction: Selector) {
         if NSApp.keyWindow?.firstResponder is NSText { NSApp.sendAction(textAction, to: nil, from: nil) }
         else { model.deleteSelection() }
+    }
+
+    /// Keyboard shortcuts happen too often to animate (Emil Kowalski: never animate keyboard-initiated actions).
+    private func instantly(_ change: () -> Void) {
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t, change)
     }
 }

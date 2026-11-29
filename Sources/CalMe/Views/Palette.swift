@@ -4,7 +4,6 @@ import CalMeCore
 /// ⌘K: find anything (to-dos, assessments, notes, courses, habits) or create a to-do from what you typed.
 struct CommandPalette: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @FocusState private var focused: Bool
 
@@ -62,6 +61,8 @@ struct CommandPalette: View {
         }
         .buttonStyle(.plain)
     }
+
+    private func dismiss() { model.showingPalette = false }
 
     private func open(_ hit: SearchHit) {
         dismiss()

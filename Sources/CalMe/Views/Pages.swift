@@ -93,7 +93,7 @@ struct TodayPage: View {
                                 }
                                 .padding(.vertical, 2).contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain).hoverHighlight(5)
+                            .buttonStyle(RowPressStyle(cornerRadius: 5)).hoverHighlight(5)
                             .accessibilityHint("Opens the calendar")
                         }
                     }

@@ -19,7 +19,11 @@ struct CheckRow: View {
         let parts = splitDetail ? item.title.components(separatedBy: " · ") : [item.title]
         let selected = model.inspecting == item
         HStack(alignment: .top, spacing: 4) {
-            Button { if !item.isDone { Haptics.tick() }; item.status = item.isDone ? .todo : .done; model.changed() } label: {
+            Button {
+                if !item.isDone { Haptics.tick() }
+                // A ticked row leaving a filtered list fades out and the rest close the gap, instead of jumping.
+                withAnimation(.easeOut(duration: 0.2)) { item.status = item.isDone ? .todo : .done; model.changed() }
+            } label: {
                 CheckBox(on: item.isDone, ink: graded ? Ink.red : Ink.accent)
                     .frame(width: 26, height: 24).contentShape(Rectangle())
             }
@@ -92,10 +96,11 @@ struct CheckBox: View {
             .background(RoundedRectangle(cornerRadius: 4).fill(on ? ink : .clear))
             .overlay {
                 Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.onAccent)
-                    .scaleEffect(on ? 1 : (reduceMotion ? 1 : 0.4)).opacity(on ? 1 : 0)
+                    .scaleEffect(on || reduceMotion ? 1 : 0.8).opacity(on ? 1 : 0) // never from (near) zero
             }
             .frame(width: 16, height: 16)
-            .animation(Motion.or(Motion.tick, reduce: reduceMotion), value: on)
+            // Ticking lands with a hint of bounce; unticking is a quick fade (exit faster than enter).
+            .animation(reduceMotion ? .easeOut(duration: 0.12) : (on ? Motion.tick : .easeOut(duration: 0.1)), value: on)
     }
 }
 
@@ -152,6 +157,7 @@ struct InlineAdd: View {
         .onTapGesture { focused = true } // the + and the empty end of the row focus the field too
         .hoverHighlight()
         .opacity(shown ? 1 : 0) // hidden lines still take a click, so the row works the moment it appears
+        .animation(.easeOut(duration: 0.12), value: shown)
         .onChange(of: focused) { if !focused && !text.trimmingCharacters(in: .whitespaces).isEmpty { commit() } }
         .onChange(of: focusRequest) { focused = true }
     }
@@ -159,7 +165,7 @@ struct InlineAdd: View {
     private func commit() {
         let t = text.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        onAdd(t)
+        withAnimation(.easeOut(duration: 0.2)) { onAdd(t) } // the new row fades in and the line moves down under it
         text = ""
     }
 }
@@ -254,7 +260,7 @@ struct LinkHeading: View {
             .padding(.horizontal, 4).padding(.vertical, 2)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle(cornerRadius: 5))
         .hoverHighlight(5)
         .padding(.horizontal, -4)
         .accessibilityAddTraits(.isHeader)

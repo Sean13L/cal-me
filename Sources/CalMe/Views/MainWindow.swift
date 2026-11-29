@@ -76,7 +76,23 @@ struct MainWindow: View {
         .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {
             if let item = model.inspecting { ItemInspector(item: item).inspectorColumnWidth(min: 320, ideal: 360) }
         }
-        .sheet(isPresented: Binding(get: { model.showingPalette }, set: { model.showingPalette = $0 })) { CommandPalette().environment(model) }
+        // ⌘K is used many times a day, so it appears and disappears instantly (no sheet drop-down).
+        .overlay(alignment: .top) {
+            if model.showingPalette {
+                ZStack(alignment: .top) {
+                    Color.black.opacity(0.15).ignoresSafeArea().onTapGesture { model.showingPalette = false }
+                    CommandPalette()
+                        .frame(width: 620, height: 440)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line))
+                        .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
+                        .padding(.top, 80)
+                        .onExitCommand { model.showingPalette = false }
+                }
+                .transaction { $0.disablesAnimations = true }
+            }
+        }
         // Every change on the main context (clicks, adds, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
         // macOS focuses the window's first text field when the window first becomes key (the sidebar's "Add course"),

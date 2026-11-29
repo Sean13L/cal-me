@@ -65,7 +65,7 @@ struct Sidebar: View {
             .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Ink.accent.opacity(0.15) : .clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle(cornerRadius: 7))
         .hoverHighlight(7)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -85,7 +85,7 @@ struct Sidebar: View {
             .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Ink.accent.opacity(0.15) : .clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle(cornerRadius: 7))
         .hoverHighlight(7)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
