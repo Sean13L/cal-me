@@ -23,6 +23,7 @@ struct CalMeApp: App {
         }
         .defaultSize(width: 1440, height: 900)
         .windowStyle(.hiddenTitleBar)
+        .windowBackgroundDragBehavior(.enabled) // the top bar covers the title bar, so drag by background
         .commands { CalMeCommands(model: model) }
 
         Settings {
