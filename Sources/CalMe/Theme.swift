@@ -5,24 +5,34 @@ import CalMeCore
 /// The term-map whiteboard palette. Colour roles are binding: blue = week/day heads,
 /// red = graded only, green = ticks only, amber = today and rollover only.
 enum Ink {
-    static let ground = Color(hex: "#0D1421")
-    static let surface = Color(hex: "#151E2F")
-    static let surface2 = Color(hex: "#1C273D")
-    static let fg = Color(hex: "#E4EAF4")
-    static let muted = Color(hex: "#95A3B9")
-    static let line = Color(hex: "#2A3650")
-    static let blue = Color(hex: "#8FDBFB")
-    static let red = Color(hex: "#FF7266")
-    static let green = Color(hex: "#8EF5A8")
-    static let amber = Color(hex: "#F5B84B")
-    static let amberSoft = Color(hex: "#443514")
-    static let onAccent = Color(hex: "#10151F")
-    static let grid = Color(hex: "#8FDBFB").opacity(0.07)
+    // Dark (term-map whiteboard) and light variants; the app follows the system appearance.
+    static let ground = Color(light: "#EDF1F6", dark: "#0D1421")
+    static let surface = Color(light: "#FFFFFF", dark: "#151E2F")
+    static let surface2 = Color(light: "#E3E8F0", dark: "#1C273D")
+    static let fg = Color(light: "#132036", dark: "#E4EAF4")
+    static let muted = Color(light: "#56667E", dark: "#95A3B9")
+    static let line = Color(light: "#CBD4E1", dark: "#2A3650")
+    static let blue = Color(light: "#0A6C9A", dark: "#8FDBFB")
+    static let red = Color(light: "#C4372B", dark: "#FF7266")
+    static let green = Color(light: "#15793C", dark: "#8EF5A8")
+    static let amber = Color(light: "#966000", dark: "#F5B84B")
+    static let amberSoft = Color(light: "#FBEFD0", dark: "#443514")
+    /// Text on red and amber fills.
+    static let onAccent = Color(light: "#FFFFFF", dark: "#10151F")
+    /// Text on course colour fills: always dark, the fills are light in both themes.
+    static let onFill = Color(hex: "#10151F")
+    static let grid = Color(light: "#132036", dark: "#8FDBFB").opacity(0.06)
 
     static func lane(_ hex: String?) -> Color { hex.map { Color(hex: $0) } ?? muted }
 }
 
 extension Color {
+    init(light: String, dark: String) {
+        self.init(nsColor: NSColor(name: nil) { appearance in
+            NSColor(Color(hex: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light))
+        })
+    }
+
     init(hex: String) {
         let v = UInt64(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0
         self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)

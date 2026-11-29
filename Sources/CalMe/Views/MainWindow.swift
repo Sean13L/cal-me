@@ -40,7 +40,6 @@ struct MainWindow: View {
         .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in
             CoursePage(lane: lane).environment(model)
         }
-        .preferredColorScheme(.dark)
         // Every change on the main context (clicks, quick add, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
     }
@@ -50,12 +49,18 @@ struct WeekBoardView: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         let week = model.store.weekInterval(of: model.anchorDate)
+        VStack(spacing: 4) {
+        if model.isLoadingClasses && model.events.isEmpty {
+            Text("Loading your calendar…").font(.body(13)).foregroundStyle(Ink.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
         HStack(alignment: .top, spacing: 8) {
             ForEach(0..<7, id: \.self) { i in
                 DayColumn(day: Calendar.current.date(byAdding: .day, value: i, to: week.start)!)
             }
         }
         .padding(.bottom, 16)
+        }
     }
 }
 

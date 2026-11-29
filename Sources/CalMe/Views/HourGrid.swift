@@ -83,7 +83,7 @@ struct BlockView: View {
             Text(block.title).font(.body(12, bold: true)).lineLimit(2)
             if !block.subtitle.isEmpty { Text(block.subtitle).font(.body(11)).lineLimit(1) }
         }
-        .foregroundStyle(solid ? Ink.onAccent : Ink.fg)
+        .foregroundStyle(block.kind == .graded ? Ink.onAccent : solid ? Ink.onFill : Ink.fg)
         .padding(.horizontal, 6).padding(.vertical, 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 7).fill(solid ? color : color.opacity(0.10)))

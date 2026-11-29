@@ -144,6 +144,18 @@ private struct DataSettings: View {
                 Text("Turns all-day calendar events that start with a course code (like \"CS135 A09 Q1,2\") into tickable tasks.")
                     .font(.callout).foregroundStyle(.secondary)
             }
+            Section("Connect your AI apps") {
+                if let error = model.mcpError {
+                    Text("AI apps can't connect right now: \(error)").foregroundStyle(.red)
+                }
+                Text("CalMe must be open. These apps then read your planner and can make changes; each asks you before using a CalMe tool.")
+                    .font(.callout).foregroundStyle(.secondary)
+                copyRow("Claude Code", "claude mcp add calme -- \"\(CLIProvider.relayPath)\"")
+                copyRow("Codex", "codex mcp add calme -- \"\(CLIProvider.relayPath)\"")
+                copyRow("Claude app", "\"calme\": { \"command\": \"\(CLIProvider.relayPath)\" }")
+                Text("For the Claude app, add that line under \"mcpServers\" in Settings › Developer › Edit Config. ChatGPT can use it too if your version supports local MCP servers.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
             Section("Your data") {
                 Button("Export JSON…") {
                     exportDoc = JSONDoc(data: (try? Exporter.json(store: model.store)) ?? Data())
@@ -180,6 +192,19 @@ private struct DataSettings: View {
             }
         } message: {
             Text("Every term, course, task, tick and note in CalMe is removed. This cannot be undone. Export first if you might want it back.")
+        }
+    }
+
+    private func copyRow(_ label: String, _ text: String) -> some View {
+        HStack {
+            Text(label).frame(width: 90, alignment: .leading)
+            Text(text).font(.system(.caption, design: .monospaced)).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+            Spacer()
+            Button("Copy") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                message = "Copied the \(label) setup."
+            }
         }
     }
 

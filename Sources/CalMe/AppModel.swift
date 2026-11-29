@@ -22,6 +22,7 @@ import CalMeCore
     var inspecting: Item?
     var openCourse: Lane?
     var calendarAccess: CalendarSource.Access = .unknown
+    var isLoadingClasses = false
     /// Events for the visible range, deduplicated.
     private(set) var events: [CalEvent] = []
     /// Bumped on every data change so views re-read the store.
@@ -61,6 +62,8 @@ import CalMeCore
     }
 
     func reloadClasses() async {
+        isLoadingClasses = true
+        defer { isLoadingClasses = false }
         if calendarAccess != .granted { calendarAccess = await classes.requestAccess() }
         let week = store.weekInterval(of: anchorDate)
         let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
