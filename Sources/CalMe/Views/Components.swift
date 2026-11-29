@@ -17,7 +17,6 @@ struct CheckRow: View {
                 .font(.hand(size))
                 .foregroundStyle(ink)
                 .strikethrough(item.isDone)
-                .opacity(item.isDone ? 0.55 : 1)
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: lineLimit == nil)
                 .frame(maxWidth: .infinity, alignment: .leading)

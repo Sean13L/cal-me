@@ -1,0 +1,820 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T07:52:25+00:00",
+  "title": "Design System: CalMe",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Navy Board",
+        "canonical": "#0D1421",
+        "lightVariant": "ground-light",
+        "tonalRamp": [
+          "#080B11",
+          "#20252E",
+          "#3C424E",
+          "#5A6270",
+          "#798394",
+          "#9DA5B5",
+          "#C2C9D7",
+          "#E8EFFA"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card Navy",
+        "canonical": "#151E2F",
+        "lightVariant": "surface-light",
+        "tonalRamp": [
+          "#080B12",
+          "#1F2530",
+          "#3B4250",
+          "#586273",
+          "#778398",
+          "#9BA5B9",
+          "#C0CADA",
+          "#E7EFFD"
+        ]
+      },
+      "surface2": {
+        "role": "neutral",
+        "displayName": "Raised Navy",
+        "canonical": "#1C273D",
+        "lightVariant": "surface2-light",
+        "tonalRamp": [
+          "#070B14",
+          "#1E2532",
+          "#394254",
+          "#566178",
+          "#75839D",
+          "#99A5BD",
+          "#BFCADF",
+          "#E6EFFF"
+        ]
+      },
+      "fg": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "#E4EAF4",
+        "lightVariant": "fg-light",
+        "tonalRamp": [
+          "#090B0E",
+          "#23252A",
+          "#3F4248",
+          "#5D6169",
+          "#7D838C",
+          "#A0A5AD",
+          "#C5C9D0",
+          "#EBEFF5"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate Note",
+        "canonical": "#95A3B9",
+        "lightVariant": "muted-light",
+        "tonalRamp": [
+          "#070B12",
+          "#1F2530",
+          "#3A4250",
+          "#576273",
+          "#768398",
+          "#9AA6B9",
+          "#BFCADB",
+          "#E6EFFD"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#2A3650",
+        "lightVariant": "line-light",
+        "tonalRamp": [
+          "#070B15",
+          "#1E2534",
+          "#384256",
+          "#55617A",
+          "#7482A0",
+          "#98A5C0",
+          "#BEC9E1",
+          "#E7EFFF"
+        ]
+      },
+      "blue": {
+        "role": "primary",
+        "displayName": "Whiteboard Blue Ink",
+        "canonical": "#8FDBFB",
+        "lightVariant": "blue-light",
+        "tonalRamp": [
+          "#000D14",
+          "#002A38",
+          "#11495C",
+          "#286A83",
+          "#418DAA",
+          "#70AFC9",
+          "#9DD2E9",
+          "#DAF3FF"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Graded Red Ink",
+        "canonical": "#FF7266",
+        "lightVariant": "red-light",
+        "tonalRamp": [
+          "#1F0001",
+          "#4C0103",
+          "#781A17",
+          "#A6332D",
+          "#D64E45",
+          "#F47C70",
+          "#FEB3AA",
+          "#FFE9E6"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Tick Green Ink",
+        "canonical": "#8EF5A8",
+        "lightVariant": "green-light",
+        "tonalRamp": [
+          "#001003",
+          "#002E11",
+          "#025023",
+          "#137439",
+          "#2F9953",
+          "#66BB7C",
+          "#96DDA6",
+          "#C8FFD3"
+        ]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Today Amber",
+        "canonical": "#F5B84B",
+        "lightVariant": "amber-light",
+        "tonalRamp": [
+          "#120900",
+          "#332101",
+          "#583C03",
+          "#805905",
+          "#A97815",
+          "#CE9B42",
+          "#EDC17A",
+          "#FEECCF"
+        ]
+      },
+      "amber-soft": {
+        "role": "tertiary",
+        "displayName": "Amber Wash",
+        "canonical": "#443514",
+        "lightVariant": "amber-soft-light",
+        "tonalRamp": [
+          "#100A02",
+          "#2C2412",
+          "#4C4029",
+          "#6D5F43",
+          "#91805E",
+          "#B2A385",
+          "#D5C8AD",
+          "#F8EDD7"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "On Accent",
+        "canonical": "#10151F",
+        "lightVariant": "on-accent-light",
+        "tonalRamp": [
+          "#090B10",
+          "#22252C",
+          "#3E424B",
+          "#5C616C",
+          "#7C8390",
+          "#9FA5B1",
+          "#C4C9D4",
+          "#EAEFF7"
+        ]
+      },
+      "grid": {
+        "role": "neutral",
+        "displayName": "Board Grid",
+        "canonical": "rgba(143, 219, 251, 0.06)",
+        "lightVariant": "grid-light"
+      },
+      "ground-light": {
+        "role": "neutral",
+        "displayName": "Navy Board (light)",
+        "canonical": "#EDF1F6",
+        "variantOf": "ground",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#232527",
+          "#404245",
+          "#5E6165",
+          "#7F8387",
+          "#A2A5A9",
+          "#C7C9CD",
+          "#ECEFF2"
+        ]
+      },
+      "surface-light": {
+        "role": "neutral",
+        "displayName": "Card Navy (light)",
+        "canonical": "#FFFFFF",
+        "variantOf": "surface",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "surface2-light": {
+        "role": "neutral",
+        "displayName": "Raised Navy (light)",
+        "canonical": "#E3E8F0",
+        "variantOf": "surface2",
+        "tonalRamp": [
+          "#0A0B0E",
+          "#232529",
+          "#3F4247",
+          "#5E6167",
+          "#7E838A",
+          "#A1A5AC",
+          "#C6C9CF",
+          "#ECEFF3"
+        ]
+      },
+      "fg-light": {
+        "role": "neutral",
+        "displayName": "Chalk (light)",
+        "canonical": "#132036",
+        "variantOf": "fg",
+        "tonalRamp": [
+          "#060B14",
+          "#1D2533",
+          "#384254",
+          "#546279",
+          "#73839E",
+          "#97A6BE",
+          "#BDCAE0",
+          "#E6EFFF"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Slate Note (light)",
+        "canonical": "#56667E",
+        "variantOf": "muted",
+        "tonalRamp": [
+          "#060B14",
+          "#1D2532",
+          "#384353",
+          "#546277",
+          "#73839C",
+          "#97A6BD",
+          "#BDCADE",
+          "#E5EFFE"
+        ]
+      },
+      "line-light": {
+        "role": "neutral",
+        "displayName": "Hairline (light)",
+        "canonical": "#CBD4E1",
+        "variantOf": "line",
+        "tonalRamp": [
+          "#090B0F",
+          "#21252B",
+          "#3D424A",
+          "#5B626C",
+          "#7B838F",
+          "#9EA6B0",
+          "#C3CAD3",
+          "#E9EFF7"
+        ]
+      },
+      "blue-light": {
+        "role": "primary",
+        "displayName": "Whiteboard Blue Ink (light)",
+        "canonical": "#0A6C9A",
+        "variantOf": "blue",
+        "tonalRamp": [
+          "#000D18",
+          "#02283D",
+          "#064767",
+          "#1F6890",
+          "#388BBA",
+          "#6AAED8",
+          "#99D1F6",
+          "#DFF2FF"
+        ]
+      },
+      "red-light": {
+        "role": "secondary",
+        "displayName": "Graded Red Ink (light)",
+        "canonical": "#C4372B",
+        "variantOf": "red",
+        "tonalRamp": [
+          "#1F0000",
+          "#4C0302",
+          "#791811",
+          "#A83126",
+          "#D84C3E",
+          "#F67B6B",
+          "#FFB3A7",
+          "#FEE9E5"
+        ]
+      },
+      "green-light": {
+        "role": "secondary",
+        "displayName": "Tick Green Ink (light)",
+        "canonical": "#15793C",
+        "variantOf": "green",
+        "tonalRamp": [
+          "#001003",
+          "#012E12",
+          "#0B5026",
+          "#24733E",
+          "#3D9759",
+          "#6EB981",
+          "#9CDBAA",
+          "#CAFED5"
+        ]
+      },
+      "amber-light": {
+        "role": "tertiary",
+        "displayName": "Today Amber (light)",
+        "canonical": "#966000",
+        "variantOf": "amber",
+        "tonalRamp": [
+          "#140800",
+          "#361F00",
+          "#5C3900",
+          "#84560E",
+          "#AC7527",
+          "#CC9B5D",
+          "#ECC18D",
+          "#FFEBD4"
+        ]
+      },
+      "amber-soft-light": {
+        "role": "tertiary",
+        "displayName": "Amber Wash (light)",
+        "canonical": "#FBEFD0",
+        "variantOf": "amber-soft",
+        "tonalRamp": [
+          "#0F0B03",
+          "#2A2516",
+          "#49412F",
+          "#6A6149",
+          "#8C8266",
+          "#AEA48C",
+          "#D1C9B3",
+          "#F5EEDC"
+        ]
+      },
+      "on-accent-light": {
+        "role": "neutral",
+        "displayName": "On Accent (light)",
+        "canonical": "#FFFFFF",
+        "variantOf": "on-accent",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "grid-light": {
+        "role": "neutral",
+        "displayName": "Board Grid (light)",
+        "canonical": "rgba(19, 32, 54, 0.06)",
+        "variantOf": "grid"
+      },
+      "on-fill": {
+        "role": "neutral",
+        "displayName": "On Fill",
+        "canonical": "#10151F",
+        "tonalRamp": [
+          "#090B10",
+          "#22252C",
+          "#3E424B",
+          "#5C616C",
+          "#7C8390",
+          "#9FA5B1",
+          "#C4C9D4",
+          "#EAEFF7"
+        ]
+      },
+      "lane-orange": {
+        "role": "lane",
+        "displayName": "Orange Lane",
+        "canonical": "#F2A65A",
+        "tonalRamp": [
+          "#150800",
+          "#381E02",
+          "#603706",
+          "#8A520B",
+          "#B66F1C",
+          "#D59657",
+          "#F4BD89",
+          "#FEEBD9"
+        ]
+      },
+      "lane-violet": {
+        "role": "lane",
+        "displayName": "Violet Lane",
+        "canonical": "#B79CFF",
+        "tonalRamp": [
+          "#0F0323",
+          "#291949",
+          "#473473",
+          "#68509F",
+          "#8A6ECC",
+          "#AB95E9",
+          "#CDBEFD",
+          "#EFEBFE"
+        ]
+      },
+      "lane-teal": {
+        "role": "lane",
+        "displayName": "Teal Lane",
+        "canonical": "#5FD4C8",
+        "tonalRamp": [
+          "#000F0D",
+          "#012C28",
+          "#044D47",
+          "#077069",
+          "#00968C",
+          "#58B8AE",
+          "#8DDAD1",
+          "#BFFDF5"
+        ]
+      },
+      "lane-tan": {
+        "role": "lane",
+        "displayName": "Tan Lane",
+        "canonical": "#D9B48A",
+        "tonalRamp": [
+          "#140800",
+          "#32210C",
+          "#543D22",
+          "#785B39",
+          "#9E7B53",
+          "#BE9F7C",
+          "#DFC4A6",
+          "#FFEBD5"
+        ]
+      },
+      "lane-pink": {
+        "role": "lane",
+        "displayName": "Pink Lane",
+        "canonical": "#F48FB8",
+        "tonalRamp": [
+          "#1D000D",
+          "#411027",
+          "#682845",
+          "#924265",
+          "#BD5E86",
+          "#DC87A9",
+          "#FBB0CC",
+          "#FFE7EF"
+        ]
+      },
+      "lane-slate": {
+        "role": "lane",
+        "displayName": "Slate Lane",
+        "canonical": "#A9B4C9",
+        "tonalRamp": [
+          "#080B12",
+          "#20252F",
+          "#3B424F",
+          "#596172",
+          "#788396",
+          "#9CA5B7",
+          "#C1C9D9",
+          "#E8EFFC"
+        ]
+      },
+      "lane-mist": {
+        "role": "lane",
+        "displayName": "Mist Lane",
+        "canonical": "#B8C4D6",
+        "tonalRamp": [
+          "#080B11",
+          "#20252E",
+          "#3B424D",
+          "#596270",
+          "#788394",
+          "#9CA6B5",
+          "#C1CAD7",
+          "#E8EFFA"
+        ]
+      },
+      "lane-clay": {
+        "role": "lane",
+        "displayName": "Clay Lane",
+        "canonical": "#C9A98F",
+        "tonalRamp": [
+          "#130903",
+          "#302115",
+          "#513D2D",
+          "#755C47",
+          "#9A7C63",
+          "#BA9F89",
+          "#DCC4B1",
+          "#FFEADA"
+        ]
+      },
+      "lane-butter": {
+        "role": "lane",
+        "displayName": "Butter Lane",
+        "canonical": "#E6D47A",
+        "tonalRamp": [
+          "#0F0B00",
+          "#2C2501",
+          "#4D4205",
+          "#706109",
+          "#948325",
+          "#B5A65C",
+          "#D7CA8C",
+          "#FAF0BD"
+        ]
+      },
+      "lane-sky": {
+        "role": "lane",
+        "displayName": "Sky Lane",
+        "canonical": "#9CC5F0",
+        "tonalRamp": [
+          "#010C19",
+          "#13263A",
+          "#2A445F",
+          "#446485",
+          "#5F86AE",
+          "#87A9CD",
+          "#AFCDEC",
+          "#E3F0FF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Top-bar period title, blue."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "CalMe in the top bar."
+      },
+      "course-head": {
+        "displayName": "Course head",
+        "purpose": "Term-map course codes in a lane outline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Day heads, blue."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Rail card titles and term week heads."
+      },
+      "ticket": {
+        "displayName": "Ticket",
+        "purpose": "Red coming-up ticket titles."
+      },
+      "check": {
+        "displayName": "Check",
+        "purpose": "Checklist rows."
+      },
+      "pin": {
+        "displayName": "Pin",
+        "purpose": "Red graded pins, empty notes, section groups."
+      },
+      "hour-label": {
+        "displayName": "Hour label",
+        "purpose": "Hour numbers on the Today grid."
+      },
+      "body-lg": {
+        "displayName": "Body large",
+        "purpose": "Quick-add field."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card prose and progress."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Times, hints, confirmations."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "InkButtonStyle labels."
+      },
+      "block-title": {
+        "displayName": "Block title",
+        "purpose": "Hour-grid block names."
+      },
+      "block-subtitle": {
+        "displayName": "Block subtitle",
+        "purpose": "Hour-grid block detail."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Weight pills and today/this week/exams tags."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "rail-fold",
+        "value": "120ms ease-out (slide from trailing edge + fade)",
+        "purpose": "Rail fold and unfold; disabled under Reduce Motion."
+      },
+      {
+        "name": "press-sink",
+        "value": "translateY(1px) while pressed",
+        "purpose": "InkButtonStyle pressed state."
+      }
+    ],
+    "strokes": [
+      {
+        "name": "hairline",
+        "value": "1pt solid line",
+        "purpose": "Default border and hour rules."
+      },
+      {
+        "name": "today-dash",
+        "value": "2pt dashed amber, dash [6,4]",
+        "purpose": "Today column, current week, drop target."
+      },
+      {
+        "name": "reading-week-dash",
+        "value": "1pt dashed line, dash [6,4]",
+        "purpose": "Reading-week term cells."
+      },
+      {
+        "name": "placed-dash",
+        "value": "1.5pt dashed lane colour, dash [5,3]",
+        "purpose": "Blocks Sean placed."
+      }
+    ],
+    "grid": {
+      "cell": "32pt",
+      "rule": "1pt",
+      "color": "grid / grid-light",
+      "purpose": "Whiteboard background behind every view."
+    },
+    "platform": "Native macOS SwiftUI; sizes are points; light and dark follow the system appearance via the -light token siblings."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Amber rollover action; one per card.",
+      "html": "<button class=\"ds-btn-primary\">Move all to today</button>",
+      "css": ".ds-btn-primary { font: 700 13px 'Atkinson Hyperlegible', sans-serif; color: #10151F; background: #F5B84B; border: 1px solid #F5B84B; border-radius: 8px; padding: 8px 12px; cursor: pointer; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid #8FDBFB; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet top-bar and rail action (Inbox, Ask AI, Choose a day).",
+      "html": "<button class=\"ds-btn-secondary\">Ask AI</button>",
+      "css": ".ds-btn-secondary { font: 700 13px 'Atkinson Hyperlegible', sans-serif; color: #E4EAF4; background: #1C273D; border: 1px solid #2A3650; border-radius: 8px; padding: 8px 12px; cursor: pointer; } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid #8FDBFB; outline-offset: 2px; }"
+    },
+    {
+      "name": "Checklist Row",
+      "kind": "custom",
+      "refersTo": "ink-checkbox",
+      "description": "Green ink tick row; done rows fill the box and strike through.",
+      "html": "<label class=\"ds-check\"><input type=\"checkbox\"><span class=\"ds-check-box\"></span><span class=\"ds-check-text\">Read 10.1 to 10.4</span></label><label class=\"ds-check\"><input type=\"checkbox\" checked><span class=\"ds-check-box\"></span><span class=\"ds-check-text\">CS135 A09 Q1</span></label>",
+      "css": ".ds-check { display: flex; align-items: center; gap: 8px; min-height: 28px; font: 17px 'Patrick Hand', cursive; color: #8EF5A8; cursor: pointer; } .ds-check input { position: absolute; opacity: 0; } .ds-check-box { width: 18px; height: 18px; border: 2px solid #8EF5A8; border-radius: 4px; box-sizing: border-box; flex: none; } .ds-check input:checked + .ds-check-box { background: #8EF5A8; } .ds-check input:checked ~ .ds-check-text { text-decoration: line-through; } .ds-check input:focus-visible + .ds-check-box { outline: 2px solid #8FDBFB; outline-offset: 2px; }"
+    },
+    {
+      "name": "Rail Card",
+      "kind": "card",
+      "refersTo": "rail-card",
+      "description": "Flat surface card in the desk rail with a blue hand title.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Today</h3><p class=\"ds-card-note\">Nothing due yet. Drag a task onto this day's hours or column.</p></section>",
+      "css": ".ds-card { background: #151E2F; border: 1px solid #2A3650; border-radius: 12px; padding: 12px 16px; width: 320px; } .ds-card-title { margin: 0 0 4px; font: 20px 'Patrick Hand', cursive; color: #8FDBFB; } .ds-card-note { margin: 0; font: 16px 'Patrick Hand', cursive; color: #95A3B9; }"
+    },
+    {
+      "name": "Rollover Card",
+      "kind": "card",
+      "refersTo": "rail-card-amber",
+      "description": "Amber card for yesterday's leftovers with the primary move action.",
+      "html": "<section class=\"ds-card-amber\"><h3 class=\"ds-card-amber-title\">From yesterday, 2 left</h3><p class=\"ds-card-amber-row\">Finish MATH137 problem set</p><button class=\"ds-card-amber-btn\">Move all to today</button></section>",
+      "css": ".ds-card-amber { background: #443514; border: 1px solid #F5B84B; border-radius: 12px; padding: 12px 16px; width: 320px; } .ds-card-amber-title { margin: 0 0 4px; font: 20px 'Patrick Hand', cursive; color: #F5B84B; } .ds-card-amber-row { margin: 0; font: 17px 'Patrick Hand', cursive; color: #E4EAF4; } .ds-card-amber-btn { margin-top: 8px; font: 700 13px 'Atkinson Hyperlegible', sans-serif; color: #10151F; background: #F5B84B; border: 1px solid #F5B84B; border-radius: 8px; padding: 8px 12px; cursor: pointer; } .ds-card-amber-btn:active { transform: translateY(1px); } .ds-card-amber-btn:focus-visible { outline: 2px solid #8FDBFB; outline-offset: 2px; }"
+    },
+    {
+      "name": "Red Ticket",
+      "kind": "custom",
+      "refersTo": "red-ticket",
+      "description": "Signature: a coming-up graded item in red ink with its weight pill.",
+      "html": "<button class=\"ds-ticket\"><span class=\"ds-ticket-time\">Mon 5:30 pm</span><span class=\"ds-ticket-title\">MATH137 Quiz 9</span><span class=\"ds-pill\">part of 20%</span></button>",
+      "css": ".ds-ticket { display: flex; align-items: baseline; gap: 8px; width: 320px; background: none; border: 1px solid rgba(255,114,102,0.45); border-radius: 8px; padding: 6px 12px; cursor: pointer; text-align: left; } .ds-ticket:hover { border-color: #FF7266; } .ds-ticket:focus-visible { outline: 2px solid #8FDBFB; outline-offset: 2px; } .ds-ticket-time { width: 88px; font: 13px 'Atkinson Hyperlegible', sans-serif; color: #95A3B9; } .ds-ticket-title { font: 18px 'Patrick Hand', cursive; color: #FF7266; } .ds-pill { font: 700 11px 'Atkinson Hyperlegible', sans-serif; color: #10151F; background: #FF7266; border-radius: 999px; padding: 1px 8px; }"
+    },
+    {
+      "name": "Hour Blocks",
+      "kind": "custom",
+      "refersTo": "block-class",
+      "description": "Solid lane fill is a class, solid red is graded, dashed outline is a block Sean placed.",
+      "html": "<div class=\"ds-blocks\"><div class=\"ds-block ds-block-class\">MATH137 lecture</div><div class=\"ds-block ds-block-graded\">MATH135 Quiz W10<small>10.1-10.4</small></div><div class=\"ds-block ds-block-placed\">CS135 A09 Q3</div></div>",
+      "css": ".ds-blocks { display: grid; gap: 4px; width: 170px; padding: 8px; background: #151E2F; border-radius: 12px; } .ds-block { font: 700 12px 'Atkinson Hyperlegible', sans-serif; padding: 2px 6px; border-radius: 7px; min-height: 34px; } .ds-block small { display: block; font: 400 11px 'Atkinson Hyperlegible', sans-serif; } .ds-block-class { background: #F2A65A; color: #10151F; } .ds-block-graded { background: #FF7266; color: #10151F; } .ds-block-placed { background: rgba(95,212,200,0.10); border: 1.5px dashed #5FD4C8; color: #E4EAF4; cursor: grab; }"
+    },
+    {
+      "name": "Day Column Head",
+      "kind": "custom",
+      "refersTo": "day-column",
+      "description": "Blue day head, amber today tag, red graded pin, on a dashed-amber today column.",
+      "html": "<div class=\"ds-day\"><div class=\"ds-day-head\"><span>Sun 29</span><span class=\"ds-today\">today</span></div><div class=\"ds-pin\">Quiz 9, 4.5 to 4.7</div></div>",
+      "css": ".ds-day { width: 170px; height: 120px; padding: 8px; border: 2px dashed #F5B84B; border-radius: 12px; background: #151E2F; } .ds-day-head { display: flex; justify-content: space-between; align-items: baseline; font: 22px 'Patrick Hand', cursive; color: #8FDBFB; } .ds-today { font: 700 11px 'Atkinson Hyperlegible', sans-serif; color: #10151F; background: #F5B84B; border-radius: 999px; padding: 0 8px; } .ds-pin { font: 16px 'Patrick Hand', cursive; color: #FF7266; margin-top: 4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Term-Map Whiteboard",
+    "overview": "CalMe is the week drawn on a whiteboard. A navy board (light mode: a cool paper board) carries a faint 32 pt ruled grid, and everything on it is either a printed fact or a mark in coloured ink. Classes and calendar events are solid printed fills in their course colour; the things Sean placed himself are dashed outlines; and four inks, each with exactly one job, carry the meaning: blue for heads, red for graded work, green for ticks, amber for today and rollover.\n\nThe board is dense but calm. Seven equal day columns sit side by side with a fixed 352 pt desk rail to the right, so the whole week reads in one glance. Hand-lettered Patrick Hand does the inking (heads, ticks, red graded notes, hour numbers); Atkinson Hyperlegible does the reading (times, block labels, buttons, body copy). Surfaces are flat: depth comes from three tonal steps and hairline borders, never from shadows.\n\nMotion is state change only: the rail folds with a 120 ms ease-out slide and fade, buttons sink 1 pt when pressed, and nothing moves on load or under Reduce Motion. The system follows the macOS appearance; dark is the home world and light is a full token-for-token variant, not an inversion.",
+    "keyCharacteristics": [
+      "Navy whiteboard ground with a 32 pt ruled grid at 6% opacity.",
+      "Four role inks, one job each; course colours only as fills and outlines.",
+      "Solid fill means printed (class, event, graded); dashed outline means placed by Sean.",
+      "Two faces: Patrick Hand inks, Atkinson Hyperlegible reads.",
+      "Flat, hairline-bordered surfaces with 8 / 10 / 12 pt corners.",
+      "Today is always dashed amber."
+    ],
+    "rules": [
+      {
+        "name": "The Ink Key Rule",
+        "body": "Blue is week and day heads, red is graded only, green is ticks only, amber is today and rollover only. These are binding product commitments: a new surface never borrows an ink for another meaning, and a status that is none of these four stays in fg or muted.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lanes Are Fills Rule",
+        "body": "A course colour is a fill or an outline (block fill, 2 pt course-code outline, settings swatch), never text. On white the lane pastels fall to 1.5 to 2.3:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dim The Card Rule",
+        "body": "To mark something as past, lower the card's fill and border opacity, never the text's.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink And Print Rule",
+        "body": "Patrick Hand is for things written on the board: heads, ticks, graded notes, hour numbers, empty-state notes. Atkinson Hyperlegible is for things read precisely: times, block labels, buttons, pills, inputs and prose. A time or a number that must be read exactly is in Atkinson, except hour numbers on the grid.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Small Hand Rule",
+        "body": "Patrick Hand never goes below 14 pt; anything smaller is Atkinson.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whole Week Rule",
+        "body": "The week board always shows seven equal columns at once; columns compress, they never scroll sideways.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Board Rule",
+        "body": "Nothing floats. If a surface needs to stand out, change its border or its ink; never add a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Solid Is Printed Rule",
+        "body": "A solid fill is a class or calendar event (course colour, `on-fill` text) or graded work (solid red, `on-accent` text). A dashed outline over a 10% wash of its lane colour, with `fg` text, is a block Sean placed, either in CalMe or as a course study block in his calendar. Only placed blocks can be dragged and resized.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Today Is Dashed Amber Rule",
+        "body": "The current day or week is marked by a 2 pt dashed amber border and a 7% amber wash, never by a solid fill.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep each ink to its one job: blue heads, red graded, green ticks, amber today and rollover.",
+      "Do put on-fill (#10151F) on every lane fill and on-accent on red and amber fills.",
+      "Do draw anything Sean placed as a dashed lane outline over a 10% wash, and every class or event as a solid fill.",
+      "Do mark today and the current week with a 2 pt dashed amber border and a 7% wash.",
+      "Do use Patrick Hand for heads, ticks and graded ink, and Atkinson Hyperlegible for times, labels, buttons and prose.",
+      "Do keep surfaces flat and hairline-bordered on the 32 pt board grid, with 8 / 10 / 12 pt corners.",
+      "Do check every new text pair at 4.5:1 or better in both themes before shipping it."
+    ],
+    "donts": [
+      "Don't use red for anything that is not graded, green for anything that is not a tick, or amber for anything that is not today or rollover.",
+      "Don't set text in a lane colour; lanes are fills and outlines.",
+      "Don't dim text to show a past or inactive state; dim the card.",
+      "Don't add shadows or elevation; use tone and border.",
+      "Don't set Patrick Hand below 14 pt or use it for exact times outside the hour labels.",
+      "Don't animate on load, and don't animate at all under Reduce Motion; state changes run 120 ms ease-out."
+    ]
+  }
+}

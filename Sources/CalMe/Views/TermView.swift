@@ -31,7 +31,8 @@ struct TermView: View {
                                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), alignment: .top)], alignment: .leading, spacing: 8) {
                                             ForEach(courses) { lane in
                                                 VStack(alignment: .leading, spacing: 2) {
-                                                    Text(lane.code).font(.hand(19)).foregroundStyle(Ink.lane(lane.colorHex))
+                                                    Text(lane.code).font(.hand(19)).padding(.horizontal, 6)
+                                                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.lane(lane.colorHex), lineWidth: 2))
                                                     TermCell(term: term, lane: lane, week: w)
                                                 }
                                             }
@@ -137,7 +138,7 @@ struct TermCell: View {
                 }
             }
             ForEach(order, id: \.self) { group in
-                if !group.isEmpty { Text(group).font(.hand(16)).foregroundStyle(Ink.green).opacity(0.85) }
+                if !group.isEmpty { Text(group).font(.hand(16)).foregroundStyle(Ink.green) }
                 ForEach(groups[group] ?? []) { section in
                     CheckRow(item: section, size: 16, lineLimit: nil)
                 }
