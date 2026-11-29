@@ -1,0 +1,150 @@
+import SwiftUI
+import CalMeCore
+
+/// The term map as a calendar: courses × weeks (or a week-by-week spine), red graded, green sections.
+struct TermView: View {
+    @Environment(AppModel.self) private var model
+    @State private var byWeek = false
+
+    var body: some View {
+        let _ = model.revision
+        if let term = model.term {
+            let tc = term.calendar
+            let courses = model.store.lanes(in: term).filter { $0.kind == .course }
+            let current = tc.weekIndex(of: Date())
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Picker("Layout", selection: $byWeek) {
+                        Text("By course").tag(false)
+                        Text("By week").tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                    Text("Red is graded, green is taught. Click a week to plan it.").font(.body(13)).foregroundStyle(Ink.muted)
+                }
+                if byWeek {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 12) {
+                                ForEach(0...tc.examWeek, id: \.self) { w in
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        weekHead(tc, w, current: current)
+                                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), alignment: .top)], alignment: .leading, spacing: 8) {
+                                            ForEach(courses) { lane in
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    Text(lane.code).font(.hand(19)).foregroundStyle(Ink.lane(lane.colorHex))
+                                                    TermCell(term: term, lane: lane, week: w)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    .id(w)
+                                    .opacity(w < current ? 0.66 : 1)
+                                }
+                            }
+                        }
+                        .onAppear { proxy.scrollTo(max(0, current), anchor: .top) }
+                    }
+                } else {
+                    // Five weeks at a time, paged with the top bar's arrows; course names stay pinned.
+                    let anchor = tc.weekIndex(of: model.anchorDate)
+                    let first = min(max(0, anchor - 1), max(0, tc.examWeek - 4))
+                    let weeks = Array(first...min(tc.examWeek, first + 4))
+                    ScrollView {
+                        Grid(alignment: .topLeading, horizontalSpacing: 10, verticalSpacing: 14) {
+                            GridRow {
+                                Color.clear.frame(width: 120, height: 1)
+                                ForEach(weeks, id: \.self) { w in weekHead(tc, w, current: current).frame(maxWidth: .infinity, alignment: .leading) }
+                            }
+                            ForEach(courses) { lane in
+                                GridRow {
+                                    Button { model.openCourse = lane } label: {
+                                        Text(lane.code).font(.hand(24))
+                                            .padding(.horizontal, 10)
+                                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.lane(lane.colorHex), lineWidth: 2))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .frame(width: 120, alignment: .leading)
+                                    .accessibilityHint("Opens the course page")
+                                    ForEach(weeks, id: \.self) { w in
+                                        TermCell(term: term, lane: lane, week: w)
+                                            .padding(8)
+                                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                                            .background(RoundedRectangle(cornerRadius: 10).fill(w == current ? Ink.amber.opacity(0.07) : Ink.surface.opacity(0.8)))
+                                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(w == current ? Ink.amber : Ink.line,
+                                                                                                     style: StrokeStyle(lineWidth: w == current ? 2 : 1, dash: w == current || w == tc.readingWeek ? [6, 4] : [])))
+                                            .opacity(w < current ? 0.66 : 1)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.bottom, 16)
+                    }
+                }
+            }
+        } else {
+            PlaceholderView(title: "No term yet. Add one in Settings.")
+        }
+    }
+
+    private func weekHead(_ tc: TermCalendar, _ w: Int, current: Int) -> some View {
+        Button {
+            model.anchorDate = tc.weekInterval(w).start
+            model.selectedTab = .week
+        } label: {
+            HStack(spacing: 6) {
+                Text(tc.weekLabel(w)).font(.hand(20)).foregroundStyle(Ink.blue)
+                if w == current { tag("this week", filled: true) }
+                if w == tc.examWeek { tag("exams", filled: false) }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows this week on the board")
+    }
+
+    private func tag(_ text: String, filled: Bool) -> some View {
+        Text(text).font(.body(11, bold: true))
+            .foregroundStyle(filled ? Ink.onAccent : Ink.amber)
+            .padding(.horizontal, 8)
+            .background(Capsule().fill(filled ? Ink.amber : .clear))
+            .overlay(Capsule().strokeBorder(Ink.amber))
+    }
+}
+
+/// One course in one week: graded items in red (tickable), then green lecture sections (tickable).
+struct TermCell: View {
+    @Environment(AppModel.self) private var model
+    let term: Term
+    let lane: Lane
+    let week: Int
+
+    var body: some View {
+        let interval = term.calendar.weekInterval(week)
+        let graded = model.store.graded(in: interval).filter { $0.lane == lane }
+        let sections = model.store.sections(term: term, week: week).filter { $0.lane == lane }
+        let groups = Dictionary(grouping: sections, by: \.group)
+        let order = sections.map(\.group).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+
+        VStack(alignment: .leading, spacing: 4) {
+            if week == term.readingWeek {
+                Text("Reading week, no classes").font(.hand(17)).foregroundStyle(Ink.amber)
+            }
+            ForEach(graded) { item in
+                VStack(alignment: .leading, spacing: 0) {
+                    CheckRow(item: item, ink: Ink.red)
+                    if item.kind == .final || item.kind == .midterm || item.kind == .test {
+                        WeightPill(text: item.weight).padding(.leading, 26)
+                    }
+                }
+            }
+            ForEach(order, id: \.self) { group in
+                if !group.isEmpty { Text(group).font(.hand(16)).foregroundStyle(Ink.green).opacity(0.85) }
+                ForEach(groups[group] ?? []) { section in
+                    CheckRow(item: section, size: 16)
+                }
+            }
+            if graded.isEmpty && sections.isEmpty && week != term.readingWeek {
+                Text("no topics yet").font(.hand(15)).foregroundStyle(Ink.muted)
+            }
+        }
+    }
+}

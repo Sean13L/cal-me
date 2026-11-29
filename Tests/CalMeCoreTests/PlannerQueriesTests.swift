@@ -96,3 +96,24 @@ struct GradedSeparationTests {
         #expect(q9.shortTitle == "Quiz 9")
     }
 }
+
+@MainActor
+struct FreeStartTests {
+    @Test func firstFreeStartSkipsClassesAndNow() throws {
+        let store = try emptyStore()
+        let classes = [CalEvent(id: "1", title: "MATH137 - LEC 005", start: d("2026-11-30 10:30"), end: d("2026-11-30 11:20"), isAllDay: false, calendarName: "Calendar")]
+        // At 9:40 the next whole free hour starts 11:30 (9:45–10:30 is too short).
+        #expect(store.firstFreeStart(day: d("2026-11-30"), events: classes, minutes: 60, after: d("2026-11-30 09:40")) == d("2026-11-30 11:30"))
+    }
+
+    @Test func firstFreeStartRespectsBlocks() throws {
+        let store = try emptyStore()
+        let a = addItem(store, "A", due: "2026-11-30"); a.blockStart = d("2026-11-30 08:00"); a.blockMinutes = 120
+        #expect(store.firstFreeStart(day: d("2026-11-30"), events: [], minutes: 60, after: d("2026-11-30 07:00")) == d("2026-11-30 10:00"))
+    }
+
+    @Test func noRoomReturnsNil() throws {
+        let store = try emptyStore()
+        #expect(store.firstFreeStart(day: d("2026-11-30"), events: [], minutes: 60, after: d("2026-11-30 20:30")) == nil)
+    }
+}

@@ -10,7 +10,10 @@ import CalMeCore
     let container: ModelContainer
     let store: PlannerStore
     let classes: CalendarSource
-    var selectedTab: Tab = .week
+    /// Reopens on the last tab used.
+    var selectedTab: Tab = Tab(rawValue: UserDefaults.standard.string(forKey: "selectedTab") ?? "") ?? .week {
+        didSet { UserDefaults.standard.set(selectedTab.rawValue, forKey: "selectedTab") }
+    }
     var anchorDate = Date()
     var railFolded = false
     var showingAI = false

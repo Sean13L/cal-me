@@ -81,3 +81,29 @@ public enum FreeTime {
         return out
     }
 }
+
+extension PlannerStore {
+    /// Start of the first free stretch of `minutes` on `day`, at or after `after` (rounded up to 15 min),
+    /// treating timed calendar events and blocked items as busy.
+    public func firstFreeStart(day: Date, events: [CalEvent], minutes: Int, after: Date,
+                               dayStart: Int = 8, dayEnd: Int = 21) -> Date? {
+        let cal = Calendar.current
+        let interval = cal.dateInterval(of: .day, for: day)!
+        var busy = events.filter { !$0.isAllDay && $0.end > interval.start && $0.start < interval.end }
+            .map { DateInterval(start: $0.start, end: $0.end) }
+        busy += items(blockedIn: interval).map {
+            DateInterval(start: $0.blockStart!, duration: TimeInterval(max($0.blockMinutes, 15) * 60))
+        }
+        // Everything before `after` counts as busy, rounded up to the next quarter hour.
+        let quarter = (after.timeIntervalSince(interval.start) / 900).rounded(.up) * 900
+        let earliest = interval.start.addingTimeInterval(quarter)
+        if earliest > interval.start { busy.append(DateInterval(start: interval.start, end: earliest)) }
+        // Blocks snap to quarter hours, so a gap opening at 11:20 is usable from 11:30.
+        for slot in FreeTime.slots(day: day, busy: busy, dayStart: dayStart, dayEnd: dayEnd, minutes: minutes) {
+            let offset = (slot.start.timeIntervalSince(interval.start) / 900).rounded(.up) * 900
+            let start = interval.start.addingTimeInterval(offset)
+            if start.addingTimeInterval(TimeInterval(minutes * 60)) <= slot.end { return start }
+        }
+        return nil
+    }
+}

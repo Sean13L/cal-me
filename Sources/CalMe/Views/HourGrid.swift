@@ -13,19 +13,22 @@ struct HourGrid: View {
 
     var body: some View {
         GeometryReader { geo in
+            let inset: CGFloat = showHours ? 36 : 0
+            let width = geo.size.width - inset
             ZStack(alignment: .topLeading) {
                 ForEach(0...(Self.lastHour - Self.firstHour), id: \.self) { i in
-                    Rectangle().fill(Ink.line).frame(height: 1).offset(y: CGFloat(i) * hourHeight)
-                    if showHours, i % 2 == 0 {
-                        Text(hourLabel(Self.firstHour + i)).font(.hand(14)).foregroundStyle(Ink.muted)
-                            .offset(x: -30, y: CGFloat(i) * hourHeight - 9)
+                    Rectangle().fill(Ink.line).frame(width: width, height: 1).offset(x: inset, y: CGFloat(i) * hourHeight)
+                    if showHours, i < Self.lastHour - Self.firstHour {
+                        Text(hourLabel(Self.firstHour + i)).font(.hand(15)).foregroundStyle(Ink.muted)
+                            .frame(width: 28, alignment: .trailing)
+                            .offset(y: CGFloat(i) * hourHeight + 2)
                     }
                 }
                 ForEach(blocks) { block in
                     BlockView(block: block, hourHeight: hourHeight, color: color(for: block))
-                        .frame(width: geo.size.width / CGFloat(block.columns) - 2,
+                        .frame(width: width / CGFloat(block.columns) - 2,
                                height: max(14, height(of: block)))
-                        .offset(x: geo.size.width / CGFloat(block.columns) * CGFloat(block.column), y: y(of: block.start))
+                        .offset(x: inset + width / CGFloat(block.columns) * CGFloat(block.column), y: y(of: block.start))
                 }
                 if Calendar.current.isDateInToday(day) { nowLine }
             }
@@ -45,6 +48,7 @@ struct HourGrid: View {
 
     private var nowLine: some View {
         Rectangle().fill(Ink.amber).frame(height: 2)
+            .padding(.leading, showHours ? 36 : 0)
             .offset(y: y(of: Date()))
             .accessibilityLabel("Now, \(TimeCopy.time(Date()))")
     }

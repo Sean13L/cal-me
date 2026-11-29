@@ -13,7 +13,9 @@ struct MainWindow: View {
                 Group {
                     switch model.selectedTab {
                     case .week: WeekBoardView()
-                    default: PlaceholderView(title: model.selectedTab.rawValue)
+                    case .today: TodayView()
+                    case .month: MonthView()
+                    case .term: TermView()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -28,6 +30,12 @@ struct MainWindow: View {
         .foregroundStyle(Ink.fg)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: model.railFolded)
         .task(id: model.anchorDate) { await model.reloadClasses() }
+        .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {
+            if let item = model.inspecting { ItemInspector(item: item).inspectorColumnWidth(min: 320, ideal: 360) }
+        }
+        .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in
+            CoursePage(lane: lane).environment(model)
+        }
         .preferredColorScheme(.dark)
     }
 }

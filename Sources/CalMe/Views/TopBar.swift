@@ -4,6 +4,7 @@ import CalMeCore
 struct TopBar: View {
     @Environment(AppModel.self) private var model
     @State private var quickAdd = ""
+    @State private var showingInbox = false
 
     var body: some View {
         @Bindable var model = model
@@ -24,6 +25,9 @@ struct TopBar: View {
             TextField("Add a task, like CS135 A09 Q3 tue 2pm 1h", text: $quickAdd)
                 .textFieldStyle(.roundedBorder).font(.body(15)).frame(width: 300)
                 .accessibilityLabel("Quick add")
+            Button("Inbox \(model.store.inbox().count)") { showingInbox.toggle() }
+                .buttonStyle(InkButtonStyle())
+                .popover(isPresented: $showingInbox, arrowEdge: .bottom) { InboxPopover().environment(model) }
             Button("Ask AI") { model.showingAI = true }.buttonStyle(InkButtonStyle())
             Button { model.railFolded.toggle() } label: { Image(systemName: "sidebar.right") }
                 .buttonStyle(.borderless)
@@ -48,8 +52,8 @@ struct TopBar: View {
     private func step(_ direction: Int) {
         let unit: Calendar.Component = switch model.selectedTab {
         case .today: .day
-        case .week: .weekOfYear
-        case .month, .term: .month
+        case .week, .term: .weekOfYear
+        case .month: .month
         }
         model.anchorDate = Calendar.current.date(byAdding: unit, value: direction, to: model.anchorDate)!
     }
