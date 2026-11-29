@@ -188,6 +188,13 @@ import CalMeCore
     /// The Tasks page's folder filter ("" = all), so a course page can open Tasks already filtered.
     var tasksFilter = ""
 
+    /// Whether today is among the `count` days starting at the anchor.
+    func showsToday(_ count: Int) -> Bool {
+        let start = Calendar.current.startOfDay(for: anchorDate)
+        return (0..<count).contains { Calendar.current.isDateInToday(Calendar.current.date(byAdding: .day, value: $0, to: start)!) }
+            || (count == 7 && store.weekInterval(of: anchorDate).contains(Date()))
+    }
+
     /// Calendar in a mode, at a date (today by default).
     func openCalendar(_ tab: Tab, at date: Date = Date()) {
         selectedTab = tab

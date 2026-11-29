@@ -30,7 +30,7 @@ struct MainWindow: View {
                         case .calendar:
                             switch model.selectedTab {
                             case .week: WeekCalendarView()
-                            case .day: CalendarDays(days: [model.anchorDate])
+                            case .day: CalendarDays(visible: 1)
                             case .month: MonthView().padding(.horizontal, 20)
                             }
                         case .term: TermView().padding(.horizontal, 20)
