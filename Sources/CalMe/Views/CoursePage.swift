@@ -31,10 +31,10 @@ struct CoursePage: View {
                             : "Look at my \(lane.code) to-dos and calendar: what should I do next, and when do I have time for it?")
                     } label: { Label("Ask AI", systemImage: "sparkles") }
                     .buttonStyle(InkButtonStyle())
-                    Button(editing ? "Done" : "Edit details") { editing.toggle(); model.changed() }
+                    Button(editing ? "Done" : "Edit details") { withAnimation(Motion.standard) { editing.toggle() }; model.changed() }
                         .buttonStyle(InkButtonStyle(primary: editing))
                 }
-                if editing { LaneEditor(lane: lane) }
+                if editing { LaneEditor(lane: lane).panelTransition() }
                 if lane.kind == .course && !editing {
                     if !lane.meeting.isEmpty { Text(lane.meeting).font(.body(15)) }
                     if !lane.grades.isEmpty { GradeBar(parts: lane.grades) }

@@ -19,7 +19,7 @@ struct CheckRow: View {
         let parts = splitDetail ? item.title.components(separatedBy: " · ") : [item.title]
         let selected = model.inspecting == item
         HStack(alignment: .top, spacing: 4) {
-            Button { item.status = item.isDone ? .todo : .done; model.changed() } label: {
+            Button { if !item.isDone { Haptics.tick() }; item.status = item.isDone ? .todo : .done; model.changed() } label: {
                 CheckBox(on: item.isDone, ink: graded ? Ink.red : Ink.accent)
                     .frame(width: 26, height: 24).contentShape(Rectangle())
             }
@@ -54,6 +54,7 @@ struct CheckRow: View {
             .accessibilityAction { model.inspecting = item }
         }
         .padding(.horizontal, 2)
+        .hoverHighlight()
         .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Ink.accent.opacity(0.14) : .clear))
         .contextMenu {
             Button("Details") { model.inspecting = item }
@@ -84,12 +85,17 @@ struct ItemLine: View {
 struct CheckBox: View {
     let on: Bool
     let ink: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         RoundedRectangle(cornerRadius: 4)
             .strokeBorder(on ? ink : Ink.muted, lineWidth: 1.5)
             .background(RoundedRectangle(cornerRadius: 4).fill(on ? ink : .clear))
-            .overlay { if on { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.onAccent) } }
+            .overlay {
+                Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.onAccent)
+                    .scaleEffect(on ? 1 : (reduceMotion ? 1 : 0.4)).opacity(on ? 1 : 0)
+            }
             .frame(width: 16, height: 16)
+            .animation(Motion.or(Motion.tick, reduce: reduceMotion), value: on)
     }
 }
 
@@ -97,7 +103,7 @@ struct InkCheckboxStyle: ToggleStyle {
     var ink: Color
     var minHeight: CGFloat = 28
     func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
+        Button { if !configuration.isOn { Haptics.tick() }; configuration.isOn.toggle() } label: {
             HStack(spacing: 8) {
                 CheckBox(on: configuration.isOn, ink: ink)
                 configuration.label
@@ -146,6 +152,7 @@ struct InlineAdd: View {
                     .frame(minHeight: 28).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .hoverHighlight()
             }
         }
         .padding(.horizontal, 2) // same inset as CheckRow, so + lines up under the tick boxes
@@ -242,6 +249,8 @@ struct InkButtonStyle: ButtonStyle {
             .background(RoundedRectangle(cornerRadius: 8).fill(primary ? Ink.amber : Ink.surface2))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(primary ? Ink.amber : Ink.line))
             .contentShape(Rectangle())
-            .offset(y: configuration.isPressed ? 1 : 0)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1) // responds on press-down, not release
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(Motion.quick, value: configuration.isPressed)
     }
 }

@@ -114,3 +114,56 @@ extension Font {
 struct WhiteboardBackground: View {
     var body: some View { Ink.ground.ignoresSafeArea() }
 }
+
+/// Motion, after Apple's fluid-interface springs: critically damped (no overshoot) unless momentum earned a bounce.
+/// Springs start from the on-screen value, so every one of these can be interrupted and reversed mid-flight.
+enum Motion {
+    /// Panels, sidebars, inline editors (damping 1.0, response 0.3).
+    static let standard = Animation.spring(response: 0.3, dampingFraction: 1)
+    /// Press and hover responses: fast enough to feel instant.
+    static let quick = Animation.spring(response: 0.18, dampingFraction: 1)
+    /// A tick landing: the one place a hint of bounce reads as physical.
+    static let tick = Animation.spring(response: 0.25, dampingFraction: 0.7)
+
+    /// Under Reduce Motion: no movement, only a short cross-fade.
+    static func or(_ animation: Animation, reduce: Bool) -> Animation { reduce ? .easeOut(duration: 0.12) : animation }
+}
+
+/// Trackpad haptics for commits (a tick, a snap), fired on the same frame as the visual change.
+@MainActor enum Haptics {
+    static func tick() { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+}
+
+/// A hover highlight for clickable rows: the pointer's arrival is the first moment of response on a Mac.
+struct HoverHighlight: ViewModifier {
+    var cornerRadius: CGFloat = 6
+    @State private var hovering = false
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(hovering ? 0.06 : 0)))
+            .onHover { h in withAnimation(Motion.quick) { hovering = h } }
+    }
+}
+
+/// Inline panels open down from what opened them and close back up; under Reduce Motion they only fade.
+struct PanelTransition: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content.transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+    }
+}
+
+extension View {
+    func panelTransition() -> some View { modifier(PanelTransition()) }
+    func hoverHighlight(_ cornerRadius: CGFloat = 6) -> some View { modifier(HoverHighlight(cornerRadius: cornerRadius)) }
+}
+
+/// The macOS sidebar material: content behind the window shows through, and Reduce Transparency makes it solid.
+struct SidebarMaterial: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .sidebar; v.blendingMode = .behindWindow; v.state = .followsWindowActiveState
+        return v
+    }
+    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
+}

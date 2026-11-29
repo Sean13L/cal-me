@@ -135,18 +135,21 @@ struct TermCell: View {
 /// A term-map line: clicking anywhere on it ticks it; right-click for details.
 private struct TermLine: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let item: Item
     let graded: Bool
 
     var body: some View {
         let label = item.title.components(separatedBy: " · ").first ?? item.title
-        Button { item.status = item.isDone ? .todo : .done; model.changed() } label: {
+        Button { if !item.isDone { Haptics.tick() }; item.status = item.isDone ? .todo : .done; model.changed() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Group {
                     if graded { CheckBox(on: item.isDone, ink: Ink.red).scaleEffect(0.85) }
                     else {
                         Circle().strokeBorder(item.isDone ? Ink.accent : Ink.muted, lineWidth: 1.2)
-                            .background(Circle().fill(item.isDone ? Ink.accent : .clear)).frame(width: 11, height: 11)
+                            .background(Circle().fill(item.isDone ? Ink.accent : .clear).scaleEffect(item.isDone || reduceMotion ? 1 : 0.3))
+                            .frame(width: 11, height: 11)
+                            .animation(Motion.or(Motion.tick, reduce: reduceMotion), value: item.isDone)
                     }
                 }
                 .frame(width: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
@@ -160,6 +163,7 @@ private struct TermLine: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverHighlight(4)
         .help(item.title)
         .accessibilityLabel(Text(item.title))
         .accessibilityValue(item.isDone ? "done" : "not done")

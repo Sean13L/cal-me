@@ -41,7 +41,7 @@ struct Sidebar: View {
         }
         .frame(width: 220)
         .fixedSize(horizontal: true, vertical: false) // a wide page never squeezes the sidebar
-        .background(Ink.surface)
+        .background(SidebarMaterial()) // the structural layer: the system's heavier sidebar material
         .overlay(alignment: .trailing) { Rectangle().fill(Ink.line).frame(width: 1) }
     }
 
@@ -65,6 +65,7 @@ struct Sidebar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverHighlight(7)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -84,6 +85,7 @@ struct Sidebar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverHighlight(7)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

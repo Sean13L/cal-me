@@ -12,7 +12,7 @@ struct MainWindow: View {
             TopBar()
             HStack(alignment: .top, spacing: 0) {
                 if !model.sidebarHidden {
-                    Sidebar().transition(.move(edge: .leading).combined(with: .opacity))
+                    Sidebar().transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                 }
                 VStack(spacing: 0) {
                     if ![.folder, .assistant].contains(model.page) { PeriodHeader() }
@@ -49,7 +49,7 @@ struct MainWindow: View {
                     Rail().padding(.horizontal, 12).frame(width: 340)
                         .background(Ink.surface)
                         .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
             }
         }
@@ -57,8 +57,9 @@ struct MainWindow: View {
         .background(WhiteboardBackground())
         .foregroundStyle(Ink.fg)
         .tint(Ink.accent)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.railFolded)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.sidebarHidden)
+        // Springs, so a second ⌃⌘S mid-slide reverses from where the sidebar is, not from the end.
+        .animation(Motion.or(Motion.standard, reduce: reduceMotion), value: model.railFolded)
+        .animation(Motion.or(Motion.standard, reduce: reduceMotion), value: model.sidebarHidden)
         .task(id: model.anchorDate) { await model.reloadClasses() }
         .onChange(of: model.anchorDate) { model.selectedDay = model.anchorDate }
         .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {

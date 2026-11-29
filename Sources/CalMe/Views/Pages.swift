@@ -126,7 +126,7 @@ private struct SetupSteps: View {
                 HStack {
                     Text("Set up CalMe").font(.body(15, bold: true)).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("Skip for now") { skipped = true }.buttonStyle(.plain).foregroundStyle(Ink.muted).font(.body(13))
+                    Button("Skip for now") { withAnimation(Motion.standard) { skipped = true } }.buttonStyle(.plain).foregroundStyle(Ink.muted).font(.body(13))
                 }
                 step(1, "Name your term and when it starts", done: hasTerm, button: hasTerm ? nil : "Set up term") { model.page = .courses }
                 step(2, "Add your courses", done: hasCourse, button: hasTerm && !hasCourse ? "Add courses" : nil) { model.page = .courses }
@@ -137,6 +137,7 @@ private struct SetupSteps: View {
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 10).fill(Ink.amberSoft))
+            .panelTransition()
         }
     }
 
@@ -397,13 +398,17 @@ private struct TermCard: View {
                     } label: { Label(importingCalendar ? "Reading calendar…" : "From Apple Calendar", systemImage: "calendar") }
                     .buttonStyle(InkButtonStyle()).disabled(importingCalendar)
                     .help("Finds this term's courses and meeting times in your class events")
-                    Button { aiImport.toggle() } label: { Label("From a syllabus with AI", systemImage: "sparkles") }
+                    Button { withAnimation(Motion.standard) { aiImport.toggle() } } label: { Label("From a syllabus with AI", systemImage: "sparkles") }
                         .buttonStyle(InkButtonStyle(primary: aiImport))
                         .help("Paste or choose a course outline; your AI reads out the weights and dated assessments")
                 }
                 .padding(.bottom, 4)
                 if !calendarMessage.isEmpty { Text(calendarMessage).font(.body(12)).foregroundStyle(Ink.muted).padding(.bottom, 4) }
-                if aiImport { AIImportPanel(term: term) { aiImport = false }.padding(.bottom, 8) }
+                if aiImport {
+                    // Opens down from the button row and closes back up into it (same path both ways).
+                    AIImportPanel(term: term) { withAnimation(Motion.standard) { aiImport = false } }.padding(.bottom, 8)
+                        .panelTransition()
+                }
                 ForEach(courses) { lane in
                     Button { model.openCourse = lane } label: {
                         HStack(spacing: 8) {
