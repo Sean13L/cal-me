@@ -52,11 +52,11 @@ struct CoursePage: View {
                 }
                 HStack(alignment: .top, spacing: 16) {
                     VStack(spacing: 14) {
-                        RailCard(title: "To-dos") {
+                        RailCard(title: "To-dos", open: { model.tasksFilter = lane.code; model.page = .tasks }) {
                             ForEach(todos) { ItemLine(item: $0, showLane: false) }
                             InlineAdd(prompt: "Add a to-do to \(lane.code)") { model.add($0, .todo(day: nil, lane: lane)) }
                         }
-                        RailCard(title: "Notes") {
+                        RailCard(title: "Notes", open: { model.page = .notes }) {
                             ForEach(notes) { note in
                                 Button { model.selectedNote = note; model.page = .notes } label: {
                                     HStack {
@@ -83,7 +83,7 @@ struct CoursePage: View {
                             let today = Calendar.current.startOfDay(for: Date())
                             let ahead = graded.filter { !$0.isDone && ($0.due.map { $0 >= today } ?? true) }
                             let past = graded.filter { !ahead.contains($0) }
-                            RailCard(title: "Graded work") {
+                            RailCard(title: "Graded work", open: lane.kind == .course ? { model.page = .term } : nil) {
                                 if ahead.isEmpty { Text("Nothing graded ahead.").font(.body(13)).foregroundStyle(Ink.muted) }
                                 ForEach(ahead) { ItemLine(item: $0, showLane: false) }
                                 InlineAdd(prompt: "Add an assessment") { model.add($0, .assessment(lane: lane)) }

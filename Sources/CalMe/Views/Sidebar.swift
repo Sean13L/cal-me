@@ -19,7 +19,8 @@ struct Sidebar: View {
                 ForEach([AppModel.Page.today, .calendar, .term, .tasks, .notes]) { page in
                     row(page.rawValue, icon: page.icon, selected: model.page == page, badge: page == .today ? todayOpen : nil) { model.page = page }
                 }
-                heading("Courses")
+                LinkHeading(title: "Courses", size: 11, color: Ink.muted) { model.page = .courses }
+                    .padding(.horizontal, 10).padding(.top, 16).padding(.bottom, 4)
                 ForEach(courses) { lane in
                     folderRow(lane, next: coming.first { $0.lane == lane })
                 }

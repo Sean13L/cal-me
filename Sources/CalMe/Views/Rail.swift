@@ -54,7 +54,8 @@ struct Rail: View {
                         .buttonStyle(InkButtonStyle(primary: true)).padding(.top, 6)
                     }
                 }
-                RailCard(title: Calendar.current.isDateInToday(day) ? "Today" : TimeCopy.format(day, "EEEE, MMM d")) {
+                RailCard(title: Calendar.current.isDateInToday(day) ? "Today" : TimeCopy.format(day, "EEEE, MMM d"),
+                         open: Calendar.current.isDateInToday(day) ? { model.page = .today } : { model.openCalendar(.day, at: day) }) {
                     ForEach(gradedDay) { CheckRow(item: $0, ink: Ink.red) }
                     ForEach(dayItems) { item in
                         CheckRow(item: item)
@@ -62,11 +63,11 @@ struct Rail: View {
                     }
                     InlineAdd(prompt: "Add a to-do") { model.add($0, .todo(day: day)) }
                 }
-                RailCard(title: "This week") {
+                RailCard(title: "This week", open: { model.tasksFilter = ""; model.page = .tasks }) {
                     ForEach(week) { CheckRow(item: $0) }
                     InlineAdd(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: day)) }
                 }
-                RailCard(title: "Coming up") {
+                RailCard(title: "Coming up", open: { model.tasksFilter = ""; model.page = .tasks }) {
                     VStack(spacing: 6) {
                         ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) }
                     }

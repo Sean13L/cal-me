@@ -34,7 +34,7 @@ struct TodayPage: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
-                            sectionTitle("To-do")
+                            sectionTitle("To-do") { model.tasksFilter = ""; model.page = .tasks }
                             Spacer()
                             Button {
                                 model.ask("Plan today around my classes and events. Look at today's to-dos, this week's list and the graded work coming up, find my free time, and propose time blocks for what matters most. Keep it short.")
@@ -50,7 +50,7 @@ struct TodayPage: View {
                         InlineAdd(prompt: "Add a to-do", focusRequest: model.newTodoRequest) { model.add($0, .todo(day: now)) }
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        sectionTitle("This week")
+                        sectionTitle("This week") { model.openCalendar(.week) }
                         ForEach(week) { CheckRow(item: $0) }
                         InlineAdd(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: now)) }
                     }
@@ -74,7 +74,7 @@ struct TodayPage: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line))
 
                 VStack(spacing: 14) {
-                    RailCard(title: "Schedule") {
+                    RailCard(title: "Schedule", open: { model.openCalendar(.day) }) {
                         if model.calendarAccess == .denied {
                             Text("Calendar access is off, so classes and events can't show here.").font(.body(13)).foregroundStyle(Ink.muted)
                             Button("Open Privacy Settings") {
@@ -83,19 +83,25 @@ struct TodayPage: View {
                             .buttonStyle(InkButtonStyle())
                         } else if schedule.isEmpty { Text("No classes or events today.").font(.body(13)).foregroundStyle(Ink.muted) }
                         ForEach(schedule) { e in
-                            HStack(spacing: 10) {
-                                Text(TimeCopy.time(e.start)).font(.body(12)).foregroundStyle(Ink.muted).frame(width: 64, alignment: .leading)
-                                RoundedRectangle(cornerRadius: 2).fill(Ink.lane(e.courseCode.flatMap { model.store.lane(code: $0)?.colorHex }))
-                                    .frame(width: 4, height: 18)
-                                Text(e.displayTitle).font(.body(13))
+                            Button { model.openCalendar(.day, at: e.start) } label: {
+                                HStack(spacing: 10) {
+                                    Text(TimeCopy.time(e.start)).font(.body(12)).foregroundStyle(Ink.muted).frame(width: 64, alignment: .leading)
+                                    RoundedRectangle(cornerRadius: 2).fill(Ink.lane(e.courseCode.flatMap { model.store.lane(code: $0)?.colorHex }))
+                                        .frame(width: 4, height: 18)
+                                    Text(e.displayTitle).font(.body(13))
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.vertical, 2).contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain).hoverHighlight(5)
+                            .accessibilityHint("Opens the calendar")
                         }
                     }
                     RailCard(title: "Habits") {
                         ForEach(model.store.allHabits()) { HabitRow(habit: $0, day: now) }
                         InlineAdd(prompt: "Add a habit") { model.store.addHabit(title: $0, weekdays: Array(1...7)); model.changed() }
                     }
-                    RailCard(title: "Coming up") {
+                    RailCard(title: "Coming up", open: { model.tasksFilter = ""; model.page = .tasks }) {
                         let coming = model.store.comingUp(from: now, limit: 5)
                         if coming.isEmpty { Text("No graded work coming up. Add assessments on a course page.").font(.body(13)).foregroundStyle(Ink.muted) }
                         VStack(spacing: 6) { ForEach(coming) { RedTicket(item: $0) } }
@@ -107,8 +113,12 @@ struct TodayPage: View {
         }
     }
 
-    private func sectionTitle(_ text: String, color: Color = Ink.fg) -> some View {
-        Text(text).font(.body(15, bold: true)).foregroundStyle(color).accessibilityAddTraits(.isHeader).padding(.bottom, 2)
+    @ViewBuilder private func sectionTitle(_ text: String, color: Color = Ink.fg, open: (() -> Void)? = nil) -> some View {
+        if let open {
+            LinkHeading(title: text, size: 15, color: color, action: open).padding(.bottom, 2)
+        } else {
+            Text(text).font(.body(15, bold: true)).foregroundStyle(color).accessibilityAddTraits(.isHeader).padding(.bottom, 2)
+        }
     }
 }
 
@@ -157,17 +167,18 @@ private struct SetupSteps: View {
 /// Every to-do and graded item in one list, grouped by when it's due, filtered by folder. Add in place at the top.
 struct TasksPage: View {
     @Environment(AppModel.self) private var model
-    @State private var laneCode = ""
     @State private var showDone = false
 
     var body: some View {
         let _ = model.revision
+        @Bindable var model = model
+        let laneCode = model.tasksFilter
         let tasks = model.store.tasks(laneCode: laneCode.isEmpty ? nil : laneCode, includeDone: showDone, includeGraded: true)
         let groups = Dictionary(grouping: tasks, by: bucket)
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }.sorted { $0.code < $1.code }
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Picker("Folder", selection: $laneCode) {
+                Picker("Folder", selection: $model.tasksFilter) {
                     Text("All folders").tag("")
                     ForEach(lanes) { Text($0.code).tag($0.code) }
                 }

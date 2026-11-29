@@ -183,6 +183,17 @@ import CalMeCore
         return "{" + parts.joined(separator: ", ") + "}"
     }
 
+    /// The Tasks page's folder filter ("" = all), so a course page can open Tasks already filtered.
+    var tasksFilter = ""
+
+    /// Calendar in a mode, at a date (today by default).
+    func openCalendar(_ tab: Tab, at date: Date = Date()) {
+        selectedTab = tab
+        anchorDate = date
+        selectedDay = date
+        page = .calendar
+    }
+
     /// A new to-do line on Today.
     func newTodo() {
         page = .today

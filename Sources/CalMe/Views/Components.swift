@@ -221,12 +221,18 @@ struct RedTicket: View {
 struct RailCard<Content: View>: View {
     let title: String
     var amber = false
+    /// When set, the heading is a link to the page this card summarises.
+    var open: (() -> Void)? = nil
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).font(.body(13, bold: true)).foregroundStyle(amber ? Ink.accent : Ink.fg)
-                    .accessibilityAddTraits(.isHeader)
+                if let open {
+                    LinkHeading(title: title, size: 13, color: amber ? Ink.accent : Ink.fg, action: open)
+                } else {
+                    Text(title).font(.body(13, bold: true)).foregroundStyle(amber ? Ink.accent : Ink.fg)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 Spacer()
             }
             content
@@ -235,6 +241,29 @@ struct RailCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(amber ? Ink.amberSoft : Ink.surface))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(amber ? Ink.accent.opacity(0.5) : Ink.line))
+    }
+}
+
+/// A heading that opens its page: a quiet › says it goes somewhere; the whole heading is the click target.
+struct LinkHeading: View {
+    let title: String
+    var size: CGFloat = 13
+    var color: Color = Ink.fg
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(title).font(.body(size, bold: true)).foregroundStyle(color)
+                Image(systemName: "chevron.right").font(.system(size: size * 0.7, weight: .semibold)).foregroundStyle(Ink.muted)
+            }
+            .padding(.horizontal, 4).padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverHighlight(5)
+        .padding(.horizontal, -4)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityHint("Opens \(title)")
     }
 }
 
