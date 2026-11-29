@@ -21,15 +21,18 @@ struct CalendarDays: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Color.clear.frame(width: 56, height: 1)
-                ForEach(days, id: \.self) { day in
-                    Button { model.selectedDay = day } label: { DayHeading(day: day, selected: Calendar.current.isDate(day, inSameDayAs: model.selectedDay)) }
-                        .buttonStyle(.plain).frame(maxWidth: .infinity)
-                        .accessibilityHint("Shows this day's to-dos in the side panel")
+            // Day view: the page title already says which day it is.
+            if days.count > 1 {
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: 56, height: 1)
+                    ForEach(days, id: \.self) { day in
+                        Button { model.selectedDay = day } label: { DayHeading(day: day, selected: Calendar.current.isDate(day, inSameDayAs: model.selectedDay)) }
+                            .buttonStyle(.plain).frame(maxWidth: .infinity)
+                            .accessibilityHint("Shows this day's to-dos in the side panel")
+                    }
                 }
+                .padding(.bottom, 4)
             }
-            .padding(.bottom, 4)
             HStack(alignment: .top, spacing: 0) {
                 Text("all-day").font(.body(11)).foregroundStyle(Ink.muted).frame(width: 52, alignment: .trailing).padding(.trailing, 4).padding(.top, 6)
                 ForEach(days, id: \.self) { day in AllDayCell(day: day).frame(maxWidth: .infinity) }
