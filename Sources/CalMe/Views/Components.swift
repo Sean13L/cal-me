@@ -8,6 +8,7 @@ struct CheckRow: View {
     var ink: Color = Ink.green
     var size: CGFloat = 17
     var lineLimit: Int? = 2
+    @State private var hovering = false
 
     var body: some View {
         Toggle(isOn: Binding(
@@ -24,8 +25,14 @@ struct CheckRow: View {
         .toggleStyle(InkCheckboxStyle(ink: ink))
         .accessibilityLabel(Text([item.title, item.lane?.code].compactMap { $0 }.joined(separator: ", ")))
         .accessibilityAction(named: "Open details") { model.inspecting = item }
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { model.inspecting = item }
+        // A double-click handler here swallowed the checkbox's single click; details open from ⓘ instead.
+        .overlay(alignment: .trailing) {
+            if hovering {
+                Button { model.inspecting = item } label: { Image(systemName: "info.circle") }
+                    .buttonStyle(.borderless).accessibilityLabel("Details for \(item.title)")
+            }
+        }
+        .onHover { hovering = $0 }
         .draggable(item.id.uuidString)
         .contextMenu {
             Button("Open details") { model.inspecting = item }
