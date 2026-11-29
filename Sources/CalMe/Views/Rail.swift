@@ -78,6 +78,7 @@ struct Rail: View {
                 }
             }
             .padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.never)
     }

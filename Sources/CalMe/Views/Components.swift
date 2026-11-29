@@ -90,10 +90,11 @@ struct RedTicket: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(item.due.map(ticketTime) ?? "")
                     .font(.body(13)).foregroundStyle(Ink.muted)
-                    .frame(width: 84, alignment: .leading)
-                Text(ticketTitle).font(.body(13, bold: true)).foregroundStyle(Ink.red).fixedSize() // "MATH137 Quiz 9": short by construction
+                    .frame(width: 78, alignment: .leading)
+                Text(ticketTitle).font(.body(13, bold: true)).foregroundStyle(Ink.red)
+                    .lineLimit(1).truncationMode(.tail).layoutPriority(1)
+                Spacer(minLength: 4)
                 WeightPill(text: item.weight)
-                Spacer(minLength: 0)
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.red.opacity(0.45)))

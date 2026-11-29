@@ -1,3 +1,4 @@
+import AppKit
 import EventKit
 import Foundation
 import CalMeCore
@@ -39,20 +40,57 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
         return titles.contains("Calendar") ? "Calendar" : (store.defaultCalendarForNewEvents?.title ?? titles.first ?? "")
     }
 
+    /// Full details of an event for the editor.
+    func draft(id: String) -> EventDraft? {
+        guard let e = store.event(withIdentifier: id) else { return nil }
+        var d = EventDraft(id: id, title: e.title ?? "", start: e.startDate, end: e.endDate, allDay: e.isAllDay,
+                           calendarTitle: e.calendar.title)
+        d.location = e.location ?? ""
+        d.url = e.url?.absoluteString ?? ""
+        d.notes = e.notes ?? ""
+        d.alertMinutes = e.alarms?.first.map { Int(-$0.relativeOffset / 60) }
+        if let rule = e.recurrenceRules?.first {
+            d.repeats = switch rule.frequency { case .daily: .daily; case .weekly: .weekly; case .monthly: .monthly; case .yearly: .yearly; @unknown default: .never }
+        }
+        return d
+    }
+
     @discardableResult
-    func save(id: String?, title: String, start: Date, end: Date, allDay: Bool, calendarTitle: String) throws -> String {
-        let event = id.flatMap { store.event(withIdentifier: $0) } ?? EKEvent(eventStore: store)
-        event.title = title
-        event.startDate = start
-        event.endDate = max(end, start.addingTimeInterval(allDay ? 0 : 900))
-        event.isAllDay = allDay
-        if let cal = store.calendars(for: .event).first(where: { $0.title == calendarTitle && $0.allowsContentModifications }) {
-            event.calendar = cal
+    func save(_ d: EventDraft) throws -> String {
+        let event = d.id.flatMap { store.event(withIdentifier: $0) } ?? EKEvent(eventStore: store)
+        let cal = Calendar.current
+        event.title = d.title.isEmpty ? "New Event" : d.title
+        event.isAllDay = d.allDay
+        event.startDate = d.allDay ? cal.startOfDay(for: d.start) : d.start
+        event.endDate = d.allDay ? cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: d.start))! : max(d.end, d.start.addingTimeInterval(900))
+        event.location = d.location.isEmpty ? nil : d.location
+        event.notes = d.notes.isEmpty ? nil : d.notes
+        event.url = URL(string: d.url.trimmingCharacters(in: .whitespaces)).flatMap { $0.scheme == nil ? nil : $0 }
+        event.alarms = d.alertMinutes.map { [EKAlarm(relativeOffset: TimeInterval(-$0 * 60))] }
+        let freq: EKRecurrenceFrequency? = switch d.repeats { case .never: nil; case .daily: .daily; case .weekly: .weekly; case .monthly: .monthly; case .yearly: .yearly }
+        event.recurrenceRules = freq.map { [EKRecurrenceRule(recurrenceWith: $0, interval: 1, end: nil)] }
+        if let c = store.calendars(for: .event).first(where: { $0.title == d.calendarTitle && $0.allowsContentModifications }) {
+            event.calendar = c
         } else if event.calendar == nil {
             event.calendar = store.defaultCalendarForNewEvents
         }
         try store.save(event, span: .thisEvent, commit: true)
         return event.eventIdentifier ?? ""
+    }
+
+    /// Moves or resizes an event (drag on the grid).
+    func retime(id: String, start: Date, end: Date) throws {
+        guard let e = store.event(withIdentifier: id), e.calendar.allowsContentModifications else { return }
+        e.startDate = start
+        e.endDate = end
+        try store.save(e, span: .thisEvent, commit: true)
+    }
+
+    /// Calendar colours as hex, for events that aren't a course.
+    func colorHex(calendarTitle: String) -> String? {
+        guard let cg = store.calendars(for: .event).first(where: { $0.title == calendarTitle })?.cgColor,
+              let c = NSColor(cgColor: cg)?.usingColorSpace(.sRGB) else { return nil }
+        return String(format: "#%02X%02X%02X", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
     }
 
     func delete(id: String) throws {

@@ -83,80 +83,22 @@ private struct AllDayCell: View {
         let row = BoardLayout.allDay(day: day, events: model.events, items: model.store.items(dueIn: interval))
         VStack(alignment: .leading, spacing: 2) {
             ForEach(row) { block in
-                BlockView(block: block, hourHeight: 20, color: color(block), compact: true).frame(height: 20)
+                BlockView(block: block, hourHeight: 20, color: model.color(for: block), compact: true).frame(height: 20)
             }
         }
         .padding(3)
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .topLeading)
         .contentShape(Rectangle())
-        .onTapGesture {
+        .onTapGesture(count: 2) {
             let start = Calendar.current.startOfDay(for: day)
             model.eventDraft = EventDraft(start: start, end: start, allDay: true, calendarTitle: model.classes.defaultCalendarTitle)
         }
+        .onTapGesture { model.selectedEventID = nil }
+        .popover(isPresented: Binding(get: { model.eventDraft.map { $0.isNew && $0.allDay && Calendar.current.isDate($0.start, inSameDayAs: day) } ?? false },
+                                      set: { if !$0 { model.eventDraft = nil } }), arrowEdge: .bottom) {
+            if let d = model.eventDraft { EventPopover(draft: d).environment(model) }
+        }
         .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
     }
-    private func color(_ b: BoardBlock) -> Color {
-        b.laneCode.flatMap { model.store.lane(code: $0)?.colorHex }.map { Color(hex: $0) } ?? (b.kind == .graded ? Ink.red : Color(hex: "#A9B4C9"))
-    }
 }
 
-/// Add or edit an Apple Calendar event. Saved straight to Apple Calendar, so it syncs to the iPhone.
-struct EventEditor: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State var draft: EventDraft
-    @State private var error = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(draft.id == nil ? "New event" : "Edit event").font(.title(20))
-                Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 18)) }
-                    .buttonStyle(.borderless).foregroundStyle(Ink.muted).keyboardShortcut(.cancelAction).accessibilityLabel("Close")
-            }
-            TextField("Title", text: $draft.title).textFieldStyle(.roundedBorder).font(.body(15))
-            Toggle("All day", isOn: $draft.allDay)
-            DatePicker("Starts", selection: $draft.start, displayedComponents: draft.allDay ? [.date] : [.date, .hourAndMinute])
-            if !draft.allDay {
-                DatePicker("Ends", selection: $draft.end, in: draft.start..., displayedComponents: [.date, .hourAndMinute])
-            }
-            Picker("Calendar", selection: $draft.calendarTitle) {
-                ForEach(model.classes.writableCalendarTitles(), id: \.self) { Text($0).tag($0) }
-            }
-            if !error.isEmpty { Text(error).font(.body(13)).foregroundStyle(Ink.red) }
-            HStack {
-                if let id = draft.id {
-                    Button("Delete event", role: .destructive) {
-                        do { try model.classes.delete(id: id); finish() } catch { self.error = error.localizedDescription }
-                    }
-                }
-                Spacer()
-                Button("Cancel") { dismiss() }
-                Button(draft.id == nil ? "Add" : "Save", action: save).keyboardShortcut(.defaultAction)
-                    .disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            Text("Saved to Apple Calendar, so it shows on your iPhone too.").font(.body(12)).foregroundStyle(Ink.muted)
-        }
-        .padding(20)
-        .frame(width: 420)
-        .onChange(of: draft.start) { old, new in if !draft.allDay { draft.end = draft.end.addingTimeInterval(new.timeIntervalSince(old)) } }
-    }
-
-    private func save() {
-        let cal = Calendar.current
-        let start = draft.allDay ? cal.startOfDay(for: draft.start) : draft.start
-        let end = draft.allDay ? cal.date(byAdding: .day, value: 1, to: start)! : draft.end
-        do {
-            try model.classes.save(id: draft.id, title: draft.title, start: start, end: end, allDay: draft.allDay, calendarTitle: draft.calendarTitle)
-            finish()
-        } catch {
-            self.error = "Couldn't save to Apple Calendar: \(error.localizedDescription)"
-        }
-    }
-
-    private func finish() {
-        Task { await model.reloadClasses() }
-        dismiss()
-    }
-}

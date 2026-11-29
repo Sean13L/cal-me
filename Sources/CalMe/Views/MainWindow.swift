@@ -13,6 +13,14 @@ struct MainWindow: View {
             HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     PeriodHeader()
+                    if let err = model.lastError {
+                        HStack {
+                            Text(err).font(.body(12)).foregroundStyle(Ink.red)
+                            Spacer()
+                            Button("Dismiss") { model.lastError = nil }.buttonStyle(.borderless)
+                        }
+                        .padding(.horizontal, 20).padding(.bottom, 6)
+                    }
                     Group {
                         switch model.selectedTab {
                         case .week: WeekCalendarView()
@@ -41,7 +49,6 @@ struct MainWindow: View {
         .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {
             if let item = model.inspecting { ItemInspector(item: item).inspectorColumnWidth(min: 320, ideal: 360) }
         }
-        .sheet(item: Binding(get: { model.eventDraft }, set: { model.eventDraft = $0 })) { EventEditor(draft: $0).environment(model) }
         .sheet(item: Binding(get: { model.adding }, set: { model.adding = $0 })) { AddItemSheet(kind: $0).environment(model) }
         .sheet(isPresented: Binding(get: { model.showingSettings }, set: { model.showingSettings = $0 })) {
             SettingsSheet().environment(model)
@@ -50,6 +57,7 @@ struct MainWindow: View {
         .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in CoursePage(lane: lane).environment(model) }
         // Every change on the main context (clicks, adds, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
+        .onDeleteCommand { model.deleteSelection() }
     }
 }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import SwiftData
 import CalMeCore
 
@@ -22,6 +23,10 @@ import CalMeCore
     var selectedDay = Date()
     /// An Apple Calendar event being added or edited.
     var eventDraft: EventDraft?
+    /// The selected block on the grid ("ev:<id>" or "block:<uuid>"); Delete removes it.
+    var selectedEventID: String?
+    /// Something that went wrong, shown in the header until dismissed.
+    var lastError: String?
     /// The add form, open for a kind of thing.
     var adding: AddKind?
     /// Bumped by ⌘N; the top bar focuses quick add when it changes.
@@ -106,6 +111,30 @@ import CalMeCore
             return "Added to \(TimeCopy.format(due, "EEE MMM d"))\(item.blockStart != nil ? ", blocked at \(TimeCopy.time(due))" : "")"
         }
         return "Added to today's to-dos"
+    }
+
+    /// Course colour; otherwise the event's Apple Calendar colour; graded work with no course is red.
+    func color(for b: BoardBlock) -> Color {
+        if let hex = b.laneCode.flatMap({ store.lane(code: $0)?.colorHex }) { return Color(hex: hex) }
+        if b.kind == .graded { return Ink.red }
+        if b.id.hasPrefix("ev:"), let e = events.first(where: { $0.id == String(b.id.dropFirst(3)) }),
+           let hex = classes.colorHex(calendarTitle: e.calendarName) { return Color(hex: hex) }
+        return Color(hex: "#A9B4C9")
+    }
+
+    /// Delete key: removes the selected event (from Apple Calendar) or the selected time block.
+    func deleteSelection() {
+        guard let sel = selectedEventID else { return }
+        if sel.hasPrefix("ev:") {
+            let id = String(sel.dropFirst(3))
+            guard classes.canEdit(id: id) else { return }
+            do { try classes.delete(id: id) } catch { lastError = error.localizedDescription }
+            Task { await reloadClasses() }
+        } else if sel.hasPrefix("block:"), let id = UUID(uuidString: String(sel.dropFirst(6))) {
+            store.unschedule(id: id)
+            changed()
+        }
+        selectedEventID = nil
     }
 
     /// Deletes an item (and its subtasks); ⌘Z brings it back.

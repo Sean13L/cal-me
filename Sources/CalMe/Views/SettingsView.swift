@@ -3,15 +3,47 @@ import UniformTypeIdentifiers
 import CalMeCore
 
 struct SettingsView: View {
-    var body: some View {
-        TabView {
-            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
-            TermSettings().tabItem { Label("Term", systemImage: "calendar") }
-            LaneSettings().tabItem { Label("Lanes", systemImage: "square.stack") }
-            CalendarSettings().tabItem { Label("Calendars", systemImage: "calendar.badge.checkmark") }
-            DataSettings().tabItem { Label("Data", systemImage: "externaldrive") }
+    enum Section: String, CaseIterable, Identifiable {
+        case general = "General", term = "Term", lanes = "Courses & lanes", calendars = "Calendars", data = "Data & AI apps"
+        var id: Self { self }
+        var icon: String {
+            switch self { case .general: "gearshape"; case .term: "graduationcap"; case .lanes: "square.stack"; case .calendars: "calendar"; case .data: "externaldrive" }
         }
-        .frame(width: 560, height: 460)
+    }
+    @State private var section = Section.general
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Settings").font(.title(18)).padding(.horizontal, 10).padding(.bottom, 8)
+                ForEach(Section.allCases) { s in
+                    Button { section = s } label: {
+                        Label(s.rawValue, systemImage: s.icon).frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(section == s ? Ink.accent.opacity(0.18) : .clear))
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+            .padding(14)
+            .frame(width: 200)
+            .background(Ink.surface2.opacity(0.4))
+            Divider()
+            ScrollView {
+                Group {
+                    switch section {
+                    case .general: GeneralSettings()
+                    case .term: TermSettings()
+                    case .lanes: LaneSettings()
+                    case .calendars: CalendarSettings()
+                    case .data: DataSettings()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        }
+        .frame(width: 780, height: 520)
     }
 }
 
