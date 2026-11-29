@@ -12,6 +12,6 @@ let package = Package(
         .target(name: "CalMeCore", resources: [.process("Resources")]),
         .executableTarget(name: "CalMe", dependencies: ["CalMeCore"], resources: [.process("Resources")]),
         .executableTarget(name: "calme-mcp"),
-        .testTarget(name: "CalMeCoreTests", dependencies: ["CalMeCore"]),
+        .testTarget(name: "CalMeCoreTests", dependencies: ["CalMeCore"], resources: [.copy("Fixtures")]),
     ]
 )
