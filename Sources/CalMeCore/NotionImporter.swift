@@ -16,15 +16,16 @@ public enum NotionImporter {
     @MainActor
     public static func importExport(folder: URL, into store: PlannerStore) throws -> NotionImportReport {
         var report = NotionImportReport()
+        var seen: [String: Int] = [:] // repeated titles in one export stay separate items
         let files = (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? []
 
         for csv in preferredCSVs(files) {
             let rows = CSV.parse(try String(contentsOf: csv, encoding: .utf8))
             guard let header = rows.first.map({ Set($0.keys) }) else { continue }
             if header.contains("Course") && header.contains("Type") {
-                for row in rows { importDeadline(row, store: store, report: &report) }
+                for row in rows { importDeadline(row, store: store, report: &report, seen: &seen) }
             } else if header.contains("Task name") {
-                for row in rows { importTodo(row, store: store, report: &report) }
+                for row in rows { importTodo(row, store: store, report: &report, seen: &seen) }
             }
         }
         for md in files where md.pathExtension == "md" { importCoursePage(md, store: store) }
@@ -47,7 +48,7 @@ public enum NotionImporter {
     // MARK: Rows
 
     @MainActor
-    private static func importDeadline(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport) {
+    private static func importDeadline(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int]) {
         let title = (row["Name"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, let laneCode = resolveLane(row["Course"] ?? "") else { report.skipped += 1; return }
         let due = parseDate(row["Date"] ?? "")
@@ -65,7 +66,7 @@ public enum NotionImporter {
             return
         }
 
-        upsert(title: title, laneCode: laneCode, store: store, report: &report) { item in
+        upsert(title: title, laneCode: laneCode, store: store, report: &report, seen: &seen) { item in
             item.kind = kind
             item.weight = row["Weight"] ?? ""
             item.notes = row["Notes"] ?? ""
@@ -76,11 +77,11 @@ public enum NotionImporter {
     }
 
     @MainActor
-    private static func importTodo(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport) {
+    private static func importTodo(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int]) {
         let title = (row["Task name"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { report.skipped += 1; return }
         let due = parseDate(row["Due date"] ?? "")
-        upsert(title: title, laneCode: CourseCode.normalize(title).flatMap(resolveLane), store: store, report: &report) { item in
+        upsert(title: title, laneCode: CourseCode.normalize(title).flatMap(resolveLane), store: store, report: &report, seen: &seen) { item in
             item.kind = .task
             item.due = due?.date; item.dueHasTime = due?.hasTime ?? false
             item.scope = due == nil ? .someday : .day
@@ -90,21 +91,30 @@ public enum NotionImporter {
 
     @MainActor
     private static func upsert(title: String, laneCode: String?, store: PlannerStore,
-                               report: inout NotionImportReport, apply: (Item) -> Void) {
-        let key = "notion:" + SHA256.hash(data: Data("\(title.lowercased())|\(laneCode ?? "")".utf8))
-            .map { String(format: "%02x", $0) }.joined()
+                               report: inout NotionImportReport, seen: inout [String: Int], apply: (Item) -> Void) {
+        let base = "\(title.lowercased())|\(laneCode ?? "")"
+        let n = seen[base, default: 0]
+        seen[base] = n + 1
+        let keyText = n == 0 ? base : "\(base)|\(n)"
+        let key = "notion:" + SHA256.hash(data: Data(keyText.utf8)).map { String(format: "%02x", $0) }.joined()
         var created = false
         store.upsert(externalId: key, source: "notion", make: { created = true; return Item(title: title) }) { item in
-            item.title = title
-            item.lane = laneCode.flatMap(store.lane(code:))
             if created {
+                item.title = title
+                item.lane = laneCode.flatMap(store.lane(code:))
                 apply(item)
-            } else {
-                // Keep what Sean changed in CalMe: only status moves forward, nothing else is overwritten.
-                let before = (item.due, item.dueHasTime, item.blockStart, item.blockMinutes, item.scope)
-                apply(item)
-                (item.due, item.dueHasTime, item.blockStart, item.blockMinutes, item.scope) = before
+                return
             }
+            // Re-import: Sean's edits win. Status only moves forward; empty fields get filled; nothing else changes.
+            let old = (item.title, item.lane, item.kind, item.weight, item.notes, item.due, item.dueHasTime,
+                       item.blockStart, item.blockMinutes, item.scope)
+            apply(item)
+            item.title = old.0
+            item.lane = old.1 ?? laneCode.flatMap(store.lane(code:))
+            item.kind = old.2
+            if !old.3.isEmpty { item.weight = old.3 }
+            if !old.4.isEmpty { item.notes = old.4 }
+            (item.due, item.dueHasTime, item.blockStart, item.blockMinutes, item.scope) = (old.5, old.6, old.7, old.8, old.9)
         }
         if created { report.created += 1 } else { report.updated += 1 }
     }

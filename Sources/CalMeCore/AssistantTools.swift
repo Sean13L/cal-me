@@ -168,7 +168,16 @@ public enum ToolError: Error, Equatable, LocalizedError {
             let title = try a.required("title")
             if let due = try a.optionalDateTime("due") { return "Add \"\(title)\" on \(TimeCopy.format(due.date, "EEE MMM d"))" }
             return "Add \"\(title)\" to the Inbox"
-        case "update_item": return "Update \"\(try find(a).title)\""
+        case "update_item":
+            // Spell out every change so approving never hides an overwrite.
+            var changes: [String] = []
+            if let t = a.string("title") { changes.append("title to \"\(t)\"") }
+            if let due = try a.optionalDateTime("due") {
+                changes.append("due \(TimeCopy.format(due.date, "EEE MMM d"))\(due.hasTime ? " " + TimeCopy.time(due.date) : "")")
+            }
+            if let st = try a.enumValue("status", Status.self) { changes.append("status \(st.rawValue)") }
+            if a.string("notes") != nil { changes.append("notes replaced") }
+            return "Update \"\(try find(a).title)\"" + (changes.isEmpty ? "" : ": " + changes.joined(separator: ", "))
         case "complete_item": return "Tick off \"\(try find(a).title)\""
         case "schedule_block":
             let item = try find(a)

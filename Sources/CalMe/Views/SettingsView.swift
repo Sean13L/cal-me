@@ -185,6 +185,10 @@ private struct DataSettings: View {
         .confirmationDialog("Delete all CalMe data?", isPresented: $confirmDelete) {
             Button("Delete everything", role: .destructive) {
                 do {
+                    // Close anything still showing a record before it disappears.
+                    model.inspecting = nil
+                    model.openCourse = nil
+                    model.pendingProposals.removeAll()
                     try Exporter.deleteAll(store: model.store)
                     model.changed()
                     message = "All data deleted. Your calendars and Notion are untouched."

@@ -41,9 +41,14 @@ struct CLIProvider: AIProvider {
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
         process.currentDirectoryURL = work // an empty folder: no project files for the CLI to pick up
-        let out = Pipe(), err = Pipe()
+        let out = Pipe()
+        // stderr goes to a file: Codex logs a lot there, and an undrained pipe would stall it forever.
+        let errURL = work.appending(path: "stderr.log")
+        FileManager.default.createFile(atPath: errURL.path, contents: nil)
+        let errFile = try FileHandle(forWritingTo: errURL)
+        defer { try? errFile.close() }
         process.standardOutput = out
-        process.standardError = err
+        process.standardError = errFile
         process.standardInput = FileHandle.nullDevice
 
         return try await withTaskCancellationHandler {
@@ -52,13 +57,13 @@ struct CLIProvider: AIProvider {
             process.waitUntilExit()
             let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             guard process.terminationStatus == 0 else {
-                let detail = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                let detail = (try? String(contentsOf: errURL, encoding: .utf8)) ?? ""
                 throw NSError(domain: "CalMe", code: Int(process.terminationStatus), userInfo: [
                     NSLocalizedDescriptionKey: "\(name) stopped with an error. \(detail.split(separator: "\n").last ?? "")"])
             }
             return text.isEmpty ? "(\(name) had no reply.)" : text
         } onCancel: {
-            process.terminate()
+            if process.isRunning { process.terminate() }
         }
     }
 }

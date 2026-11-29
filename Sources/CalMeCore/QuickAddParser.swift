@@ -61,7 +61,7 @@ public enum QuickAddParser {
 
         // Time of day: 2pm, 9:30am, 14:00.
         var time: (h: Int, m: Int)?
-        if let m = rest.firstMatch(of: /(?i)\s(\d{1,2})(?::(\d{2}))?\s?(am|pm)(?=\s)/), var h = Int(m.1) {
+        if let m = rest.firstMatch(of: /(?i)\s(1[0-2]|0?[1-9])(?::([0-5]\d))?\s?(am|pm)(?=\s)/), var h = Int(m.1) {
             let mins = m.2.flatMap { Int($0) } ?? 0
             let pm = m.3.lowercased() == "pm"
             if pm && h != 12 { h += 12 } else if !pm && h == 12 { h = 0 }
@@ -81,7 +81,7 @@ public enum QuickAddParser {
             let ahead = (target.weekday - cal.component(.weekday, from: today) + 7) % 7
             var candidate = cal.date(byAdding: .day, value: ahead, to: today)!
             if ahead == 0, let t = time,
-               cal.date(bySettingHour: t.h, minute: t.m, second: 0, of: candidate)! <= now {
+               let at = cal.date(bySettingHour: t.h, minute: t.m, second: 0, of: candidate), at <= now {
                 candidate = cal.date(byAdding: .day, value: 7, to: candidate)!
             }
             day = candidate
@@ -122,7 +122,9 @@ public enum QuickAddParser {
     private static func detectDate(in text: String) -> (date: Date, hasTime: Bool, range: Range<String.Index>)? {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue),
               let match = detector.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let date = match.date, let range = Range(match.range, in: text) else { return nil }
+              let date = match.date, let range = Range(match.range, in: text),
+              // "4.5 - 4.7" is a section range, not a date: require a month name or a slash.
+              text[range].contains(where: { $0.isLetter || $0 == "/" }) else { return nil }
         let hasTime = text[range].rangeOfCharacter(from: .decimalDigits) != nil && text[range].contains(":")
         return (date, hasTime, range)
     }
