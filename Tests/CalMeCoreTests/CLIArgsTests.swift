@@ -34,4 +34,22 @@ struct CLIArgsTests {
         #expect(a.contains("mcp_servers.calme.command=\"/r/calme-mcp\""))
         #expect(a.contains("mcp_servers.calme.args=[\"--propose\"]"))
     }
+
+    @Test func modelEffortAndStreaming() {
+        let a = CLIArgs.claude(prompt: "x", mcpConfigPath: "/c.json", model: "opus", effort: "high", stream: true)
+        #expect(a[a.firstIndex(of: "--model")! + 1] == "opus" && a[a.firstIndex(of: "--effort")! + 1] == "high")
+        #expect(a[a.firstIndex(of: "--output-format")! + 1] == "stream-json" && a.contains("--include-partial-messages"))
+        #expect(!CLIArgs.claude(prompt: "x", mcpConfigPath: "/c.json", model: "default").contains("--model"))
+        let c = CLIArgs.codex(prompt: "x", relayPath: "/r", model: "gpt-5", effort: "low")
+        #expect(c.last == "x" && c.contains("model_reasoning_effort=\"low\"") && c[c.firstIndex(of: "-m")! + 1] == "gpt-5")
+        #expect(CLIArgs.ollama(model: "") == ["run", "llama3.2"])
+    }
+
+    @Test func readsClaudeStream() {
+        #expect(ClaudeStream.parse(#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}}"#) == .text("Hi"))
+        #expect(ClaudeStream.parse(#"{"type":"result","is_error":false,"result":"Hi there"}"#) == .result("Hi there"))
+        #expect(ClaudeStream.parse(#"{"type":"result","is_error":true,"result":"Not logged in"}"#) == .error("Not logged in"))
+        #expect(ClaudeStream.parse(#"{"type":"system","subtype":"init"}"#) == nil)
+        #expect(ClaudeStream.parse("not json") == nil)
+    }
 }

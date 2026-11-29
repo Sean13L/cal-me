@@ -21,12 +21,20 @@ struct AIPanel: View {
                         ForEach(providers.indices, id: \.self) { Text(providers[$0].name).tag($0) }
                     }
                     .fixedSize()
+                    .onChange(of: selected) { UserDefaults.standard.set(providers[selected].name, forKey: "ai.provider") }
                 }
+                Button { model.settingsFocus = "AI apps"; model.page = .settings } label: { Image(systemName: "slider.horizontal.3") }
+                    .buttonStyle(InkButtonStyle()).help("AI apps: sign in, models and effort (Settings)")
+                    .accessibilityLabel("AI settings")
                 if working != nil { Button("Stop") { working?.cancel(); working = nil }.buttonStyle(InkButtonStyle()) }
             }
 
+            if let p = providers[safe: selected] as? CLIProvider, !p.kind.hasTools {
+                Text("\(p.name) reads a snapshot of your next two weeks; it can't propose changes. Claude Code, Codex or Apple Intelligence can.")
+                    .font(.body(12)).foregroundStyle(Ink.muted)
+            }
             if providers.isEmpty {
-                Text("No AI found. Install Claude Code or Codex, or turn on Apple Intelligence in System Settings.")
+                Text("No AI found. Install Claude Code, Codex, Gemini CLI or Ollama (Settings › AI apps), or turn on Apple Intelligence in System Settings.")
                     .font(.body(14)).foregroundStyle(Ink.muted)
                 Spacer()
             } else {
@@ -45,7 +53,7 @@ struct AIPanel: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if working != nil {
-                            HStack { ProgressView().controlSize(.small); Text("\(providers[selected].name) is thinking…").foregroundStyle(Ink.muted) }
+                            HStack { ProgressView().controlSize(.small); Text("\(providers[selected].name) is working…").foregroundStyle(Ink.muted) }
                         }
                     }
                 }
@@ -63,7 +71,8 @@ struct AIPanel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(WhiteboardBackground())
         .foregroundStyle(Ink.fg)
-        .onAppear { providers = AIProviders.available(model: model) }
+        .onAppear { providers = AIProviders.available(model: model); takePendingAsk() }
+        .onChange(of: model.pendingAsk) { takePendingAsk() }
         .onDisappear { working?.cancel() }
     }
 
@@ -92,17 +101,34 @@ struct AIPanel: View {
         let provider = providers[selected]
         let context = AIProviders.context(model: model)
         transcript.append((true, text))
+        transcript.append((false, ""))
+        let reply = transcript.count - 1
         prompt = ""
         working = Task {
             do {
-                let reply = try await provider.respond(to: text, context: context)
-                transcript.append((false, reply))
+                // Streams into the reply line as it's written (Claude Code); others fill it at the end.
+                let answer = try await provider.respond(to: text, context: context) { partial in
+                    if transcript.indices.contains(reply) { transcript[reply].text = partial }
+                }
+                transcript[reply].text = answer
             } catch is CancellationError {
-                transcript.append((false, "Stopped."))
+                transcript[reply].text += transcript[reply].text.isEmpty ? "Stopped." : " (stopped)"
             } catch {
-                transcript.append((false, error.localizedDescription))
+                transcript[reply].text = error.localizedDescription
             }
             working = nil
         }
     }
+
+    /// A question handed over from Today, a course page or ⌘K.
+    private func takePendingAsk() {
+        guard let ask = model.pendingAsk, !providers.isEmpty else { return }
+        model.pendingAsk = nil
+        prompt = ask
+        send()
+    }
+}
+
+extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
 }

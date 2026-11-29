@@ -21,9 +21,23 @@ struct AssistantToolsTests {
         AssistantTools(store: store, classes: FakeClasses(events: events), now: { d("2026-11-29 11:00") })
     }
 
-    @Test func specsListEightTools() throws {
+    @Test func listEventsSearchesAnyRange() async throws {
+        let events = [CalEvent(id: "1", title: "MTHEL298 - SEM 003", start: d("2027-01-12 13:00"), end: d("2027-01-12 14:20"), isAllDay: false, calendarName: "UW Flow schedule"),
+                      CalEvent(id: "2", title: "Gym", start: d("2027-01-12 18:00"), end: d("2027-01-12 19:00"), isAllDay: false, calendarName: "Calendar")]
+        let t = AssistantTools(store: try emptyStore(), classes: FakeClasses(events: events), now: { d("2026-11-29 11:00") })
+        guard case .result(let data) = try await t.call("list_events", arguments: Data(#"{"from":"2027-01-01","to":"2027-02-28","query":"mthel 298"}"#.utf8), mode: .propose)
+        else { Issue.record("expected a result"); return }
+        let rows = try JSONSerialization.jsonObject(with: data) as! [[String: Any]]
+        #expect(rows.count == 1)
+        #expect(rows[0]["course"] as? String == "MTHEL 298" && rows[0]["type"] as? String == "seminar" && rows[0]["calendar"] as? String == "UW Flow schedule")
+        await #expect(throws: ToolError.self) {
+            _ = try await t.call("list_events", arguments: Data(#"{"from":"2027-01-01","to":"2028-01-01"}"#.utf8), mode: .propose)
+        }
+    }
+
+    @Test func specsListNineTools() throws {
         let names = tools(try emptyStore()).specs().compactMap { $0["name"] as? String }
-        #expect(names == ["get_day", "list_items", "get_course", "create_item", "update_item", "complete_item", "schedule_block", "find_free_time"])
+        #expect(names == ["get_day", "list_events", "list_items", "get_course", "create_item", "update_item", "complete_item", "schedule_block", "find_free_time"])
     }
 
     @Test func proposeModeDoesNotWrite() async throws {

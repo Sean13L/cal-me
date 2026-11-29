@@ -154,6 +154,35 @@ import CalMeCore
         return "Added to today's to-dos"
     }
 
+    /// A question to send as soon as the Ask AI page opens ("Plan my day", "Ask about MATH 137", ⌘K).
+    var pendingAsk: String?
+    /// The Settings section to scroll to when Settings opens ("AI apps" from Ask AI).
+    var settingsFocus: String? = UserDefaults.standard.string(forKey: "settingsFocus")
+
+    func ask(_ prompt: String) {
+        pendingAsk = prompt
+        page = .assistant
+    }
+
+    /// For AIs without tools (Gemini, Ollama): the next two weeks of calendar, today's and tomorrow's plan,
+    /// and graded work for the next month, as JSON. Read-only.
+    func planSnapshot() async -> String {
+        let cal = Calendar.current
+        let f = { (d: Date) in TimeCopy.format(d, "yyyy-MM-dd") }
+        let today = Date()
+        let inTwoWeeks = cal.date(byAdding: .day, value: 14, to: today)!, inAMonth = cal.date(byAdding: .day, value: 30, to: today)!
+        var parts: [String] = []
+        for (label, name, args) in [("today", "get_day", #"{"date":"\#(f(today))"}"#),
+                                    ("tomorrow", "get_day", #"{"date":"\#(f(cal.date(byAdding: .day, value: 1, to: today)!))"}"#),
+                                    ("calendar_next_14_days", "list_events", #"{"from":"\#(f(today))","to":"\#(f(inTwoWeeks))"}"#),
+                                    ("due_next_30_days", "list_items", #"{"from":"\#(f(today))","to":"\#(f(inAMonth))"}"#)] {
+            if case .result(let data)? = try? await tools.call(name, arguments: Data(args.utf8), mode: .propose) {
+                parts.append("\"\(label)\": " + String(decoding: data, as: UTF8.self))
+            }
+        }
+        return "{" + parts.joined(separator: ", ") + "}"
+    }
+
     /// A new to-do line on Today.
     func newTodo() {
         page = .today

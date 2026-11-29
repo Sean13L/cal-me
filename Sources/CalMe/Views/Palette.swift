@@ -24,6 +24,9 @@ struct CommandPalette: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                         result(icon: "plus.circle", title: "Create to-do: \(query)", detail: "Return when nothing else matches", action: create)
+                        result(icon: "sparkles", title: "Ask AI: \(query)", detail: "Your AI reads your planner and calendar") {
+                            dismiss(); model.ask(query)
+                        }
                     }
                     ForEach(hits) { hit in
                         switch hit {

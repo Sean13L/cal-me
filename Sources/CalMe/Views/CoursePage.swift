@@ -25,6 +25,12 @@ struct CoursePage: View {
                     Text(lane.code).font(.title(28))
                     if lane.name != lane.code { Text(lane.name).font(.body(16, bold: true)).foregroundStyle(Ink.muted) }
                     Spacer()
+                    Button {
+                        model.ask(lane.kind == .course
+                            ? "Help me with \(lane.code): what's coming up and when, what should I prioritise this week, and what do its rules say I should watch for?"
+                            : "Look at my \(lane.code) to-dos and calendar: what should I do next, and when do I have time for it?")
+                    } label: { Label("Ask AI", systemImage: "sparkles") }
+                    .buttonStyle(InkButtonStyle())
                     Button(editing ? "Done" : "Edit details") { editing.toggle(); model.changed() }
                         .buttonStyle(InkButtonStyle(primary: editing))
                 }

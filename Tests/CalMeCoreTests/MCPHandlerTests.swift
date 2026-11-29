@@ -21,9 +21,9 @@ struct MCPHandlerTests {
         #expect((result?["capabilities"] as? [String: Any])?["tools"] != nil)
     }
 
-    @Test func toolsListHasEightTools() async throws {
+    @Test func toolsListHasNineTools() async throws {
         let out = parse(await handler(try emptyStore()).handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
-        #expect(((out["result"] as? [String: Any])?["tools"] as? [Any])?.count == 8)
+        #expect(((out["result"] as? [String: Any])?["tools"] as? [Any])?.count == 9)
     }
 
     @Test func callReturnsTextContent() async throws {

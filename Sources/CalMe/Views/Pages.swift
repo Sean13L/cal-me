@@ -33,7 +33,15 @@ struct TodayPage: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        sectionTitle("To-do")
+                        HStack {
+                            sectionTitle("To-do")
+                            Spacer()
+                            Button {
+                                model.ask("Plan today around my classes and events. Look at today's to-dos, this week's list and the graded work coming up, find my free time, and propose time blocks for what matters most. Keep it short.")
+                            } label: { Label("Plan my day", systemImage: "sparkles") }
+                            .buttonStyle(InkButtonStyle())
+                            .help("Your AI reads today's calendar and to-dos and proposes time blocks for you to approve")
+                        }
                         ForEach(graded) { CheckRow(item: $0) }
                         ForEach(todos) { item in
                             CheckRow(item: item)

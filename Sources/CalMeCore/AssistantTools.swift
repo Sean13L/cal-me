@@ -52,6 +52,8 @@ public enum ToolError: Error, Equatable, LocalizedError {
         let id: [String: Any] = ["type": "string", "description": "Item id from list_items or get_day"]
         return [
             spec("get_day", "Sean's classes, timed blocks, day tasks and graded work for one day.", ["date": date], ["date"]),
+            spec("list_events", "Apple Calendar events between two dates (inclusive, up to 180 days): classes, tests, club and personal events, with their calendar. Optional query matches titles, like \"MTHEL\" or \"midterm\".",
+                 ["from": date, "to": date, "query": ["type": "string", "description": "Words to find in event titles"]], ["from", "to"]),
             spec("list_items", "Tasks and graded items due between two dates (inclusive), optionally for one course like \"MATH 137\".",
                  ["from": date, "to": date, "lane": ["type": "string"]], ["from", "to"]),
             spec("get_course", "A course's meeting times, grade weights, rules, and upcoming graded items.", ["code": ["type": "string"]], ["code"]),
@@ -100,6 +102,18 @@ public enum ToolError: Error, Equatable, LocalizedError {
                 "graded": store.graded(in: interval).map(JSON.item),
                 "blocks": store.items(blockedIn: interval).map(JSON.item),
             ]
+        case "list_events":
+            let from = Calendar.current.startOfDay(for: try a.date("from"))
+            let to = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: try a.date("to")))!
+            guard from < to else { throw ToolError.invalidArgument("to", "Must be on or after \"from\".") }
+            guard to.timeIntervalSince(from) <= 181 * 86_400 else { throw ToolError.invalidArgument("to", "At most 180 days at a time.") }
+            // Spaces ignored, so "MTHEL 298" finds "MTHEL298 - SEM 003".
+            let squash = { (t: String) in t.lowercased().filter { !$0.isWhitespace } }
+            let q = a.string("query").map(squash) ?? ""
+            return await classes.events(in: DateInterval(start: from, end: to))
+                .filter { q.isEmpty || squash($0.title).contains(q) }
+                .sorted { $0.start < $1.start }
+                .map(JSON.eventDetail)
         case "list_items":
             let from = Calendar.current.startOfDay(for: try a.date("from"))
             let to = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: try a.date("to")))!
@@ -265,5 +279,13 @@ enum JSON {
 
     static func event(_ e: CalEvent) -> [String: Any] {
         ["title": e.displayTitle, "start": dateTime(e.start), "end": dateTime(e.end)]
+    }
+
+    static func eventDetail(_ e: CalEvent) -> [String: Any] {
+        var o: [String: Any] = ["title": e.title, "start": e.isAllDay ? day(e.start) : dateTime(e.start),
+                                "end": e.isAllDay ? day(e.end) : dateTime(e.end), "allDay": e.isAllDay, "calendar": e.calendarName]
+        if let code = e.courseCode { o["course"] = code }
+        if let c = e.component { o["type"] = c }
+        return o
     }
 }

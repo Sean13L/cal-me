@@ -4,24 +4,39 @@ import CalMeCore
 
 /// Settings: one page, four sections, read top to bottom. No second sidebar.
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 section("Appearance", "paintbrush") { AppearanceSettings() }
                 section("General", "gearshape") { GeneralSettings() }
                 section("Calendars", "calendar") { CalendarSettings() }
-                section("AI apps", "sparkles") { DataSettings(showAI: true) }
+                section("AI apps", "sparkles") {
+                    VStack(alignment: .leading, spacing: 0) {
+                        AIAppsSettings()
+                        Divider().padding(.horizontal, 16)
+                        DataSettings(showAI: true)
+                    }
+                }
                 section("Data", "externaldrive") { DataSettings(showAI: false) }
             }
             .padding(.horizontal, 20).padding(.bottom, 24)
             .frame(maxWidth: 680, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .task {
+            guard let focus = model.settingsFocus else { return }
+            try? await Task.sleep(for: .milliseconds(60))
+            proxy.scrollTo(focus, anchor: .top)
+            model.settingsFocus = nil
+        }
+        }
     }
 
     private func section<C: View>(_ title: String, _ icon: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: icon).font(.body(17, bold: true)).accessibilityAddTraits(.isHeader)
+            Label(title, systemImage: icon).font(.body(17, bold: true)).accessibilityAddTraits(.isHeader).id(title)
             content()
                 .padding(4)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,6 +107,90 @@ private struct AppearanceSettings: View {
     }
 }
 
+/// The AI tools on this Mac, ListeNote-style: installed, signed in, sign in, model and effort.
+/// CalMe holds no API keys; each tool runs with its own login.
+private struct AIAppsSettings: View {
+    @State private var statuses: [CLIProvider.Kind: CLIProvider.Status] = [:]
+    @State private var checking = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("CalMe uses the AI tools you already have, with your own sign-in. Claude Code, Codex and Apple Intelligence can read your planner and Apple Calendar and propose changes for you to approve; Gemini and Ollama read a two-week snapshot.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            row(name: "Apple Intelligence", detail: AppleIntelligenceProvider.isAvailable ? "Ready, on this Mac" : "Off. Turn it on in System Settings › Apple Intelligence.",
+                ok: AppleIntelligenceProvider.isAvailable) { EmptyView() }
+            ForEach(CLIProvider.Kind.allCases) { kind in
+                let st = statuses[kind]
+                row(name: kind.label, detail: st?.detail ?? (checking ? "Checking…" : ""), ok: st?.signedIn ?? (st?.installed == true)) {
+                    if st?.installed == false {
+                        Link("Install", destination: kind.install)
+                    } else if st?.signedIn == false, kind.signIn != nil {
+                        Button("Sign in") { CLIProvider.openSignIn(kind) }
+                    }
+                }
+                if st?.installed == true { ModelChoice(kind: kind).padding(.leading, 18) }
+            }
+            HStack {
+                Button(checking ? "Checking…" : "Check again") { Task { await check() } }.disabled(checking)
+                Text("After signing in through Terminal, check again.").font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+        .task { await check() }
+    }
+
+    private func check() async {
+        checking = true
+        for kind in CLIProvider.Kind.allCases { statuses[kind] = await CLIProvider.status(kind) }
+        checking = false
+    }
+
+    private func row<B: View>(name: String, detail: String, ok: Bool, @ViewBuilder buttons: () -> B) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(ok ? Color.green : Ink.muted.opacity(0.5)).frame(width: 8, height: 8).accessibilityHidden(true)
+            Text(name).font(.body(14, bold: true)).frame(width: 150, alignment: .leading)
+            Text(detail).font(.body(13)).foregroundStyle(Ink.muted)
+            Spacer()
+            buttons()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Model and effort for one AI tool, saved per tool and used by Ask AI and the syllabus import.
+private struct ModelChoice: View {
+    let kind: CLIProvider.Kind
+    @AppStorage private var model: String
+    @AppStorage private var effort: String
+
+    init(kind: CLIProvider.Kind) {
+        self.kind = kind
+        _model = AppStorage(wrappedValue: kind == .ollama ? "llama3.2" : "", "ai.\(kind.rawValue).model")
+        _effort = AppStorage(wrappedValue: "", "ai.\(kind.rawValue).effort")
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("Model").font(.body(12)).foregroundStyle(Ink.muted)
+            if kind.models.count > 1 {
+                Picker("Model", selection: $model) {
+                    ForEach(kind.models + (kind.models.contains(model) ? [] : [model]), id: \.self) { Text($0.isEmpty ? "Default" : $0).tag($0) }
+                }
+                .labelsHidden().fixedSize()
+            }
+            TextField(kind.models.count > 1 ? "or type one" : "blank = your default", text: $model)
+                .textFieldStyle(.roundedBorder).frame(width: 150).font(.body(12))
+            if !kind.efforts.isEmpty {
+                Text("Effort").font(.body(12)).foregroundStyle(Ink.muted)
+                Picker("Effort", selection: $effort) {
+                    ForEach(kind.efforts, id: \.self) { Text($0.isEmpty ? "Default" : $0.capitalized).tag($0) }
+                }
+                .labelsHidden().fixedSize()
+            }
+        }
+    }
+}
+
 private struct GeneralSettings: View {
     @AppStorage("dayStart") private var dayStart = 8
     @AppStorage("dayEnd") private var dayEnd = 21
@@ -140,7 +239,7 @@ private struct DataSettings: View {
 
     var body: some View {
         Form {
-            if showAI { Section("Connect your AI apps") {
+            if showAI { Section("Use CalMe from inside your AI apps") {
                 if let error = model.mcpError {
                     Text("AI apps can't connect right now: \(error)").foregroundStyle(.red)
                 }
