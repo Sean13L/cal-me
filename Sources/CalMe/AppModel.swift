@@ -1,0 +1,59 @@
+import Foundation
+import Observation
+import SwiftData
+import CalMeCore
+
+/// App-wide state: the store, the class source, and what the window is showing.
+@MainActor @Observable final class AppModel {
+    enum Tab: String, CaseIterable, Identifiable { case today = "Today", week = "Week", month = "Month", term = "Term"; var id: Self { self } }
+
+    let container: ModelContainer
+    let store: PlannerStore
+    let classes: CalendarSource
+    var selectedTab: Tab = .week
+    var anchorDate = Date()
+    var railFolded = false
+    var showingAI = false
+    var inspecting: Item?
+    var openCourse: Lane?
+    var calendarAccess: CalendarSource.Access = .unknown
+    /// Events for the visible range, deduplicated.
+    private(set) var events: [CalEvent] = []
+    /// Bumped on every data change so views re-read the store.
+    var revision = 0
+
+    init(container: ModelContainer) {
+        self.container = container
+        self.store = PlannerStore(context: container.mainContext)
+        self.classes = CalendarSource()
+        if store.terms().isEmpty { try? SeedImporter.importBundledSeed(into: store) }
+    }
+
+    var term: Term? { store.currentTerm(now: anchorDate) }
+
+    var visibleInterval: DateInterval {
+        switch selectedTab {
+        case .today: return Calendar.current.dateInterval(of: .day, for: anchorDate)!
+        case .month: return Calendar.current.dateInterval(of: .month, for: anchorDate)!
+        default: return store.weekInterval(of: anchorDate)
+        }
+    }
+
+    func reloadClasses() async {
+        if calendarAccess == .unknown { calendarAccess = await classes.requestAccess() }
+        let week = store.weekInterval(of: anchorDate)
+        let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
+        events = await classes.events(in: week.union(month))
+    }
+
+    func changed() {
+        try? store.save()
+        revision += 1
+    }
+}
+
+private extension DateInterval {
+    func union(_ other: DateInterval) -> DateInterval {
+        DateInterval(start: min(start, other.start), end: max(end, other.end))
+    }
+}

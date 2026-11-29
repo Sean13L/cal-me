@@ -19,7 +19,7 @@ public enum SeedImporter {
 
     @MainActor
     public static func importBundledSeed(into store: PlannerStore) throws {
-        let url = try require(Bundle.module.url(forResource: "fall2026", withExtension: "json"))
+        let url = try require(CalMeCore.bundle.url(forResource: "fall2026", withExtension: "json"))
         let seed = try JSONDecoder().decode(Seed.self, from: Data(contentsOf: url))
         try apply(seed, to: store)
     }
