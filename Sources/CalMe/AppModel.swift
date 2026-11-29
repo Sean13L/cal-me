@@ -26,14 +26,28 @@ import CalMeCore
     private(set) var events: [CalEvent] = []
     /// Bumped on every data change so views re-read the store.
     var revision = 0
+    /// Changes an AI proposed in CalMe's own panel, waiting for Apply or Dismiss.
+    var pendingProposals: [ProposedChange] = []
+    /// Why external AI clients can't connect, if they can't (shown in Settings › Data).
+    var mcpError: String?
+    private var socketHost: SocketHost?
+    let tools: AssistantTools
 
     init(container: ModelContainer) {
         self.container = container
         self.store = PlannerStore(context: container.mainContext)
         self.classes = CalendarSource()
+        self.tools = AssistantTools(store: store, classes: classes)
         if store.terms().isEmpty { try? SeedImporter.importBundledSeed(into: store) }
         store.ensureDefaultLanes()
         try? store.save()
+        let host = SocketHost { [unowned self] in
+            MCPHandler(tools: self.tools, mode: .apply,
+                       onPropose: { self.pendingProposals.append($0) },
+                       onWrite: { self.revision += 1 })
+        }
+        mcpError = host.start()
+        socketHost = host
     }
 
     var term: Term? { store.currentTerm(now: anchorDate) }

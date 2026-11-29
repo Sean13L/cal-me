@@ -5,6 +5,7 @@ import CalMeCore
 struct MainWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,6 +38,8 @@ struct MainWindow: View {
             CoursePage(lane: lane).environment(model)
         }
         .preferredColorScheme(.dark)
+        // Every change on the main context (clicks, quick add, AI applies) is undoable with ⌘Z.
+        .onAppear { model.store.context.undoManager = undoManager }
     }
 }
 
