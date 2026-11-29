@@ -7,15 +7,25 @@ struct TermView: View {
 
     var body: some View {
         let _ = model.revision
-        if let term = model.term {
+        if let term = model.term, model.store.lanes(in: term).contains(where: { $0.kind == .course }) == false {
+            VStack(spacing: 12) {
+                Text("\(term.name) has no courses yet").font(.title(20))
+                Text("Add them on Courses & terms, or import them from Apple Calendar or a syllabus.").font(.body(14)).foregroundStyle(Ink.muted)
+                Button("Add courses") { model.page = .courses }.buttonStyle(InkButtonStyle(primary: true))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let term = model.term {
             let tc = term.calendar
             let courses = model.store.lanes(in: term).filter { $0.kind == .course }
             let current = tc.weekIndex(of: Date())
             GeometryReader { geo in
             // Every column the same width, so cells line up under the pinned course names.
             let col = max(150, (geo.size.width - 132) / CGFloat(max(1, courses.count)))
+            // With many courses the columns stop shrinking at 150 pt and the table scrolls sideways instead of
+            // cutting courses off the right edge.
+            let overflows = 132 + col * CGFloat(courses.count) > geo.size.width + 1
             ScrollViewReader { proxy in
-                ScrollView {
+                ScrollView(overflows ? [.vertical, .horizontal] : .vertical) {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         Section {
                             ForEach(0...tc.examWeek, id: \.self) { w in
