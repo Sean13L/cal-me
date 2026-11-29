@@ -47,7 +47,7 @@ struct CoursePage: View {
                     VStack(spacing: 14) {
                         RailCard(title: "To-dos", open: { model.tasksFilter = lane.code; model.page = .tasks }) {
                             ForEach(todos) { ItemLine(item: $0, showLane: false) }
-                            InlineAdd(prompt: "Add a to-do to \(lane.code)") { model.add($0, .todo(day: nil, lane: lane)) }
+                            AddWithDetails(prompt: "Add a to-do to \(lane.code)") { model.add($0, .todo(day: nil, lane: lane)) }
                         }
                         RailCard(title: "Notes", open: { model.page = .notes }) {
                             ForEach(notes) { note in

@@ -47,12 +47,12 @@ struct TodayPage: View {
                             CheckRow(item: item)
                             ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
                         }
-                        InlineAdd(prompt: "Add a to-do", focusRequest: model.newTodoRequest) { model.add($0, .todo(day: now)) }
+                        AddWithDetails(prompt: "Add a to-do", focusRequest: model.newTodoRequest) { model.add($0, .todo(day: now)) }
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         sectionTitle("This week") { model.openCalendar(.week) }
                         ForEach(week) { CheckRow(item: $0) }
-                        InlineAdd(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: now)) }
+                        AddWithDetails(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: now)) }
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         sectionTitle("Notes")
@@ -248,13 +248,16 @@ private struct TaskGroup: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(items) { ItemLine(item: $0) }
             if TasksPage.addable.contains(key) {
-                InlineAdd(prompt: "New", reveal: hovering) { text in
+                AddWithDetails(prompt: "New", reveal: hovering) { text in
                     let cal = Calendar.current
                     switch key {
-                    case "Today": model.add(text, .todo(day: Date(), lane: lane))
-                    case "Tomorrow": model.add(text, .todo(day: cal.date(byAdding: .day, value: 1, to: Date())!, lane: lane))
-                    case "This week": let item = model.add(text, .weekly(weekOf: Date())); if let lane { item.lane = lane; model.changed() }
-                    default: model.add(text, .todo(day: nil, lane: lane))
+                    case "Today": return model.add(text, .todo(day: Date(), lane: lane))
+                    case "Tomorrow": return model.add(text, .todo(day: cal.date(byAdding: .day, value: 1, to: Date())!, lane: lane))
+                    case "This week":
+                        let item = model.add(text, .weekly(weekOf: Date()))
+                        if let lane { item.lane = lane }
+                        return item
+                    default: return model.add(text, .todo(day: nil, lane: lane))
                     }
                 }
             }

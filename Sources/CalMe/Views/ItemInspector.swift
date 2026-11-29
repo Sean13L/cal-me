@@ -104,3 +104,73 @@ struct ItemInspector: View {
         }
     }
 }
+
+/// An add line that, like a new event in Apple Calendar, opens a small details popover on what was just added:
+/// course, type, date and time, weight, notes. Edits apply as you make them; Return or Done closes it.
+struct AddWithDetails: View {
+    @Environment(AppModel.self) private var model
+    let prompt: String
+    var focusRequest = 0
+    var reveal: Bool? = nil
+    let make: (String) -> Item
+    @State private var added: Item?
+
+    var body: some View {
+        // The line stays shown while its popover is open.
+        InlineAdd(prompt: prompt, focusRequest: focusRequest, reveal: added != nil ? true : reveal) { added = make($0) }
+            .popover(item: $added, arrowEdge: .trailing) { item in
+                QuickDetails(item: item) { added = nil }.environment(model)
+            }
+            .onChange(of: added) { if added == nil { model.changed() } }
+    }
+}
+
+/// The popover's fields, compact like Calendar's event popover.
+struct QuickDetails: View {
+    @Environment(AppModel.self) private var model
+    @Bindable var item: Item
+    let done: () -> Void
+
+    var body: some View {
+        let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }
+            .sorted { ($0.kind == .course ? 0 : 1, $0.code) < ($1.kind == .course ? 0 : 1, $1.code) }
+        let cal = Calendar.current
+        VStack(alignment: .leading, spacing: 12) {
+            TextField("Title", text: $item.title).font(.body(16, bold: true)).textFieldStyle(.plain)
+                .foregroundStyle(item.kind.isGraded ? Ink.red : Ink.fg)
+                .onSubmit(done)
+            Form {
+                Picker("Course", selection: Binding(get: { item.lane?.code ?? "" }, set: { item.lane = $0.isEmpty ? nil : model.store.lane(code: $0) })) {
+                    Text("None").tag("")
+                    ForEach(lanes) { Text($0.code).tag($0.code) }
+                }
+                Picker("Type", selection: Binding(get: { item.kind }, set: { item.kind = $0; if $0.isGraded { item.scope = .day } })) {
+                    Text("To-do").tag(ItemKind.task)
+                    Divider()
+                    ForEach([ItemKind.assignment, .quiz, .test, .midterm, .final], id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                }
+                Toggle("Date", isOn: Binding(get: { item.due != nil }, set: { item.due = $0 ? cal.startOfDay(for: Date()) : nil; if !$0 { item.dueHasTime = false } }))
+                if item.due != nil {
+                    DatePicker("Day", selection: Binding(get: { item.due ?? Date() }, set: { item.due = $0 }),
+                               displayedComponents: item.dueHasTime ? [.date, .hourAndMinute] : [.date])
+                    Toggle("At a time", isOn: Binding(get: { item.dueHasTime }, set: { on in
+                        item.dueHasTime = on
+                        if let d = item.due { item.due = on ? cal.date(bySettingHour: 9, minute: 0, second: 0, of: d) : cal.startOfDay(for: d) }
+                    }))
+                }
+                if item.kind.isGraded {
+                    TextField("Weight", text: $item.weight, prompt: Text("Like 5% or part of 20%"))
+                }
+            }
+            .formStyle(.columns)
+            TextField("Notes", text: $item.notes, axis: .vertical).lineLimit(2...5).textFieldStyle(.roundedBorder).font(.body(13))
+            HStack {
+                Button("Details…") { done(); model.inspecting = item }.buttonStyle(.link)
+                Spacer()
+                Button("Done", action: done).keyboardShortcut(.defaultAction).buttonStyle(InkButtonStyle(primary: true))
+            }
+        }
+        .padding(16)
+        .frame(width: 320)
+    }
+}
