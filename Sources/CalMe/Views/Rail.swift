@@ -10,7 +10,7 @@ struct Rail: View {
     var body: some View {
         let _ = model.revision
         let now = Date()
-        let day = model.selectedTab == .term || model.selectedTab == .month ? now : model.selectedDay
+        let day = model.page == .calendar && model.selectedTab != .month ? model.selectedDay : now
         let leftovers = model.store.rolloverCandidates(today: now)
         let dayItems = model.store.dayList(day)
         let gradedDay = model.store.graded(in: Calendar.current.dateInterval(of: .day, for: day)!)

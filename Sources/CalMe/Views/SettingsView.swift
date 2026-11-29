@@ -4,10 +4,10 @@ import CalMeCore
 
 struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case general = "General", term = "Term", lanes = "Courses & lanes", calendars = "Calendars", data = "Data & AI apps"
+        case general = "General", calendars = "Calendars", ai = "AI apps", data = "Data"
         var id: Self { self }
         var icon: String {
-            switch self { case .general: "gearshape"; case .term: "graduationcap"; case .lanes: "square.stack"; case .calendars: "calendar"; case .data: "externaldrive" }
+            switch self { case .general: "gearshape"; case .calendars: "calendar"; case .ai: "sparkles"; case .data: "externaldrive" }
         }
     }
     @State private var section = Section.general
@@ -34,16 +34,15 @@ struct SettingsView: View {
                 Group {
                     switch section {
                     case .general: GeneralSettings()
-                    case .term: TermSettings()
-                    case .lanes: LaneSettings()
                     case .calendars: CalendarSettings()
-                    case .data: DataSettings()
+                    case .ai: DataSettings(showAI: true)
+                    case .data: DataSettings(showAI: false)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
-        .frame(width: 780, height: 520)
+
     }
 }
 
@@ -63,7 +62,7 @@ private struct GeneralSettings: View {
     }
 }
 
-private struct TermSettings: View {
+struct TermSettings: View {
     @Environment(AppModel.self) private var model
     @State private var confirmNew = false
     var body: some View {
@@ -92,7 +91,7 @@ private struct TermSettings: View {
     }
 }
 
-private struct LaneSettings: View {
+struct LaneSettings: View {
     @Environment(AppModel.self) private var model
     @State private var newCode = ""
     @State private var newKind = LaneKind.course
@@ -160,6 +159,7 @@ private struct CalendarSettings: View {
 
 private struct DataSettings: View {
     @Environment(AppModel.self) private var model
+    var showAI = false
     @State private var importing = false
     @State private var exporting = false
     @State private var confirmDelete = false
@@ -168,15 +168,7 @@ private struct DataSettings: View {
 
     var body: some View {
         Form {
-            Section("Bring things in") {
-                Button("Import Notion export…") { importing = true }
-                Text("In Notion: ••• › Export › Markdown & CSV, include subpages. Pick the .zip or its folder. Safe to run again.")
-                    .font(.callout).foregroundStyle(.secondary)
-                Button("Convert all-day course events to tasks", action: convertAllDay)
-                Text("Turns all-day calendar events that start with a course code (like \"CS135 A09 Q1,2\") into tickable tasks.")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            Section("Connect your AI apps") {
+            if showAI { Section("Connect your AI apps") {
                 if let error = model.mcpError {
                     Text("AI apps can't connect right now: \(error)").foregroundStyle(.red)
                 }
@@ -187,6 +179,13 @@ private struct DataSettings: View {
                 copyRow("Claude app", "\"calme\": { \"command\": \"\(CLIProvider.relayPath)\" }")
                 Text("For the Claude app, add that line under \"mcpServers\" in Settings › Developer › Edit Config. ChatGPT can use it too if your version supports local MCP servers.")
                     .font(.callout).foregroundStyle(.secondary)
+            } } else { Section("Bring things in") {
+                Button("Import Notion export…") { importing = true }
+                Text("In Notion: ••• › Export › Markdown & CSV, include subpages. Pick the .zip or its folder. Safe to run again.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Button("Convert all-day course events to tasks", action: convertAllDay)
+                Text("Turns all-day calendar events that start with a course code (like \"CS135 A09 Q1,2\") into tickable tasks.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
             Section("Your data") {
                 Button("Export JSON…") {
@@ -194,7 +193,7 @@ private struct DataSettings: View {
                     exporting = true
                 }
                 Button("Delete all data…", role: .destructive) { confirmDelete = true }
-            }
+            } }
             if !message.isEmpty { Text(message).font(.callout) }
         }
         .padding()

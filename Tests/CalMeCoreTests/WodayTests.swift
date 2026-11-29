@@ -1,0 +1,67 @@
+import Testing
+import Foundation
+@testable import CalMeCore
+
+@MainActor
+struct WodayTests {
+    @Test func habitDueOnItsWeekdaysOnly() throws {
+        let store = try emptyStore()
+        let h = store.addHabit(title: "Review lecture notes", weekdays: [2, 3, 4, 5, 6]) // Mon–Fri
+        #expect(store.habits(on: d("2026-11-30")).contains(h))   // Monday
+        #expect(!store.habits(on: d("2026-11-29")).contains(h))  // Sunday
+    }
+
+    @Test func habitStreakCountsConsecutiveDueDays() throws {
+        let store = try emptyStore()
+        let h = store.addHabit(title: "Gym", weekdays: [1, 2, 3, 4, 5, 6, 7])
+        for day in ["2026-11-27", "2026-11-28", "2026-11-29"] { store.toggle(h, on: d(day)) }
+        #expect(store.streak(h, upTo: d("2026-11-29")) == 3)
+        store.toggle(h, on: d("2026-11-28")) // untick the middle day
+        #expect(store.streak(h, upTo: d("2026-11-29")) == 1)
+        #expect(store.isDone(h, on: d("2026-11-29")))
+    }
+
+    @Test func streakSkipsDaysTheHabitIsNotDue() throws {
+        let store = try emptyStore()
+        let h = store.addHabit(title: "Lecture review", weekdays: [2, 4]) // Mon, Wed
+        store.toggle(h, on: d("2026-11-23")); store.toggle(h, on: d("2026-11-25")); store.toggle(h, on: d("2026-11-30"))
+        #expect(store.streak(h, upTo: d("2026-11-30")) == 3)
+    }
+
+    @Test func upcomingGroupsByDay() throws {
+        let store = try seededStore()
+        addItem(store, "MATH135 10.3", due: "2026-11-30")
+        let days = store.upcoming(from: d("2026-11-29 11:00"), days: 3)
+        #expect(days.map(\.day) == [d("2026-11-29"), d("2026-11-30"), d("2026-12-01")])
+        #expect(days[1].items.map(\.title).contains("MATH135 10.3"))
+        #expect(days[1].items.map(\.code).contains("Q9"))
+    }
+
+    @Test func tasksFilterByLaneAndStatus() throws {
+        let store = try seededStore()
+        let t = addItem(store, "MATH137 4.7", due: "2026-11-29")
+        t.lane = store.lane(code: "MATH 137")
+        let done = addItem(store, "MATH137 4.6", due: "2026-11-28", status: .done)
+        done.lane = store.lane(code: "MATH 137")
+        let open = store.tasks(laneCode: "MATH 137", includeDone: false)
+        #expect(open.map(\.title) == ["MATH137 4.7"])
+        #expect(store.tasks(laneCode: "MATH 137", includeDone: true).count == 2)
+    }
+
+    @Test func dayNoteIsOnePerDay() throws {
+        let store = try emptyStore()
+        let a = store.dayNote(d("2026-11-29"))
+        a.body = "Plan: finish A09"
+        #expect(store.dayNote(d("2026-11-29 18:00")) === a)
+        #expect(store.dayNote(d("2026-11-30")) !== a)
+    }
+
+    @Test func searchFindsItemsNotesAndCourses() throws {
+        let store = try seededStore()
+        let n = store.addNote(title: "L'Hôpital tricks", body: "0/0 and ∞/∞ forms")
+        let hits = store.search("hôpital")
+        #expect(hits.contains { if case .note(let x) = $0 { return x === n } else { return false } })
+        #expect(hits.contains { if case .item(let i) = $0 { return i.title.contains("Hôpital") } else { return false } })
+        #expect(store.search("math 137").contains { if case .lane(let l) = $0 { return l.code == "MATH 137" } else { return false } })
+    }
+}

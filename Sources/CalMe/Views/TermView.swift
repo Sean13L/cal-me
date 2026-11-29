@@ -90,6 +90,7 @@ struct TermView: View {
     private func weekHead(_ tc: TermCalendar, _ w: Int, current: Int) -> some View {
         Button {
             model.anchorDate = tc.weekInterval(w).start
+            model.page = .calendar
             model.selectedTab = .week
         } label: {
             VStack(alignment: .leading, spacing: 2) {

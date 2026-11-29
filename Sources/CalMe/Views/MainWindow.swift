@@ -11,6 +11,7 @@ struct MainWindow: View {
         VStack(spacing: 0) {
             TopBar()
             HStack(alignment: .top, spacing: 0) {
+                Sidebar()
                 VStack(spacing: 0) {
                     PeriodHeader()
                     if let err = model.lastError {
@@ -22,16 +23,25 @@ struct MainWindow: View {
                         .padding(.horizontal, 20).padding(.bottom, 6)
                     }
                     Group {
-                        switch model.selectedTab {
-                        case .week: WeekCalendarView()
-                        case .today: CalendarDays(days: [model.anchorDate])
-                        case .month: MonthView().padding(.horizontal, 20)
+                        switch model.page {
+                        case .today: TodayPage()
+                        case .upcoming: UpcomingPage()
+                        case .calendar:
+                            switch model.selectedTab {
+                            case .week: WeekCalendarView()
+                            case .day: CalendarDays(days: [model.anchorDate])
+                            case .month: MonthView().padding(.horizontal, 20)
+                            }
                         case .term: TermView().padding(.horizontal, 20)
+                        case .tasks: TasksPage()
+                        case .habits: HabitsPage()
+                        case .notes: NotesPage()
+                        case .courses: CoursesPage()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                if !model.railFolded {
+                if !model.railFolded && (model.page == .calendar || model.page == .term) {
                     Rail().padding(.horizontal, 12).frame(width: 340)
                         .background(Ink.surface)
                         .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
@@ -54,6 +64,7 @@ struct MainWindow: View {
             SettingsSheet().environment(model)
         }
         .sheet(isPresented: Binding(get: { model.showingAI }, set: { model.showingAI = $0 })) { AIPanel().environment(model) }
+        .sheet(isPresented: Binding(get: { model.showingPalette }, set: { model.showingPalette = $0 })) { CommandPalette().environment(model) }
         .sheet(item: Binding(get: { model.openCourse }, set: { model.openCourse = $0 })) { lane in CoursePage(lane: lane).environment(model) }
         // Every change on the main context (clicks, adds, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
@@ -65,11 +76,12 @@ struct MainWindow: View {
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 18)) }
-                .buttonStyle(.borderless).foregroundStyle(Ink.muted).keyboardShortcut(.cancelAction)
-                .accessibilityLabel("Close settings").padding([.top, .trailing], 12)
-            SettingsView()
-        }
+        SettingsView()
+            .overlay(alignment: .topTrailing) {
+                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 18)) }
+                    .buttonStyle(.borderless).foregroundStyle(Ink.muted).keyboardShortcut(.cancelAction)
+                    .accessibilityLabel("Close settings").padding(12)
+            }
+            .frame(width: 760, height: 500) // fixed size on the sheet itself, so nothing is clipped
     }
 }

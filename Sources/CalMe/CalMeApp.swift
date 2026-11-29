@@ -25,8 +25,9 @@ struct CalMeApp: App {
         .windowBackgroundDragBehavior(.enabled) // the top bar covers the title bar, so drag by background
         .commands { CalMeCommands(model: model) }
 
-        Settings {
-            SettingsView().environment(model)
+        MenuBarExtra("CalMe", systemImage: "calendar.badge.checkmark") {
+            MenuBarPanel().environment(model)
         }
+        .menuBarExtraStyle(.window)
     }
 }

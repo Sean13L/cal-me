@@ -6,15 +6,34 @@ import CalMeCore
 
 /// App-wide state: the store, the class source, and what the window is showing.
 @MainActor @Observable final class AppModel {
-    enum Tab: String, CaseIterable, Identifiable { case today = "Today", week = "Week", month = "Month", term = "Term"; var id: Self { self } }
+    /// Sidebar pages (Woday-style navigation).
+    enum Page: String, CaseIterable, Identifiable {
+        case today = "Today", upcoming = "Upcoming", calendar = "Calendar", term = "Term map", tasks = "Tasks", habits = "Habits", notes = "Notes", courses = "Courses & terms"
+        var id: Self { self }
+        var icon: String {
+            switch self {
+            case .today: "sun.max"; case .upcoming: "calendar.day.timeline.left"; case .calendar: "calendar"; case .term: "square.grid.3x3"
+            case .tasks: "checklist"; case .habits: "repeat"; case .notes: "note.text"; case .courses: "graduationcap"
+            }
+        }
+    }
+    /// Calendar modes.
+    enum Tab: String, CaseIterable, Identifiable { case day = "Day", week = "Week", month = "Month"; var id: Self { self } }
 
     let container: ModelContainer
     let store: PlannerStore
     let classes: CalendarSource
-    /// Reopens on the last tab used.
+    /// Reopens on the last page and calendar mode used.
+    var page: Page = Page(rawValue: UserDefaults.standard.string(forKey: "page") ?? "") ?? .today {
+        didSet { UserDefaults.standard.set(page.rawValue, forKey: "page") }
+    }
     var selectedTab: Tab = Tab(rawValue: UserDefaults.standard.string(forKey: "selectedTab") ?? "") ?? .week {
         didSet { UserDefaults.standard.set(selectedTab.rawValue, forKey: "selectedTab") }
     }
+    var showingPalette = false
+    var selectedNote: Note?
+    /// Events for the next 30 days, for Upcoming.
+    private(set) var upcomingEvents: [CalEvent] = []
     var anchorDate = Date()
     var railFolded = false
     var showingAI = false
@@ -67,7 +86,7 @@ import CalMeCore
 
     var visibleInterval: DateInterval {
         switch selectedTab {
-        case .today: return Calendar.current.dateInterval(of: .day, for: anchorDate)!
+        case .day: return Calendar.current.dateInterval(of: .day, for: anchorDate)!
         case .month: return Calendar.current.dateInterval(of: .month, for: anchorDate)!
         default: return store.weekInterval(of: anchorDate)
         }
@@ -80,6 +99,8 @@ import CalMeCore
         let week = store.weekInterval(of: anchorDate)
         let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
         events = await classes.events(in: week.union(month))
+        let now = Calendar.current.startOfDay(for: Date())
+        upcomingEvents = await classes.events(in: DateInterval(start: now, duration: 30 * 86_400))
     }
 
     /// Settings › Auto-move: unfinished day items from the past week roll onto today by themselves.
@@ -92,11 +113,12 @@ import CalMeCore
 
     /// Previous / next day, week or month for the current tab (weeks in Term).
     func step(_ direction: Int) {
-        let unit: Calendar.Component = switch selectedTab {
-        case .today: .day
-        case .week, .term: .weekOfYear
+        let mode: Calendar.Component = switch selectedTab {
+        case .day: .day
+        case .week: .weekOfYear
         case .month: .month
         }
+        let unit = page == .term ? Calendar.Component.weekOfYear : mode
         anchorDate = Calendar.current.date(byAdding: unit, value: direction, to: anchorDate)!
     }
 

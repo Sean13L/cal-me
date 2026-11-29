@@ -95,7 +95,7 @@ public struct GradePart: Codable, Hashable, Sendable {
 }
 
 public func makeContainer(inMemory: Bool) throws -> ModelContainer {
-    let schema = Schema([Term.self, Lane.self, Item.self])
+    let schema = Schema([Term.self, Lane.self, Item.self, Note.self, Habit.self])
     if inMemory {
         return try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
