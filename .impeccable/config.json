@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/source/fall-2026-term-map.html"
+        ],
+        "createdAt": "2026-11-29T05:41:37.843Z",
+        "reason": "Claude: reference copy of Sean's existing Term Map artifact, kept only as seed source data; not shipped UI and not to be edited"
+      }
+    ]
+  }
+}

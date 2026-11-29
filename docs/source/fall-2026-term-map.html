@@ -1,0 +1,764 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fall 2026 Term Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Schibsted+Grotesk:wght@500;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a dotted whiteboard. Each course is a boxed title over a row of week columns (blue week, red graded items, green lectures with tick boxes). Zoom view stacks the same cells down a week-by-week spine. */
+:root{
+  --grid:rgba(143,219,251,.07); --bg:#0D1421; --surface:#151E2F; --surface2:#1C273D; --fg:#E4EAF4; --muted:#95A3B9; --line:#2A3650;
+  --blue:#8FDBFB; --red:#FF7266; --green:#8EF5A8; --amber:#F5B84B; --amber-soft:#443514; --on-accent:#1A1C20;
+  --f-hand:"Patrick Hand","Segoe Print","Comic Sans MS",cursive;
+  --f-ui:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+  --grid:rgba(19,32,54,.055); --bg:#EDF1F6; --surface:#FFFFFF; --surface2:#E3E8F0; --fg:#132036; --muted:#56667E; --line:#CBD4E1;
+  --blue:#0A6C9A; --red:#C4372B; --green:#15793C; --amber:#966000; --amber-soft:#FBEFD0; --on-accent:#FFFFFF; color-scheme:light }}
+:root[data-theme="light"]{
+  --grid:rgba(19,32,54,.055); --bg:#EDF1F6; --surface:#FFFFFF; --surface2:#E3E8F0; --fg:#132036; --muted:#56667E; --line:#CBD4E1;
+  --blue:#0A6C9A; --red:#C4372B; --green:#15793C; --amber:#966000; --amber-soft:#FBEFD0; --on-accent:#FFFFFF; color-scheme:light }
+
+*{box-sizing:border-box}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;background-attachment:fixed;color:var(--fg);font:16px/1.5 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+h1,h2,h3{margin:0;font-weight:400}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrapx{max-width:1400px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar .wrapx{display:flex;align-items:center;gap:12px;padding-block:9px}
+.brand{font:800 17px var(--f-ui);white-space:nowrap;letter-spacing:-.01em}
+.brand small{display:block;font:600 11px var(--f-mono);color:var(--muted);letter-spacing:.04em}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:2px}
+.tabs a{text-decoration:none;font:700 13.5px var(--f-ui);padding:6px 12px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;color:var(--muted);background:var(--surface)}
+.tabs a:hover{color:var(--fg)}
+.tabs a[aria-current="page"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.save{font:600 11.5px var(--f-mono);color:var(--muted);white-space:nowrap}
+.save[hidden]{display:none}
+.themebtn{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:6px 12px;font:700 13px var(--f-ui);white-space:nowrap}
+@media (max-width:640px){.save{display:none}}
+
+main{padding-block:20px 48px}
+.eyebrow{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+.hero{display:grid;gap:4px;margin-bottom:12px}
+.hero h1{font:800 clamp(26px,4.2vw,38px)/1.1 var(--f-ui);letter-spacing:-.02em}
+.hero p{margin:0;color:var(--muted);max-width:70ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:19px var(--f-hand)}
+.legend .b{color:var(--blue)}.legend .r{color:var(--red)}.legend .g{color:var(--green)}
+.pillbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;font:700 13px var(--f-ui)}
+.pillbtn:hover{border-color:var(--fg)}
+
+/* coming up */
+.soon{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.soon a{text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 12px;display:grid;line-height:1.25;min-width:0}
+.soon a:hover{border-color:var(--red)}
+.soon .w{font:600 11.5px var(--f-mono);color:var(--amber)}
+.soon .n{font:18px var(--f-hand);color:var(--red)}
+
+/* course block */
+.course{margin-bottom:26px}
+.chead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+.ctitle{font:30px var(--f-hand);border:2px solid var(--fg);border-radius:6px;padding:0 12px;line-height:1.35;background:var(--bg)}
+.ctitle.big{font-size:clamp(34px,6vw,46px)}
+.cnote{font:20px var(--f-hand);color:var(--fg)}
+.prog{font:600 12px var(--f-mono);color:var(--green)}
+.prog:empty{display:none}
+.zoom{margin-left:auto;font:700 13px var(--f-ui);text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px}
+.zoom:hover{border-color:var(--fg)}
+.weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.wk{background:color-mix(in srgb,var(--surface) 78%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;display:grid;align-content:start;gap:7px;min-width:0}
+.wk.now{border:2px dashed var(--amber);background:color-mix(in srgb,var(--amber) 9%,var(--surface))}
+.wk.past{opacity:.66}
+.wk.rw,.wk.ex{background:transparent;border-style:dashed}
+.wh{font:21px/1.15 var(--f-hand);color:var(--blue)}
+.tag{display:inline-block;font:600 10px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:1px 7px;margin-left:8px;vertical-align:3px;background:var(--amber);color:var(--on-accent)}
+.tag.ex{background:transparent;color:var(--amber);border:1px solid var(--amber)}
+
+.red{font:19px/1.18 var(--f-hand);color:var(--red)}
+.red.past{opacity:.7}
+.kind{font:600 10px var(--f-mono);text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-right:6px;vertical-align:3px}
+.wt{font:700 11px var(--f-mono);color:var(--on-accent);background:var(--red);border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.rr{display:flex;align-items:flex-start;gap:10px}.rl{flex:1;min-width:0}.gl{display:inline-flex;flex:none;margin-left:auto;padding-top:2px;cursor:pointer}
+.gchk{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border:2px solid var(--red);border-radius:5px;background:transparent;display:grid;place-content:center;cursor:pointer}
+.gchk::after{content:"";width:10px;height:5px;border-left:3px solid var(--on-accent);border-bottom:3px solid var(--on-accent);transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.gchk:checked{background:var(--red)}.gchk:checked::after{opacity:1}
+.red.rr:has(.gchk:checked){opacity:.55}.red:has(.gchk:checked) .lab{text-decoration:line-through}
+@media (pointer:coarse){.gl{padding:6px 4px 6px 0;margin:-6px 3px -6px 0}}
+.pill{font:700 10px var(--f-mono);text-transform:uppercase;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:3px}
+.pill.now{background:var(--red);color:var(--on-accent)}
+.pill.soon{border:1px solid var(--red)}
+.d{display:block;font:12.5px/1.35 var(--f-body);color:var(--muted)}
+.n{display:block;font:13.5px/1.4 var(--f-body);color:var(--fg);opacity:.85;margin-top:2px;max-width:70ch}
+
+.grn{display:grid;gap:6px}
+.grp{display:grid;gap:1px}
+.gh{font:19px/1.2 var(--f-hand);color:var(--green)}
+.est{font:600 10px var(--f-mono);color:var(--muted);border:1px dashed var(--muted);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:3px}
+.txt{font:18px/1.25 var(--f-hand);color:var(--green)}
+.none{font:17px var(--f-hand);color:var(--muted)}
+.rwt{font:19px var(--f-hand);color:var(--amber)}
+.row{display:flex;align-items:center;gap:6px}
+.it{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer;min-width:0}
+.it .tx{font:19px/1.15 var(--f-hand);color:var(--green);overflow-wrap:anywhere}
+.it .tx.strike{text-decoration:line-through}
+.it input{order:2;appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:2px solid var(--green);border-radius:5px;background:transparent;display:grid;place-content:center;cursor:pointer}
+.it input::after{content:"";width:10px;height:5px;border-left:3px solid var(--on-accent);border-bottom:3px solid var(--on-accent);transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.it input:checked{background:var(--green)}
+.it input:checked::after{opacity:1}
+.it input:checked + .tx{opacity:.55}
+@media (pointer:coarse){.it{min-height:40px}}
+.del,.add{border:0;background:transparent;color:var(--muted);font:600 12px var(--f-ui);padding:2px 6px;border-radius:6px}
+.del:hover,.add:hover{color:var(--fg);background:var(--surface2)}
+.add{justify-self:start;border:1px dashed var(--line);padding:2px 9px}
+.addf{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.addf input{flex:1 1 110px;min-width:0;font:17px var(--f-hand);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.addf button{border:1px solid var(--line);background:var(--surface2);border-radius:6px;padding:3px 9px;font:700 12px var(--f-ui)}
+
+/* zoom */
+.zhead{display:grid;gap:10px;margin-bottom:16px}
+.zname{margin:0;font:700 14px var(--f-mono);color:var(--muted);letter-spacing:.03em}
+.zhead p{margin:0;color:var(--muted);max-width:76ch}
+.gbar{display:flex;border-radius:9px;overflow:hidden;height:34px;max-width:720px;border:1px solid var(--line)}
+.gbar div{display:flex;align-items:center;justify-content:center;font:700 12px var(--f-body);white-space:nowrap;overflow:hidden;padding:0 6px;min-width:0;background:color-mix(in srgb,var(--blue) 24%,var(--surface));color:var(--fg);border-right:2px solid var(--bg)}
+.gbar div:first-child{background:var(--blue);color:var(--on-accent)}
+.gbar div:last-child{border-right:0}
+.gkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.gkey b{color:var(--fg)}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a{font:700 13px var(--f-ui);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;text-decoration:none}
+.cstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;max-width:900px}
+.cstat div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.cstat b{display:block;font:800 17px var(--f-ui)}
+.cstat span{font-size:13px;color:var(--muted)}
+.tl{display:grid;margin-top:8px}
+.zrow{display:grid;grid-template-columns:118px 24px minmax(0,1fr);gap:0 10px}
+.zw{text-align:right;padding-top:9px;font:20px/1.15 var(--f-hand);color:var(--blue)}
+.zw .tag{display:block;margin:4px 0 0 auto;width:max-content}
+.zsp{position:relative;display:flex;justify-content:center}
+.zsp::before{content:"";position:absolute;top:0;bottom:0;width:3px;background:var(--line)}
+.zrow:first-child .zsp::before{top:18px}
+.zrow:last-child .zsp::before{bottom:calc(100% - 22px)}
+.zsp i{position:relative;margin-top:14px;width:15px;height:15px;border-radius:50%;background:var(--bg);border:3px solid var(--blue);flex:none}
+.zrow.now .zsp i{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 4px var(--amber-soft)}
+.zrow.past .zw,.zrow.past .zcard{opacity:.7}
+.zc{padding:5px 0 14px;min-width:0}
+.zcard{background:color-mix(in srgb,var(--surface) 82%,transparent);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:9px;max-width:860px}
+.zrow.now .zcard{border:2px dashed var(--amber)}
+.zrow.rw .zcard{background:transparent;border-style:dashed}
+@media (max-width:520px){.zrow{grid-template-columns:72px 20px minmax(0,1fr);gap:0 8px}.zw{font-size:17px}}
+
+/* exam plan */
+.xtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.xtot{font:700 12px var(--f-mono);color:var(--on-accent);background:var(--green);border-radius:999px;padding:1px 9px}
+.xchips{display:flex;flex-wrap:wrap;gap:6px}
+.xchip{font:19px/1.2 var(--f-hand);color:var(--green);border:1px solid color-mix(in srgb,var(--green) 55%,var(--line));border-radius:8px;padding:0 9px;background:color-mix(in srgb,var(--green) 8%,transparent)}
+.xchip b{font:700 11px var(--f-mono);margin-left:6px}
+.xcls{font:13px/1.4 var(--f-body);color:var(--muted)}
+.xdone{margin-left:auto}
+.zrow.exd .zcard{border:2px solid var(--red)}
+.zrow.due .zcard{border:2px solid var(--amber)}
+.xnote{max-width:92ch;color:var(--muted);font-size:13.5px}
+.xnote ul{margin:4px 0 0;padding-left:1.2em;display:grid;gap:3px}
+.xchip{display:inline-flex;align-items:center;flex-wrap:wrap;row-gap:2px}
+.xchip .it{min-height:26px}
+.xchip .it input:checked + .tx{text-decoration:line-through}
+.xstep{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle}
+.xstep button{border:1px solid var(--line);background:var(--surface2);color:var(--fg);border-radius:6px;width:24px;height:24px;font:700 15px/1 var(--f-ui);padding:0}
+.xstep button:hover{border-color:var(--fg)}
+@media (pointer:coarse){.xstep button{width:34px;height:34px}}
+.xchip.z{opacity:.6;color:var(--muted);border-style:dashed;background:transparent}
+.xtot.low{background:var(--amber)}
+.xf{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.xf input{flex:1 1 120px;min-width:0;font:17px var(--f-hand);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.xf button{border:1px solid var(--line);background:var(--surface2);border-radius:6px;padding:3px 9px;font:700 12px var(--f-ui)}
+.xrm{border:0;background:transparent;color:var(--muted);font:600 12px var(--f-ui);padding:0 4px;cursor:pointer}
+.xrm:hover{color:var(--red)}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-top:14px;font-size:13.5px;color:var(--muted);display:grid;gap:12px}
+footer h3{font:700 15px var(--f-ui);color:var(--fg)}
+footer ul{margin:0;padding-left:1.2em;display:grid;gap:3px;max-width:92ch}
+.flag{background:var(--amber-soft);border-left:4px solid var(--amber);border-radius:8px;padding:10px 14px;color:var(--fg)}
+.flag b{color:var(--amber);display:block;font:700 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<header class="bar"><div class="wrapx">
+  <div class="brand">Term Map<small>UW 1A · FALL 2026</small></div>
+  <nav class="tabs" id="tabs" aria-label="Views"></nav>
+  <span class="save" id="save" hidden></span>
+  <button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Theme</button>
+</div></header>
+
+<main class="wrapx" id="main">
+  <section id="v-board">
+    <div class="hero">
+      <span class="eyebrow" id="todayLine">Today</span>
+      <h1>Fall 2026, week by week</h1>
+      <p>Each course is a row of weeks. Red is what gets graded that week, green is what gets taught. Tick a section when you have it down; ticks are saved.</p>
+    </div>
+    <div class="tools">
+      <div class="legend" aria-label="Colour key"><span class="b">blue = week</span><span class="r">red = graded</span><span class="g">green = lectures + sections ☐</span></div>
+      <button class="pillbtn" id="earlyBtn" type="button" aria-pressed="false">Show earlier weeks</button>
+      <a class="pillbtn" href="#exams" style="text-decoration:none">Exam study plan →</a>
+    </div>
+    <div class="soon" id="soon" aria-label="Coming up"></div>
+    <div id="boardBody"></div>
+  </section>
+  <section id="v-course" hidden></section>
+  <section id="v-exams" hidden></section>
+
+  <footer>
+    <div class="flag"><b>Check these against LEARN</b><ul id="flags"></ul></div>
+    <div>
+      <h3>Where this comes from</h3>
+      <p style="margin:4px 0 0;max-width:92ch">MATH 135 and MATH 137 lectures, sections and quiz coverage from Nov 1 on are from your sketch. Dates, times and weights are from your five course pages (re-read Nov 14). Assignment due dates and quiz coverage the course pages don't give are from your Notion list. Anything marked “est.” is placed from the order of your notes or the course calendar. Earlier weeks are plain text and are not tickable.</p>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+/* ---------- theme ---------- */
+const root=document.documentElement, tbtn=document.getElementById('themebtn');
+function effDark(){const t=root.getAttribute('data-theme');if(t)return t==='dark';return !matchMedia('(prefers-color-scheme: light)').matches}
+function setBtn(){tbtn.textContent=effDark()?'☀ Light':'☾ Dark'}
+try{const s=localStorage.getItem('termmap-theme');if(s==='dark'||s==='light')root.setAttribute('data-theme',s)}catch(e){}
+setBtn();
+tbtn.addEventListener('click',()=>{const n=effDark()?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('termmap-theme',n)}catch(e){}setBtn()});
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',setBtn)}catch(e){}
+
+/* ---------- dates: weeks run Sunday to Saturday, week 0 = Sep 6 ---------- */
+const D0=Date.UTC(2026,8,6);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const dayOf=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-D0)/864e5)};
+const dt=d=>new Date(D0+d*864e5);
+const fmtL=d=>{const x=dt(d);return DOW[x.getUTCDay()]+' '+MON[x.getUTCMonth()]+' '+x.getUTCDate()};
+function wlabel(w){const a=dt(w*7),b=dt(w*7+6),am=a.getUTCMonth(),bm=b.getUTCMonth();return MON[am]+' '+a.getUTCDate()+'–'+(am===bm?'':MON[bm]+' ')+b.getUTCDate()}
+const now=new Date();
+const TODAY=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-D0)/864e5);
+const NW=15, WK0=8, RWI=5, EXI=14, LASTW=13;
+const curW=Math.max(0,Math.min(NW-1,Math.floor(TODAY/7)));
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const slug=t=>String(t).replace(/[^A-Za-z0-9]+/g,'_');
+
+/* ---------- courses (board order follows your sketch) ---------- */
+const C=[
+ {k:'m135',id:'math135',title:'MATH 135',code:'MATH 135',name:'Algebra for Honours Mathematics',note:'',
+  meet:'MWF 2:30–3:20 pm, QNC 2502 (Michelle Molino) · weekly quizzes Wed 4:00–5:20 pm, seat via Odyssey.',
+  grade:[['Weekly (W0–W3 + Quizzes W4–W10)',44],['Final',31],['Midterm',25]],
+  extra:'Bonus: up to 3% from the four Academic Integrity quizzes on Pearson.',
+  notes:'https://claude.ai/artifact/EbtWZgZ3eRWVLpauxMLaL5',
+  src:'From Nov 1: lecture numbers, sections and quiz coverage are from your sketch. Earlier weeks: the official MATH 135 Fall 2026 schedule (Φ = Language and Proofs in Algebra).'},
+ {k:'m137',id:'math137',title:'MATH 137',code:'MATH 137',name:'Calculus 1 for Honours Mathematics',note:'',
+  meet:'Quizzes every Monday 5:30–6:50 pm in your tutorial slot, seat via Odyssey · no assignments in this course.',
+  grade:[['Final',50],['Midterm',30],['Quizzes (best 9 of 10)',20]],
+  extra:'An approved missed midterm moves its 30% onto the final.',
+  notes:'https://claude.ai/artifact/9bC6zeHkYAaaoM1o8V3byp',
+  src:'From Nov 1: lecture numbers, sections and quiz coverage are from your sketch. Earlier weeks are placed from quiz coverage in the course outline.'},
+ {k:'cs',id:'cs135',title:'CS 135',code:'CS 135',name:'Designing Functional Programs',note:'',
+  meet:'Lectures Tue and Thu · optional tutorials Fri · assignments due Tuesdays 9:00 pm on the course website.',
+  grade:[['Final',45],['Midterm',25],['Assignments',15],['Clickers',10],['Diagnostic',5]],
+  extra:'To pass you need at least half of the assignment marks and at least half of the exam marks (midterm + final).',
+  notes:'https://claude.ai/artifact/TRC5rinFKtERANKedwtxWK',
+  src:'L00–L12 are from your notes. From L13 the numbers and days are worked out from the assignment notes in your Notion list (est.); titles are not in your files yet.'},
+ {k:'ec',id:'econ101',title:'ECON 101',code:'ECON 101',name:'Introduction to Microeconomics',note:'',
+  meet:'Tue/Thu 2:30–3:50 pm, M3 1006 · Prof. Skuterud · office hours Tue/Thu 4:00–5:30 pm, HH 204 · no assignments.',
+  grade:[['Final (cumulative MC)',50],['Term tests (best 2 of 3)',50]],
+  extra:'Your lowest of the three term tests is dropped automatically.',
+  notes:'https://claude.ai/artifact/WEryGg34i8kTNMT5MXBNnp',
+  src:'Chapters up to Ch 5 are from your ECON 101 Study Lab (est.). Topics after Term Test 2 are not in your files yet; use “+ add” to fill them in.'},
+ {k:'ds',id:'datsc101',title:'DATSC 101',code:'DATSC 101',name:'Introduction to Data Science',note:'',
+  meet:'Tue/Thu 11:30 am–12:50 pm, RCH 112 · tutorial Fri 9:30–10:20, MC 2054 (1.5% participation each, tests are in this slot) · Nathaniel Stevens.',
+  grade:[['Final',40],['Tests',30],['Case studies',15],['Tutorials',15]],
+  extra:'Case studies are due on Crowdmark by 5:00 pm. Late case studies are not accepted.',
+  notes:'https://claude.ai/artifact/MkFknK3bQ7aWKTnrD5HdvW',
+  src:'Topics up to sampling distributions are placed from the order of your study notes (est.). Later topics are not in your files yet; use “+ add” to fill them in.'}
+];
+const ORD=['m137','m135','cs','ds','ec'];C.sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k));const CK={};C.forEach(c=>CK[c.k]=c);
+
+/* ---------- week cells ---------- */
+const G=(h,items,est)=>({h,est,items:items.map(x=>typeof x==='string'?{t:x}:x)});
+const EARLY={
+ cs:['L00 - Welcome','L01 - Values and expressions · L02 - Functions','L03 - Conditional expressions · L04 - Recursion','L05 - Lists · L06 - Recursion on lists','L07 - Producing lists · L08 - Efficiency',0,'L09 - Recursion on multiple arguments · L10 - Accumulative recursion','L11 - Lists of lists · L12 - Strings'],
+ m135:['Lec 1–2 · Φ1.1–1.5 · the language of mathematics, sets, statements and negation, quantifiers','Lec 3–5 + Extra Lecture 1 · Φ2.1–2.6, Φ3.1–3.3 · truth tables, logical operators, implication; proving universally quantified statements','Lec 6–8 + Extra Lecture 2 · Φ3.3–3.6, Φ5.1–5.3 · existential proofs, proving implications, divisibility, contrapositive; sets and set operations','Lec 9–11 + Extra Lecture 3 · Φ3.7–4.3, Φ5.4–5.5 · induction and the rest of sets','Lec 12–14 · Φ6.1–6.3 · the Division Algorithm, the GCD, certificate of correctness and Bézout’s Lemma',0,'Lec 15–17 · Φ6.4–6.7 · the Extended Euclidean Algorithm and further GCD properties','Lec 18–20 · Φ6.7–8.1 · primes and unique factorization, linear Diophantine equations, start of congruence'],
+ m137:['0.1–1.1 · pre-calculus review, absolute values, the triangle inequality','1.2–1.3 · sequences and their limits, arithmetic rules for limits','1.4–1.5 · the Squeeze Theorem, recursive sequences','2.1 · introduction to limits of functions (ε–δ for linear functions)','2.2–2.6 · sequential characterization, one-sided limits, the fundamental trig limit, limits at infinity, the fundamental log limit',0,['L15–17 · infinite limits, continuity, Intermediate Value Theorem (2.7–2.10)',1],['L18–20 · derivatives: definition, common functions, rules (3.1–3.4)',1]],
+ ds:[['Introduction: what is data science?',1],['PPDAC: Problem and Plan · the six question types and how they set the plan',1],['PPDAC: Data, Analysis, Conclusion · data sources, three kinds of bias, analysis tools',1],['Exploratory Data Analysis in Python · data structures, data frames, univariate summaries and plots',1],['EDA: bivariate analysis (cross-tabs, groupby, scatter plots, correlation) · Test 1 on Friday',1],0,['Estimation and inference · the Titanic population, samples and sample error',1],['Sampling distributions · how sample size and the attribute change estimate quality',1]],
+ ec:[['Ch 0 · course introduction and living standards',1],['Ch 1 · core principles: cost-benefit, opportunity cost, the PPF, the marginal principle, interdependence',1],['Ch 2 · demand: individual and market demand, movement vs shift',1],['Ch 3 · supply: producer choice, market supply and its shifters · Term Test 1 Friday (Ch 0–3)',1],['Ch 4 · markets and equilibrium',1],0,['Ch 4–5 · shifts in supply and demand; price elasticity of demand',1],['Ch 5 · elasticity in use (revenue, cross-price, income, supply) · Term Test 2 Friday (Ch 4–5)',1]]
+};
+const CELL={};
+C.forEach(c=>{CELL[c.k]=[];EARLY[c.k].forEach((e,w)=>{if(!e)CELL[c.k][w]={rw:true};else CELL[c.k][w]=Array.isArray(e)?{t:e[0],est:!!e[1]}:{t:e}});CELL[c.k][EXI]={exam:true}});
+CELL.m135[8]={g:[G('L21–23 · Congruence (Φ8)',[{t:'8.1',lab:'Congruence'},{t:'8.2',lab:'Elementary Properties of Congruence'},{t:'8.3',lab:'Congruence and Remainders'},{t:'8.4',lab:'Linear Congruences'},{t:'8.5',lab:'Non-Linear Congruences'}])]};
+CELL.m135[9]={g:[G('L24–26 · Congruence (Φ8)',[{t:'8.6',lab:'Congruence Classes and Modular Arithmetic'},{t:'8.7',lab:'Fermat’s Little Theorem'},{t:'8.8',lab:'The Chinese Remainder Theorem'},{t:'8.9',lab:'Splitting a Modulus'}])]};
+CELL.m135[10]={g:[G('L27–29 · RSA (Φ9), start of complex numbers (Φ10)',[{t:'9.1',lab:'Public-Key Cryptography'},{t:'9.2',lab:'Implementing the RSA Scheme'},{t:'9.3',lab:'Proving that the RSA Scheme Works'},{t:'10.1',lab:'Standard Form'}])]};
+CELL.m135[11]={g:[G('L30–32 · Complex numbers (Φ10)',[{t:'10.1',lab:'Standard Form'},{t:'10.2',lab:'Conjugate and Modulus'},{t:'10.3',lab:'The Complex Plane and Polar Form'},{t:'10.4',lab:'De Moivre’s Theorem'}])]};
+CELL.m135[12]={g:[G('L33–35 · Complex numbers (Φ10)',[{t:'10.4',lab:'De Moivre’s Theorem'},{t:'10.5',lab:'Complex n-th Roots'},{t:'10.6',lab:'Square Roots and the Quadratic Formula'},{t:'10.7',lab:'Real and Complex Polynomials and their Arithmetic'},{t:'10.8',lab:'Roots of Polynomials and Factoring Polynomials'}])]};
+CELL.m135[13]={g:[G('L36 · Complex numbers (Φ10)',[{t:'10.8',lab:'Roots of Polynomials and Factoring Polynomials'}])]};
+CELL.m137[6]={g:[G('L15–17 · infinite limits, continuity, IVT',[{t:'2.7',lab:'Infinite limits and vertical asymptotes'},{t:'2.8',lab:'Continuity'},{t:'2.9',lab:'Types of discontinuities'},{t:'2.10',lab:'Intermediate Value Theorem'}])]};
+CELL.m137[7]={g:[G('L18–20 · derivatives and rules',[{t:'3.1',lab:'Average and instantaneous velocity'},{t:'3.2',lab:'Definition of the derivative'},{t:'3.3',lab:'Derivatives of some common functions'},{t:'3.4',lab:'Derivative rules'}])]};
+CELL.m137[8]={g:[G('L21–22 · Linear approximation',[{t:'3.5',lab:'Linear approximation',strike:true},{t:'3.6',lab:'Newton’s method'}])]};
+CELL.m137[9]={g:[G('L23–25 · Newton’s method, inverse and implicit derivatives, related rates',[{t:'3.6',lab:'Newton’s method'},{t:'3.7',lab:'Derivatives of inverse functions'},{t:'3.8',lab:'Implicit and logarithmic differentiation'},{t:'4.1',lab:'Related rates'}])]};
+CELL.m137[10]={g:[G('L26–28 · Extrema, Mean Value Theorem, antiderivatives',[{t:'4.2',lab:'Extrema'},{t:'4.3',lab:'Mean Value Theorem'},{t:'4.4',lab:'Antiderivatives'}])]};
+CELL.m137[11]={g:[G('L29–31 · Shape of a function, critical points',[{t:'4.5',lab:'The first derivative and the shape of a function'},{t:'4.6',lab:'The second derivative and the shape of a function'},{t:'4.7',lab:'Classifying critical points'}])]};
+CELL.m137[12]={g:[G('L32–34 · L’Hôpital’s Rule, curve sketching',[{t:'4.8',lab:'L’Hôpital’s Rule'},{t:'4.9',lab:'Curve sketching'}])]};
+CELL.m137[13]={g:[G('L35 · Optimization',[{t:'4.10',lab:'Optimization'}])]};
+CELL.cs[8]={g:[G('L13–14',['L13 - Binary trees','L14 - General recursion'],1)]};
+CELL.cs[9]={g:[G('L15–16',['L15 - General trees','L16 - Local definitions'],1)]};
+CELL.cs[10]={g:[G('L17–18',['L17 - Lambda','L18 - First-class functions'],1)]};
+CELL.cs[11]={g:[G('L19–20',['L19 - Functional abstraction','L20 - Directed graphs'],1)]};
+CELL.cs[12]={g:[G('L21–22',['L21 (Tue)','L22 (Thu)'],1)]};
+CELL.cs[13]={g:[G('L23',['L23 (Tue)'],1)]};
+CELL.ec[8]={t:'Thu Nov 5: recorded lecture on LEARN, no class.'};
+
+/* ---------- graded items: course, date, time, type, code, name, weight, note, coverage ---------- */
+const I=[
+ ['cs','2026-09-15','9:00 pm','a','A00','Assignment 0','part of 15%','L00–L01.'],
+ ['cs','2026-09-22','9:00 pm','a','A01','Assignment 1','part of 15%','Roughly L02–L03.'],
+ ['cs','2026-09-29','9:00 pm','a','A02','Assignment 2','part of 15%','Roughly L04–L05.'],
+ ['cs','2026-10-06','9:00 pm','a','A03','Assignment 3','part of 15%','Roughly L06–L07.'],
+ ['cs','2026-10-08','7:00–8:50 pm','q','DQ','Diagnostic Quiz','5%','L01–L06, up to a third on recursion on lists.'],
+ ['cs','2026-10-20','9:00 pm','a','A04','Assignment 4','part of 15%','Roughly L08–L09. Spanned reading week.'],
+ ['cs','2026-10-23','','o','CS115','Last day to switch to CS 115','—','Penalty-free transfer deadline.'],
+ ['cs','2026-10-27','9:00 pm','a','A05','Assignment 5','part of 15%','Roughly L10–L11.'],
+ ['cs','2026-11-03','9:00 pm','a','A06','Assignment 6','part of 15%','Roughly L12–L13.'],
+ ['cs','2026-11-09','7:00–8:50 pm','t','MT','Midterm Exam','25%','In person, 110 min. No lecture range was stated in the syllabus.'],
+ ['cs','2026-11-17','9:00 pm','a','A07','Assignment 7','part of 15%','Roughly L15–L17. Released Fri Nov 6.'],
+ ['cs','2026-11-24','9:00 pm','a','A08','Assignment 8','part of 15%','Roughly L18–L19. Released Fri Nov 13.'],
+ ['cs','2026-12-01','9:00 pm','a','A09','Assignment 9','part of 15%','Roughly L20–L21. Released Fri Nov 20.'],
+ ['cs','2026-12-08','9:00 pm','a','A10','Assignment 10','part of 15%','Last assignment, roughly L22–L23. Released Fri Nov 27.'],
+ ['cs','2026-12-14','7:30–10:00 pm','f','FIN','Final Exam','45%','Monday evening. Needed for the 50%-on-exams pass rule.'],
+
+ ['m135','2026-09-11','4:05 pm','a','W0','Assignment W0','part of 44%','Crowdmark. Based on the Getting Started video.'],
+ ['m135','2026-09-16','4:05 pm','a','W1','Assignment W1','part of 44%','LO 1–3 · Φ1.1–1.5 (Lec 1–2).'],
+ ['m135','2026-09-23','4:05 pm','a','W2','Assignment W2','part of 44%','LO 4–6 · Φ2.1–3.1 (Lec 3–6).'],
+ ['m135','2026-09-30','4:05 pm','a','W3','Assignment W3','part of 44%','LO 7–10 · Φ3.2–3.5, Φ5.1–5.3.'],
+ ['m135','2026-10-07','4:00–5:20 pm','q','W4','Quiz W4','part of 44%','LO 11–17 · Φ3.6–4.3, Φ5.4–5.5.'],
+ ['m135','2026-10-21','7:00–8:50 pm','t','MT','Midterm Exam','25%','LO 1–17 · Φ1–5 in full (Lec 1–11 + Extra Lectures 1–3).'],
+ ['m135','2026-10-28','4:00–5:20 pm','q','W5','Quiz W5','part of 44%','LO 18–22 · Φ6.1–6.5 (GCD, Bézout, EEA).'],
+ ['m135','2026-11-04','4:00–5:20 pm','q','W6','Quiz W6','part of 44%','LO 23–27 · Φ6.6–7.2.','6.6–7.2'],
+ ['m135','2026-11-11','4:00–5:20 pm','q','W7','Quiz W7','part of 44%','LO 28–32 · Φ8.1–8.5.','8.1–8.5'],
+ ['m135','2026-11-18','4:00–5:20 pm','q','W8','Quiz W8','part of 44%','LO 33–37 · Φ8.6–8.8.','8.6–8.8'],
+ ['m135','2026-11-25','4:00–5:20 pm','q','W9','Quiz W9','part of 44%','LO 38–41 · Φ8.9, Φ9.1–9.3.','8.9, 9.1–9.3'],
+ ['m135','2026-12-02','4:00–5:20 pm','q','W10','Quiz W10','part of 44%','LO 42–46 · Φ10.1–10.4. Last quiz.','10.1–10.4'],
+ ['m135','2026-12-17','4:00–6:30 pm','f','FIN','Final Exam','31%','Cumulative · LO 1–50 · Φ1–10.'],
+
+ ['m137','2026-09-21','5:30–6:50 pm','q','Q1','Quiz 1','part of 20%','0.1–1.1 pre-calculus review, absolute values, triangle inequality.'],
+ ['m137','2026-09-28','5:30–6:50 pm','q','Q2','Quiz 2','part of 20%','1.2–1.3 sequences and limit rules.'],
+ ['m137','2026-10-05','5:30–6:50 pm','q','Q3','Quiz 3','part of 20%','1.4 Squeeze, 1.5 recursive sequences, 2.1 function limits (ε–δ for linear functions only).'],
+ ['m137','2026-10-19','5:30–6:50 pm','q','Q4','Quiz 4','part of 20%','2.2–2.6 sequential characterization, one-sided limits, trig limit, limits at infinity, log limit.'],
+ ['m137','2026-10-26','7:00–8:50 pm','t','MT','Midterm Exam','30%','Coverage not stated; most likely 0.1–2.10. No quiz that day.'],
+ ['m137','2026-11-02','5:30–6:50 pm','q','Q5','Quiz 5','part of 20%','Coverage from your sketch (the course page does not list quiz coverage).','2.9–3.4'],
+ ['m137','2026-11-09','5:30–6:50 pm','q','Q6','Quiz 6','part of 20%','Linear approximation, Newton’s Method.','3.5, 3.6'],
+ ['m137','2026-11-16','5:30–6:50 pm','q','Q7','Quiz 7','part of 20%','Inverse derivatives, implicit and logarithmic differentiation, related rates.','3.7–4.1'],
+ ['m137','2026-11-23','5:30–6:50 pm','q','Q8','Quiz 8','part of 20%','Extrema, Mean Value Theorem, antiderivatives.','4.2–4.4'],
+ ['m137','2026-11-30','5:30–6:50 pm','q','Q9','Quiz 9','part of 20%','Shape of a function from the 1st and 2nd derivatives, classifying critical points.','4.5–4.7'],
+ ['m137','2026-12-07','5:30–6:50 pm','q','Q10','Quiz 10','part of 20%','L’Hôpital’s Rule, curve sketching. Last quiz. (4.10 optimization is final-exam material.)','4.8–4.9'],
+ ['m137','2026-12-13','4:00–6:30 pm','f','FIN','Final Exam','50%','Sunday. Includes 4.10 optimization.'],
+
+ ['ds','2026-10-06','5:00 pm','a','CS1','Case Study 1','5%','Crowdmark. No late submissions.'],
+ ['ds','2026-10-09','9:30–10:20 am','t','T1','Test 1','15%','In the tutorial slot. MC, calculations, short answer, Python code and output.'],
+ ['ds','2026-11-10','5:00 pm','a','CS2','Case Study 2','5%','Crowdmark. Two weeks to complete, no late submissions.'],
+ ['ds','2026-11-13','9:30–10:20 am','t','T2','Test 2','15%','In the tutorial slot, 50 min, closed book. Same format as Test 1.'],
+ ['ds','2026-12-08','5:00 pm','a','CS3','Case Study 3','5%','Crowdmark. No late submissions.'],
+ ['ds','2026-12-12','12:30–3:00 pm','f','FIN','Final Exam','40%','Saturday. 2.5 h, closed book, cumulative, same format as the tests.'],
+
+ ['ec','2026-10-02','4:30–6:00 pm','t','T1','Term Test 1','25% (best 2 of 3)','Ch 0–3. Multiple choice.'],
+ ['ec','2026-10-30','4:30–6:00 pm','t','T2','Term Test 2','25% (best 2 of 3)','Ch 4–5 (equilibrium, shifts, elasticity).'],
+ ['ec','2026-11-20','4:30–6:00 pm','t','T3','Term Test 3','25% (best 2 of 3)','Coverage not stated in your files. Room posted on LEARN.'],
+ ['ec','2026-12-18','4:00–6:30 pm','f','FIN','Final Exam','50%','Friday. Cumulative, multiple choice.']
+].map((r,i)=>({id:'i'+i,c:r[0],d:dayOf(r[1]),t:r[2],type:r[3],code:r[4],name:r[5],w:r[6],n:r[7],cov:r[8]||''}));
+I.sort((a,b)=>a.d-b.d);
+
+const FLAGS=[
+ 'Weights, exam dates and times, and quiz and test times come from your five course pages. Where the course pages and your Notion deadlines list disagreed, the course pages won.',
+ 'The course pages do not give assignment due dates or quiz coverage. Those, and the MATH 137 Quiz 10 coverage (4.8–4.9) that I added on Dec 7, are from your Notion list and are not confirmed by the course pages.',
+ 'CS 135 course page says the Diagnostic Quiz is “Tue Oct 8”, but Oct 8, 2026 is a Thursday. The page uses Oct 8. That date has passed.',
+ 'MATH 135 course page lists Lec 21 as Φ8.2, but your sketch has 8.1 under L21–23. The board follows your sketch.',
+ 'Not in your files yet: ECON 101 and DATSC 101 topics after Nov 1, CS 135 lecture titles after L12, and ECON Term Test 3 coverage. Use “+ add” on any week to fill them in.'
+];
+document.getElementById('flags').innerHTML=FLAGS.map(f=>'<li>'+esc(f)+'</li>').join('');
+
+/* ---------- saved state: ticks + added topics ---------- */
+const LS='termmap-progress-v1';
+let S={done:{},custom:{}};
+try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&x.done&&x.custom)S=x}catch(e){}
+S.plan=S.plan||{h:{},add:{},courses:[]};
+let early=false;try{early=localStorage.getItem('termmap-early')==='1'}catch(e){}
+const saveEl=document.getElementById('save');
+function setStatus(s){
+  const m={saved:'Saved',saving:'Saving…',local:'Saved on this device only'};
+  if(!m[s]){saveEl.hidden=true;return}
+  saveEl.textContent=m[s];saveEl.hidden=false;
+}
+let ref=null,saveT=null,saving=false,dirty=false;
+function mirror(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function persist(){mirror();dirty=true;setStatus(ref?'saving':'local');clearTimeout(saveT);saveT=setTimeout(flush,500)}
+async function flush(){
+  if(!ref){setStatus('local');return}
+  if(saving){saveT=setTimeout(flush,300);return}
+  saving=true;dirty=false;
+  try{await ref.set({done:S.done,custom:S.custom,plan:S.plan,v:1});setStatus(dirty?'saving':'saved')}catch(e){setStatus('local')}
+  saving=false;if(dirty)flush();
+}
+
+/* ---------- cell rendering ---------- */
+const KIND={a:'due',q:'quiz',t:'test',f:'final',o:'date'};
+const kindOf=it=>(it.type==='t'&&/Midterm/.test(it.name))?'midterm':KIND[it.type];
+const relPill=d=>d===TODAY?'<span class="pill now">today</span>':d===TODAY+1?'<span class="pill soon">tomorrow</span>':'';
+function redHTML(c,w,detail){
+  const a=w*7,b=a+6;
+  return I.filter(it=>it.c===c.k&&it.d>=a&&it.d<=b).map(it=>{
+    const lab=it.cov?it.code+': '+it.cov:it.name;
+    return '<div class="red'+(it.d<TODAY?' past':'')+' rr"><span class="rl"><span class="kind">'+kindOf(it)+'</span><span class="lab">'+esc(lab)+'</span>'+((it.type==='t'||it.type==='f')?'<span class="wt">'+esc(it.w)+'</span>':'')+relPill(it.d)+
+      '<span class="d">'+fmtL(it.d)+(it.t?' · '+esc(it.t):'')+(detail&&it.w&&it.w!=='—'?' · '+esc(it.w):'')+'</span>'+
+      (detail&&it.n?'<span class="n">'+esc(it.n)+'</span>':'')+'</span><label class="gl"><input type="checkbox" class="gchk" data-k="g-'+c.k+'-'+it.code+'"'+(S.done['g-'+c.k+'-'+it.code]?' checked':'')+' aria-label="Mark done: '+esc(c.title+' '+it.name)+'"></label></div>';
+  }).join('');
+}
+function rowHTML(c,w,it,custom){
+  const id=custom?'u_'+it.id:slug(it.t), kk=c.k+'-'+w+'-'+id, on=!!S.done[kk];
+  return '<div class="row"><label class="it"><input type="checkbox" data-k="'+kk+'"'+(on?' checked':'')+' aria-label="'+esc(c.title+', '+wlabel(w)+': '+it.t)+'"><span class="tx'+(it.strike?' strike':'')+'">'+esc(it.lab?it.t+' '+it.lab:it.t)+'</span></label>'+
+    (custom?'<button class="del" type="button" data-del="'+c.k+'-'+w+'" data-id="'+it.id+'" aria-label="Remove '+esc(it.t)+'">✕</button>':'')+'</div>';
+}
+function greenHTML(c,w){
+  const cell=CELL[c.k][w]||{}, cu=S.custom[c.k+'-'+w]||[];
+  if(cell.rw)return '<div class="rwt">Reading week, no classes</div>';
+  if(cell.exam)return '';
+  let h='';
+  (cell.g||[]).forEach(g=>{h+='<div class="grp"><div class="gh">'+esc(g.h)+(g.est?'<span class="est">est.</span>':'')+'</div>'+g.items.map(it=>rowHTML(c,w,it,false)).join('')+'</div>'});
+  if(cell.t)h+='<div class="txt">'+esc(cell.t)+(cell.est?'<span class="est">est.</span>':'')+'</div>';
+  if(cu.length)h+='<div class="grp">'+cu.map(it=>rowHTML(c,w,it,true)).join('')+'</div>';
+  if(w>=WK0){
+    if(!cell.g&&!cell.t&&!cu.length)h+='<div class="none">no topics yet</div>';
+    h+='<button class="add" type="button" data-add="'+c.k+'-'+w+'">+ add</button>';
+  }
+  return h?'<div class="grn">'+h+'</div>':'';
+}
+function weekHTML(c,w){
+  const a=w*7,b=a+6,isNow=TODAY>=a&&TODAY<=b,past=b<TODAY;
+  return '<div class="wk'+(isNow?' now':'')+(past?' past':'')+(w===RWI?' rw':'')+(w===EXI?' ex':'')+'"><div class="wh">'+wlabel(w)+(isNow?'<span class="tag">this week</span>':'')+(w===EXI?'<span class="tag ex">exams</span>':'')+'</div>'+redHTML(c,w,false)+greenHTML(c,w)+'</div>';
+}
+function counts(c){
+  let tot=0,done=0;
+  for(let w=0;w<=LASTW;w++){
+    const cell=CELL[c.k][w]||{};
+    (cell.g||[]).forEach(g=>g.items.forEach(it=>{tot++;if(S.done[c.k+'-'+w+'-'+slug(it.t)])done++}));
+    (S.custom[c.k+'-'+w]||[]).forEach(it=>{tot++;if(S.done[c.k+'-'+w+'-u_'+it.id])done++});
+  }
+  return {tot,done};
+}
+function updProg(){document.querySelectorAll('[data-prog]').forEach(el=>{if(el.dataset.prog==='exams'){const m=EXD.filter(r=>S.done['ex-'+r[0]]).length;el.textContent=m+' of '+EXD.length+' days done';return}const n=counts(CK[el.dataset.prog]);el.textContent=n.tot?n.done+' of '+n.tot+' ticked':''})}
+
+/* ---------- board ---------- */
+function renderBoard(){
+  const w0=early?0:WK0;
+  document.getElementById('boardBody').innerHTML=C.map(c=>{
+    let h='<section class="course" aria-label="'+esc(c.title)+'"><div class="chead"><h2 class="ctitle">'+esc(c.title)+'</h2>'+(c.note?'<span class="cnote">'+esc(c.note)+'</span>':'')+'<span class="prog" data-prog="'+c.k+'"></span><a class="zoom" href="#'+c.id+'">Zoom in →</a></div><div class="weeks">';
+    for(let w=w0;w<NW;w++)h+=weekHTML(c,w);
+    return h+'</div></section>';
+  }).join('');
+  updProg();
+}
+document.getElementById('todayLine').textContent='Today · '+fmtL(TODAY)+' · week of '+wlabel(curW);
+document.getElementById('soon').innerHTML=I.filter(it=>it.d>=TODAY&&it.type!=='o').slice(0,5).map(it=>{
+  const c=CK[it.c],rel=it.d===TODAY?'Today':it.d===TODAY+1?'Tomorrow':fmtL(it.d);
+  return '<a href="#'+c.id+'"><span class="w">'+rel+(it.t?' · '+esc(it.t):'')+'</span><span class="n">'+esc(c.title)+' · '+esc(it.cov?it.code+': '+it.cov:it.name)+'</span></a>';
+}).join('');
+const earlyBtn=document.getElementById('earlyBtn');
+function setEarlyBtn(){earlyBtn.textContent=early?'Hide earlier weeks':'Show earlier weeks (Sep–Oct)';earlyBtn.setAttribute('aria-pressed',early?'true':'false')}
+setEarlyBtn();
+earlyBtn.addEventListener('click',()=>{early=!early;try{localStorage.setItem('termmap-early',early?'1':'0')}catch(e){}setEarlyBtn();renderBoard()});
+
+/* ---------- course zoom ---------- */
+const cv=document.getElementById('v-course');
+function renderCourse(c){
+  const its=I.filter(it=>it.c===c.k),left=its.filter(it=>it.d>=TODAY&&it.type!=='o'),nx=left[0],fin=its.find(it=>it.type==='f');
+  let h='<div class="zhead"><div class="chead"><h1 class="ctitle big">'+esc(c.title)+'</h1>'+(c.note?'<span class="cnote">'+esc(c.note)+'</span>':'')+'<span class="prog" data-prog="'+c.k+'"></span></div>';
+  h+='<p class="zname">'+esc(c.code)+' · '+esc(c.name)+'</p><p>'+esc(c.meet)+'</p>';
+  h+='<div class="gbar" role="img" aria-label="Grade weights: '+esc(c.grade.map(g=>g[0]+' '+g[1]+'%').join(', '))+'">'+c.grade.map(g=>'<div style="flex:'+g[1]+'" title="'+esc(g[0]+' '+g[1]+'%')+'">'+g[1]+'%</div>').join('')+'</div>';
+  h+='<div class="gkey">'+c.grade.map(g=>'<span><b>'+g[1]+'%</b> '+esc(g[0])+'</span>').join('')+'</div>';
+  h+='<p>'+esc(c.extra)+'</p><div class="links"><a href="'+c.notes+'" target="_blank" rel="noopener">Open my '+esc(c.code)+' notes ↗</a><a href="#board">← Back to the board</a></div>';
+  h+='<div class="cstat"><div><span>Next graded</span><b>'+(nx?esc(nx.cov?nx.code+': '+nx.cov:nx.name):'All done')+'</b><span>'+(nx?fmtL(nx.d):'')+'</span></div>'+
+     '<div><span>Still to come</span><b>'+left.length+' of '+its.filter(x=>x.type!=='o').length+'</b><span>graded items</span></div>'+
+     '<div><span>Final exam</span><b>'+(fin?fmtL(fin.d):'—')+'</b><span>'+(fin?esc(fin.t)+' · '+esc(fin.w):'')+'</span></div></div>';
+  h+='<p style="font-size:13px">'+esc(c.src)+'</p></div><div class="tl">';
+  for(let w=0;w<NW;w++){
+    const a=w*7,b=a+6,isNow=TODAY>=a&&TODAY<=b,past=b<TODAY;
+    h+='<div class="zrow'+(isNow?' now':'')+(past?' past':'')+(w===RWI?' rw':'')+'"><div class="zw">'+wlabel(w)+(isNow?'<span class="tag">now</span>':'')+(w===EXI?'<span class="tag ex">exams</span>':'')+'</div><div class="zsp"><i></i></div><div class="zc"><div class="zcard">'+
+      redHTML(c,w,true)+(greenHTML(c,w)||(w===EXI&&!redHTML(c,w,true)?'<div class="none">No exam for this course this week.</div>':''))+'</div></div></div>';
+  }
+  cv.innerHTML=h+'</div>';
+  updProg();
+}
+
+/* ---------- exam study plan (Nov 26 to Dec 18) ---------- */
+const vEx=document.getElementById('v-exams');
+const XC=['ds','m137','cs','m135','ec'];
+const XT={ds:'DATSC 101',m137:'MATH 137',cs:'CS 135',m135:'MATH 135',ec:'ECON 101'};
+/* date, study hours [DATSC,M137,CS,M135,ECON], coursework [label,hours] (est.) */
+const EXD=[
+['2026-11-26',[1.5,1.5,0,0,0],[]],
+['2026-11-27',[1.5,1.5,0,0,0],[['CS 135 A09',1]]],
+['2026-11-28',[0,1.5,2,0,1.5],[['CS 135 A09',2]]],
+['2026-11-29',[2,1.5,0,0,1.5],[['CS 135 A09',1]]],
+['2026-11-30',[0,1,1,1,0],[]],
+['2026-12-01',[0,0,0,1.5,1.5],[['CS 135 A09',1]]],
+['2026-12-02',[1,0,1,1,0],[]],
+['2026-12-03',[1.5,0,0,0,1.5],[['CS 135 A10',1]]],
+['2026-12-04',[0,1.5,1.5,0,0],[['CS 135 A10',1],['DATSC Case Study 3',1]]],
+['2026-12-05',[1.5,1.5,0,1,1],[['CS 135 A10',2],['DATSC Case Study 3',2]]],
+['2026-12-06',[1.5,1.5,2,0,0],[['CS 135 A10',1],['DATSC Case Study 3',2]]],
+['2026-12-07',[0,1,1,0,1],[['CS 135 A10',1],['DATSC Case Study 3',1]]],
+['2026-12-08',[0,0,0,1.5,1.5],[['DATSC Case Study 3',1]]],
+['2026-12-09',[2,2,0,0.5,0.5],[]],
+['2026-12-10',[1.5,2,1.5,0,0],[]],
+['2026-12-11',[1,1.5,2,0,0.5],[]],
+['2026-12-12',[2,2,0,0,0],[]],
+['2026-12-13',[0,2,3,0,0],[]],
+['2026-12-14',[0,0,4,0,0],[]],
+['2026-12-15',[0,0,0,3.5,2.5],[]],
+['2026-12-16',[0,0,0,3,3],[]],
+['2026-12-17',[0,0,0,3,2],[]],
+['2026-12-18',[0,0,0,0,3],[]]
+];
+const hfmt=h=>(Math.round(h*10)/10)+' h';
+function classesFor(d){
+  const dow=dt(d).getUTCDay(),m=d<=dayOf('2026-12-07'),o=d<=dayOf('2026-12-08'),a=[];
+  if(dow===1){if(m)a.push('MATH 137 lec 10:30','MATH 135 lec 2:30','MATH 137 tut/quiz 5:30')}
+  else if(dow===2||dow===4){if(o)a.push('DATSC lec 11:30','CS lec 1:00','ECON lec 2:30')}
+  else if(dow===3){if(m)a.push('MATH 137 lec 10:30','MATH 135 lec 2:30','MATH 135 tut/quiz 4:00')}
+  else if(dow===5){if(o)a.push('DATSC tut 9:30');if(m)a.push('MATH 137 lec 10:30');if(o)a.push('CS tut 11:30');if(m)a.push('MATH 135 lec 2:30')}
+  return a;
+}
+function renderExamsDefault(){
+  const tot=XC.map((k,i)=>EXD.reduce((s,r)=>s+r[1][i],0)),all=tot.reduce((a,b)=>a+b,0);
+  const cw=EXD.reduce((s,r)=>s+r[2].reduce((x,y)=>x+y[1],0),0);
+  const fins=I.filter(it=>it.type==='f');
+  let h='<div class="zhead"><div class="chead"><h1 class="ctitle big">Exam plan</h1><span class="cnote">Nov 26 to Dec 18</span><span class="prog" data-prog="exams"></span></div>';
+  h+='<p class="zname">FINAL EXAM STUDY SCHEDULE · '+hfmt(all)+' OF EXAM STUDY</p>';
+  h+='<p>Hours are split by each final’s weight and by how soon it is, so the early exams are front-loaded and the last two share Dec 15–18. Every day has at least 3 hours. Red days are exams, amber days are quizzes or due dates. Tick a day when you have done it; ticks are saved.</p>';
+  h+='<div class="gbar" role="img" aria-label="Study hours by course: '+esc(XC.map((k,i)=>XT[k]+' '+hfmt(tot[i])).join(', '))+'">'+XC.map((k,i)=>'<div style="flex:'+tot[i]+'" title="'+esc(XT[k]+' '+hfmt(tot[i]))+'">'+tot[i]+'</div>').join('')+'</div>';
+  h+='<div class="gkey">'+XC.map((k,i)=>'<span><b>'+hfmt(tot[i])+'</b> '+XT[k]+'</span>').join('')+'</div>';
+  h+='<div class="cstat">'+XC.map((k,i)=>{const f=fins.find(x=>x.c===k);return '<div><span>'+XT[k]+' · '+(f?fmtL(f.d):'')+'</span><b>'+hfmt(tot[i])+' of study</b><span>'+(f?esc(f.t)+' · '+esc(f.w)+' of grade':'')+'</span></div>'}).join('')+'</div>';
+  h+='<div class="links"><a href="#board">← Back to the board</a></div></div><div class="tl">';
+  EXD.forEach(r=>{
+    const d=dayOf(r[0]),isNow=d===TODAY,past=d<TODAY,its=I.filter(it=>it.d===d&&it.type!=='o');
+    const hasF=its.some(it=>it.type==='f'),hasD=its.some(it=>it.type==='q'||it.type==='a'||it.type==='t');
+    const sum=r[1].reduce((a,b)=>a+b,0),cws=r[2].reduce((a,b)=>a+b[1],0),cls=classesFor(d),key='ex-'+r[0];
+    h+='<div class="zrow'+(isNow?' now':'')+(past?' past':'')+(hasF?' exd':hasD?' due':'')+'"><div class="zw">'+fmtL(d)+(isNow?'<span class="tag">today</span>':'')+'</div><div class="zsp"><i></i></div><div class="zc"><div class="zcard">';
+    h+='<div class="xtop"><span class="xtot">'+hfmt(sum+cws)+' total</span><label class="it xdone"><input type="checkbox" data-k="'+key+'"'+(S.done[key]?' checked':'')+' aria-label="Mark done: '+fmtL(d)+'"><span class="tx">Done</span></label></div>';
+    its.forEach(it=>{const c=CK[it.c];h+='<div class="red"><span class="kind">'+kindOf(it)+'</span>'+esc(c.title+' · '+(it.cov?it.code+': '+it.cov:it.name))+((it.type==='t'||it.type==='f')?'<span class="wt">'+esc(it.w)+'</span>':'')+'<span class="d">'+(it.t?esc(it.t):'')+'</span></div>'});
+    const chips=XC.map((k,i)=>r[1][i]?'<span class="xchip">'+XT[k]+'<b>'+hfmt(r[1][i])+'</b></span>':'').join('');
+    if(chips)h+='<div class="xchips" aria-label="Exam study">'+chips+'</div>';
+    if(r[2].length)h+='<div class="xchips" aria-label="Coursework">'+r[2].map(x=>'<span class="xchip">'+esc(x[0])+'<b>'+hfmt(x[1])+'</b><span class="est">est.</span></span>').join('')+'</div>';
+    h+='<div class="xcls">'+(cls.length?'Classes: '+esc(cls.join(' · ')):'No classes')+'</div></div></div></div>';
+  });
+  h+='</div><div class="xnote"><p style="margin:14px 0 0"><b>How this was built</b></p><ul><li>Exam study is '+hfmt(all)+' in total, plus about '+hfmt(cw)+' of CS 135 A09/A10 and DATSC Case Study 3 work. The sizes of those three are my estimates.</li><li>Quiz prep counts inside that course’s exam hours.</li><li>Classes follow your weekly timetable until each course’s last lecture (MATH 135 and MATH 137 on Dec 7, the other three on Dec 8). Your calendar showed no shifts or other events in this window.</li><li>Weights and due dates are the same as on the board.</li></ul></div>';
+  vEx.innerHTML=h;updProg();
+}
+
+/* ---------- editable exam plan ---------- */
+const PLANMIN=3;
+function planCourses(){return XC.map(k=>({k:k,t:XT[k]})).concat(S.plan.courses.map(c=>({k:c.k,t:c.t,u:1,d:c.d,tm:c.tm})))}
+function xHrs(date,k){const o=S.plan.h[date+'|'+k];if(o!==undefined)return o;const i=XC.indexOf(k),r=EXD.find(x=>x[0]===date);return(i>=0&&r)?r[1][i]:0}
+function xCw(date){const r=EXD.find(x=>x[0]===date),base=(r?r[2]:[]).map((x,i)=>{const o=S.plan.h[date+'|cw'+i];return{id:'d'+i,l:x[0],h:o!==undefined?o:x[1],u:0}});return base.concat((S.plan.add[date]||[]).map(x=>({id:x.id,l:x.l,h:x.h,u:1})))}
+function xDay(date){return planCourses().reduce((s,c)=>s+xHrs(date,c.k),0)+xCw(date).reduce((s,c)=>s+c.h,0)}
+const clampH=v=>Math.max(0,Math.min(12,Math.round(v*2)/2));
+let xResetArm=false;
+function chk(k,t,date){return '<label class="it"><input type="checkbox" data-k="'+k+'"'+(S.done[k]?' checked':'')+' aria-label="Mark done: '+esc(t)+', '+fmtL(dayOf(date))+'"><span class="tx">'+esc(t)+'</span></label>'}
+function stepHTML(attr,v,t,date,rm){
+  const lab=t+', '+fmtL(dayOf(date));
+  return '<span class="xstep"><button type="button" '+attr+' data-xd="-0.5" aria-label="Less time: '+esc(lab)+'">−</button><b>'+hfmt(v)+'</b><button type="button" '+attr+' data-xd="0.5" aria-label="More time: '+esc(lab)+'">+</button></span>'+(rm||'');
+}
+function renderExams(){
+  const cs=planCourses(),tot=cs.map(c=>EXD.reduce((s,r)=>s+xHrs(r[0],c.k),0)),exam=tot.reduce((a,b)=>a+b,0);
+  const cwAll=EXD.reduce((s,r)=>s+xCw(r[0]).reduce((x,y)=>x+y.h,0),0);
+  const low=EXD.filter(r=>xDay(r[0])<PLANMIN).length;
+  const fins=I.filter(it=>it.type==='f');
+  let h='<div class="zhead"><div class="chead"><h1 class="ctitle big">Exam plan</h1><span class="cnote">Nov 26 to Dec 18</span><span class="prog" data-prog="exams"></span></div>';
+  h+='<p class="zname">'+hfmt(exam)+' OF STUDY + '+hfmt(cwAll)+' OF COURSEWORK'+(low?' · '+low+(low===1?' DAY':' DAYS')+' UNDER '+PLANMIN+' H':'')+'</p>';
+  h+='<p>Use − and + to move time in half-hour steps on any day, “+ task” to add something of your own, and “Add course” for anything new. Dashed chips are at 0 h. A day turns amber when it falls under '+PLANMIN+' h. Everything is saved.</p>';
+  const seg=cs.map((c,i)=>({c:c,v:tot[i]})).filter(x=>x.v>0);
+  h+='<div class="gbar" role="img" aria-label="Study hours by course: '+esc(cs.map((c,i)=>c.t+' '+hfmt(tot[i])).join(', '))+'">'+seg.map(x=>'<div style="flex:'+x.v+'" title="'+esc(x.c.t+' '+hfmt(x.v))+'">'+x.v+'</div>').join('')+'</div>';
+  h+='<div class="gkey">'+cs.map((c,i)=>'<span><b>'+hfmt(tot[i])+'</b> '+esc(c.t)+'</span>').join('')+'</div>';
+  h+='<div class="cstat">'+cs.map((c,i)=>{
+    let when='',sub='';
+    if(c.u){when=c.d?fmtL(dayOf(c.d)):'no exam date';sub=esc(c.tm||'')}
+    else{const f=fins.find(x=>x.c===c.k);when=f?fmtL(f.d):'';sub=f?esc(f.t)+' · '+esc(f.w)+' of grade':''}
+    return '<div><span>'+esc(c.t)+' · '+when+'</span><b>'+hfmt(tot[i])+' of study</b><span>'+sub+'</span>'+(c.u?' <button class="xrm" type="button" data-xdc="'+c.k+'" aria-label="Remove course '+esc(c.t)+'">Remove</button>':'')+'</div>';
+  }).join('')+'</div>';
+  h+='<form class="xf" data-kind="course" aria-label="Add a course"><input type="text" name="t" maxlength="30" placeholder="New course or topic" aria-label="Course name" required><input type="date" name="d" min="2026-11-26" max="2026-12-31" aria-label="Exam date (optional)"><input type="text" name="tm" maxlength="24" placeholder="Exam time (optional)" aria-label="Exam time"><button type="submit">Add course</button></form>';
+  h+='<div class="links"><a href="#board">← Back to the board</a><button class="pillbtn" type="button" data-xreset="1">'+(xResetArm?'Click again to reset everything':'Reset plan to default')+'</button></div></div><div class="tl">';
+  EXD.forEach(r=>{
+    const date=r[0],d=dayOf(date),isNow=d===TODAY,past=d<TODAY,its=I.filter(it=>it.d===d&&it.type!=='o');
+    const cx=S.plan.courses.filter(c=>c.d===date);
+    const hasF=its.some(it=>it.type==='f')||cx.length>0,hasD=its.some(it=>it.type==='q'||it.type==='a'||it.type==='t');
+    const sum=xDay(date),cls=classesFor(d),key='ex-'+date;
+    const subs=cs.filter(c=>xHrs(date,c.k)>0).map(c=>'ex-'+date+'-'+c.k).concat(xCw(date).filter(x=>x.h>0).map(x=>'exc-'+date+'-'+x.id)),sdone=subs.filter(k=>S.done[k]).length;
+    h+='<div class="zrow'+(isNow?' now':'')+(past?' past':'')+(hasF?' exd':hasD?' due':'')+'"><div class="zw">'+fmtL(d)+(isNow?'<span class="tag">today</span>':'')+'</div><div class="zsp"><i></i></div><div class="zc"><div class="zcard">';
+    h+='<div class="xtop"><span class="xtot'+(sum<PLANMIN?' low':'')+'">'+hfmt(sum)+' total</span>'+(subs.length?'<span class="xcls">'+sdone+' of '+subs.length+' ticked</span>':'')+'<label class="it xdone"><input type="checkbox" data-k="'+key+'"'+(S.done[key]?' checked':'')+' aria-label="Mark done: '+fmtL(d)+'"><span class="tx">Done</span></label></div>';
+    its.forEach(it=>{const c=CK[it.c];h+='<div class="red"><span class="kind">'+kindOf(it)+'</span>'+esc(c.title+' · '+(it.cov?it.code+': '+it.cov:it.name))+((it.type==='t'||it.type==='f')?'<span class="wt">'+esc(it.w)+'</span>':'')+'<span class="d">'+(it.t?esc(it.t):'')+'</span></div>'});
+    cx.forEach(c=>{h+='<div class="red"><span class="kind">exam</span>'+esc(c.t)+'<span class="d">'+esc(c.tm||'')+'</span></div>'});
+    h+='<div class="xchips" aria-label="Study time">'+cs.map(c=>{const v=xHrs(date,c.k);return '<span class="xchip'+(v?'':' z')+'">'+chk('ex-'+date+'-'+c.k,c.t,date)+stepHTML('data-xk="'+date+'|'+c.k+'"',v,c.t,date)+'</span>'}).join('')+'</div>';
+    const cw=xCw(date);
+    h+='<div class="xchips" aria-label="Coursework and tasks">'+cw.map(x=>{
+      const attr=x.u?'data-xa="'+date+'|'+x.id+'"':'data-xk="'+date+'|cw'+x.id.slice(1)+'"';
+      const rm=x.u?'<button class="xrm" type="button" data-xrm="'+date+'|'+x.id+'" aria-label="Remove '+esc(x.l)+'">✕</button>':'';
+      return '<span class="xchip'+(x.h?'':' z')+'">'+chk('exc-'+date+'-'+x.id,x.l,date)+(x.u?'':'<span class="est">est.</span>')+stepHTML(attr,x.h,x.l,date,rm)+'</span>';
+    }).join('')+'<button class="add" type="button" data-xadd="'+date+'">+ task</button></div>';
+    h+='<div class="xcls">'+(cls.length?'Classes: '+esc(cls.join(' · ')):'No classes')+'</div></div></div></div>';
+  });
+  h+='</div><div class="xnote"><p style="margin:14px 0 0"><b>About the defaults</b></p><ul><li>The starting hours split study by each final’s weight and how soon it is. Quiz prep counts inside that course’s exam hours.</li><li>The sizes of CS 135 A09/A10 and DATSC Case Study 3 are my estimates.</li><li>Classes follow your weekly timetable until each course’s last lecture (MATH 135 and MATH 137 on Dec 7, the other three on Dec 8).</li></ul></div>';
+  vEx.innerHTML=h;updProg();
+}
+function rerenderEx(focus){
+  const y=window.scrollY;renderExams();window.scrollTo(0,y);
+  if(focus){const el=vEx.querySelector(focus);if(el)el.focus()}
+}
+vEx.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const ds=b.dataset,P=S.plan;
+  if(ds.xreset){
+    if(!xResetArm){xResetArm=true;rerenderEx('[data-xreset]');return}
+    xResetArm=false;S.plan={h:{},add:{},courses:[]};persist();rerenderEx();return;
+  }
+  xResetArm=false;
+  if(ds.xk&&ds.xd){
+    const i=ds.xk.indexOf('|'),date=ds.xk.slice(0,i),k=ds.xk.slice(i+1),dl=parseFloat(ds.xd);
+    let cur;
+    if(k.slice(0,2)==='cw'){const it=xCw(date).find(x=>x.id==='d'+k.slice(2));cur=it?it.h:0}else cur=xHrs(date,k);
+    P.h[ds.xk]=clampH(cur+dl);persist();
+    rerenderEx('[data-xk="'+ds.xk+'"][data-xd="'+ds.xd+'"]');return;
+  }
+  if(ds.xa&&ds.xd){
+    const i=ds.xa.indexOf('|'),date=ds.xa.slice(0,i),id=ds.xa.slice(i+1),it=(P.add[date]||[]).find(x=>x.id===id);
+    if(it){it.h=clampH(it.h+parseFloat(ds.xd));persist()}
+    rerenderEx('[data-xa="'+ds.xa+'"][data-xd="'+ds.xd+'"]');return;
+  }
+  if(ds.xrm){
+    const i=ds.xrm.indexOf('|'),date=ds.xrm.slice(0,i),id=ds.xrm.slice(i+1);
+    P.add[date]=(P.add[date]||[]).filter(x=>x.id!==id);if(!P.add[date].length)delete P.add[date];
+    persist();rerenderEx();return;
+  }
+  if(ds.xdc){
+    P.courses=P.courses.filter(c=>c.k!==ds.xdc);
+    Object.keys(P.h).forEach(k=>{if(k.slice(-(ds.xdc.length+1))==='|'+ds.xdc)delete P.h[k]});
+    persist();rerenderEx();return;
+  }
+  if(ds.xadd){
+    const f=document.createElement('form');f.className='xf';f.dataset.kind='task';f.dataset.date=ds.xadd;
+    f.innerHTML='<input type="text" name="l" maxlength="40" placeholder="Task or topic" aria-label="New task" required><input type="number" name="h" min="0.5" max="12" step="0.5" value="1" aria-label="Hours"><button type="submit">Add</button><button type="button" data-xcancel="1" aria-label="Cancel">✕</button>';
+    b.replaceWith(f);f.elements.l.focus();return;
+  }
+  if(ds.xcancel){rerenderEx()}
+});
+vEx.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.matches&&el.matches('input[type=checkbox][data-k]')){const k=el.dataset.k;setTimeout(()=>rerenderEx('input[data-k="'+k+'"]'),0)}
+});
+vEx.addEventListener('submit',e=>{
+  const f=e.target.closest('.xf');if(!f)return;
+  e.preventDefault();xResetArm=false;
+  const P=S.plan,id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  if(f.dataset.kind==='course'){
+    const t=f.elements.t.value.trim();if(!t)return;
+    P.courses.push({k:'u'+id,t:t,d:f.elements.d.value||'',tm:f.elements.tm.value.trim()});
+  }else if(f.dataset.kind==='task'){
+    const l=f.elements.l.value.trim(),date=f.dataset.date;if(!l){rerenderEx();return}
+    (P.add[date]=P.add[date]||[]).push({id:id,l:l,h:clampH(parseFloat(f.elements.h.value)||1)});
+  }
+  persist();rerenderEx();
+});
+
+/* ---------- router ---------- */
+const tabs=document.getElementById('tabs');
+tabs.innerHTML='<a href="#board" data-v="board">Board</a><a href="#exams" data-v="exams">Exam plan</a>'+C.map(c=>'<a href="#'+c.id+'" data-v="'+c.id+'">'+esc(c.title)+'</a>').join('');
+const vBoard=document.getElementById('v-board');
+let view='board';
+function route(){
+  const id=(location.hash||'#board').slice(1),c=C.find(x=>x.id===id);
+  view=c?c.id:(id==='exams'?'exams':'board');
+  vEx.hidden=view!=='exams';
+  tabs.querySelectorAll('a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(view==='exams'){vBoard.hidden=true;cv.hidden=true;renderExams();window.scrollTo(0,0);const n=vEx.querySelector('.zrow.now');if(n)n.scrollIntoView({block:'center'});return}
+  if(c){vBoard.hidden=true;cv.hidden=false;renderCourse(c);window.scrollTo(0,0);const n=cv.querySelector('.zrow.now');if(n)n.scrollIntoView({block:'center'})}
+  else{cv.hidden=true;vBoard.hidden=false;renderBoard()}
+}
+function rerender(force){
+  if(!force&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.addf'))return;
+  const y=window.scrollY;
+  if(view==='board')renderBoard();else if(view==='exams')renderExams();else renderCourse(CK_ID[view]);
+  window.scrollTo(0,y);
+}
+const CK_ID={};C.forEach(c=>CK_ID[c.id]=c);
+window.addEventListener('hashchange',route);
+
+/* ---------- interactions ---------- */
+const main=document.getElementById('main');
+main.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.matches&&el.matches('input[type=checkbox][data-k]')){
+    if(el.checked)S.done[el.dataset.k]=true;else delete S.done[el.dataset.k];
+    persist();updProg();
+  }
+});
+main.addEventListener('click',e=>{
+  const add=e.target.closest('[data-add]');
+  if(add){
+    const f=document.createElement('form');f.className='addf';f.dataset.cell=add.dataset.add;
+    f.innerHTML='<input type="text" id="add-'+add.dataset.add+'" maxlength="60" placeholder="Topic or section" aria-label="New topic"><button type="submit">Add</button><button type="button" data-cancel="1" aria-label="Cancel">✕</button>';
+    add.replaceWith(f);f.querySelector('input').focus();return;
+  }
+  if(e.target.closest('[data-cancel]')){rerender(true);return}
+  const del=e.target.closest('[data-del]');
+  if(del){
+    const cell=del.dataset.del,id=del.dataset.id;
+    S.custom[cell]=(S.custom[cell]||[]).filter(x=>x.id!==id);
+    if(!S.custom[cell].length)delete S.custom[cell];
+    delete S.done[cell+'-u_'+id];
+    persist();rerender(true);
+  }
+});
+main.addEventListener('submit',e=>{
+  const f=e.target.closest('.addf');if(!f)return;
+  e.preventDefault();
+  const t=f.querySelector('input').value.trim();
+  if(t){
+    const cell=f.dataset.cell;
+    (S.custom[cell]=S.custom[cell]||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t});
+    persist();
+  }
+  rerender(true);
+});
+
+/* ---------- shared database ---------- */
+(async()=>{
+  try{
+    if(!window.claude||!window.claude.use){setStatus('local');return}
+    const db=await window.claude.use('db');
+    if(!db){setStatus('local');return}
+    ref=db.doc('board/progress');
+    const tm=setTimeout(()=>setStatus('local'),10000);
+    ref.onSnapshot(snap=>{
+      if(snap.metadata.hasPendingWrites)return;
+      if(!snap.metadata.fromCache)clearTimeout(tm);
+      if(snap.exists){
+        const d=snap.data()||{},n={done:JSON.parse(JSON.stringify(d.done||{})),custom:JSON.parse(JSON.stringify(d.custom||{})),plan:JSON.parse(JSON.stringify(d.plan||{h:{},add:{},courses:[]}))};
+        if(!dirty&&!saving&&JSON.stringify(n)!==JSON.stringify(S)){S=n;mirror();rerender()}
+        if(!snap.metadata.fromCache)setStatus('saved');
+      }else if(!snap.metadata.fromCache&&(Object.keys(S.done).length||Object.keys(S.custom).length)){persist()}
+    },()=>{clearTimeout(tm);setStatus('local')});
+  }catch(e){setStatus('local')}
+})();
+
+route();
+})();
+</script>
+
+</body></html>
