@@ -37,9 +37,9 @@ enum AIProviders {
         let weekLabel = TermCalendar(start: model.store.weekInterval(of: now).start, readingWeek: -1, examWeek: -1).weekLabel(0)
         return """
         Today is \(TimeCopy.format(now, "EEEE, MMMM d, yyyy")), \(TimeCopy.time(now)). This week is \(weekLabel) (\(week)).
-        You are the assistant inside CalMe, Sean's local planner. Read his planner and Apple Calendar with the calme tools:
+        You are the assistant inside CalMe, the user's local planner. Read their planner and Apple Calendar with the calme tools:
         get_day for one day, list_events for any range or to search event titles, list_items for tasks and graded work.
-        Any change you make is only proposed: Sean approves it in CalMe. Say briefly what you proposed and why.
+        Any change you make is only proposed: the user approves it in CalMe. Say briefly what you proposed and why.
         Keep answers short and concrete. Dates are local; use YYYY-MM-DD.
         """
     }
@@ -53,7 +53,7 @@ extension AppModel {
             case .result(let data): return String(decoding: data, as: UTF8.self)
             case .proposed(let change):
                 pendingProposals.append(change)
-                return "Proposed: \(change.summary). Waiting for Sean to approve it."
+                return "Proposed: \(change.summary). Waiting for your approval."
             }
         } catch {
             return "Error: \(error.localizedDescription)"

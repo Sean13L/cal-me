@@ -10,11 +10,11 @@ public struct NotionImportReport: Equatable, Sendable {
 /// Imports a Notion "Markdown & CSV" export of the Student Planner. Re-runnable: it never
 /// moves a status backward and never touches blocks scheduled in CalMe.
 public enum NotionImporter {
-    /// Course renames and dropped courses from Sean's term.
-    static let courseAliases: [String: String?] = ["EC 120": "ECON 101", "BU 111": nil]
-
     @MainActor
-    public static func importExport(folder: URL, into store: PlannerStore, today: Date = Date()) throws -> NotionImportReport {
+    /// `aliases` renames courses (old code: new code, or nil to drop that course). None by default: one person's
+    /// renames would rename or hide other people's real courses.
+    public static func importExport(folder: URL, into store: PlannerStore, today: Date = Date(),
+                                    aliases: [String: String?] = [:]) throws -> NotionImportReport {
         var report = NotionImportReport()
         var seen: [String: Int] = [:] // repeated titles in one export stay separate items
         let files = (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? []
@@ -23,9 +23,9 @@ public enum NotionImporter {
             let rows = CSV.parse(try String(contentsOf: csv, encoding: .utf8))
             guard let header = rows.first.map({ Set($0.keys) }) else { continue }
             if header.contains("Course") && header.contains("Type") {
-                for row in rows { importDeadline(row, store: store, report: &report, seen: &seen) }
+                for row in rows { importDeadline(row, store: store, report: &report, seen: &seen, aliases: aliases) }
             } else if header.contains("Task name") {
-                for row in rows { importTodo(row, store: store, report: &report, seen: &seen, today: today) }
+                for row in rows { importTodo(row, store: store, report: &report, seen: &seen, today: today, aliases: aliases) }
             }
         }
         for md in files where md.pathExtension == "md" { importCoursePage(md, store: store) }
@@ -48,9 +48,10 @@ public enum NotionImporter {
     // MARK: Rows
 
     @MainActor
-    private static func importDeadline(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int]) {
+    private static func importDeadline(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int],
+                                       aliases: [String: String?]) {
         let title = (row["Name"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, let laneCode = resolveLane(row["Course"] ?? "") else { report.skipped += 1; return }
+        guard !title.isEmpty, let laneCode = resolveLane(row["Course"] ?? "", aliases: aliases) else { report.skipped += 1; return }
         let due = parseDate(row["Date"] ?? "")
         let kind = kindFor(row["Type"] ?? "")
         let status = statusFor(row["Status"] ?? "")
@@ -77,11 +78,12 @@ public enum NotionImporter {
     }
 
     @MainActor
-    private static func importTodo(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int], today: Date) {
+    private static func importTodo(_ row: [String: String], store: PlannerStore, report: inout NotionImportReport, seen: inout [String: Int], today: Date,
+                                   aliases: [String: String?]) {
         let title = (row["Task name"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { report.skipped += 1; return }
         let due = parseDate(row["Due date"] ?? "")
-        upsert(title: title, laneCode: CourseCode.normalize(title).flatMap(resolveLane), store: store, report: &report, seen: &seen) { item in
+        upsert(title: title, laneCode: CourseCode.normalize(title).flatMap { resolveLane($0, aliases: aliases) }, store: store, report: &report, seen: &seen) { item in
             item.kind = .task
             // Undated Notion to-dos land in this week's checklist.
             item.due = due?.date ?? Calendar.current.startOfDay(for: today); item.dueHasTime = due?.hasTime ?? false
@@ -106,7 +108,7 @@ public enum NotionImporter {
                 apply(item)
                 return
             }
-            // Re-import: Sean's edits win. Status only moves forward; empty fields get filled; nothing else changes.
+            // Re-import: the user's edits win. Status only moves forward; empty fields get filled; nothing else changes.
             let old = (item.title, item.lane, item.kind, item.weight, item.notes, item.due, item.dueHasTime,
                        item.blockStart, item.blockMinutes, item.scope)
             apply(item)
@@ -144,9 +146,9 @@ public enum NotionImporter {
         return csvs.filter { !alls.contains($0.lastPathComponent) }
     }
 
-    static func resolveLane(_ raw: String) -> String? {
+    static func resolveLane(_ raw: String, aliases: [String: String?] = [:]) -> String? {
         guard let code = CourseCode.normalize(raw) else { return nil }
-        if let alias = courseAliases[code] { return alias }
+        if let alias = aliases[code] { return alias }
         return code
     }
 

@@ -34,7 +34,7 @@ import Foundation
                 "protocolVersion": params?["protocolVersion"] as? String ?? "2025-06-18",
                 "capabilities": ["tools": [String: Any]()],
                 "serverInfo": ["name": "calme", "version": CalMeCore.version],
-                "instructions": "CalMe is Sean's local planner: his classes, term map, tasks and graded work. Dates are local; use YYYY-MM-DD.",
+                "instructions": "CalMe is the user's local planner: their classes, term map, tasks and graded work. Dates are local; use YYYY-MM-DD.",
             ])
         case "ping":
             return reply(id: id, result: [String: Any]())
@@ -51,7 +51,7 @@ import Foundation
                     return reply(id: id, result: content(String(decoding: data, as: UTF8.self), isError: false))
                 case .proposed(let change):
                     onPropose(change)
-                    return reply(id: id, result: content("Proposed: \(change.summary). Waiting for Sean to approve it in CalMe.", isError: false))
+                    return reply(id: id, result: content("Proposed: \(change.summary). Waiting for the user to approve it in CalMe.", isError: false))
                 }
             } catch {
                 return reply(id: id, result: content(error.localizedDescription, isError: true))

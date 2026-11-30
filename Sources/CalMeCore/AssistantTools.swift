@@ -51,10 +51,10 @@ public enum ToolError: Error, Equatable, LocalizedError {
         let dateTime: [String: Any] = ["type": "string", "description": "Local date YYYY-MM-DD or date-time YYYY-MM-DDTHH:MM"]
         let id: [String: Any] = ["type": "string", "description": "Item id from list_items or get_day"]
         return [
-            spec("get_day", "Sean's classes, timed blocks, day tasks and graded work for one day.", ["date": date], ["date"]),
+            spec("get_day", "The user's classes, timed blocks, day tasks and graded work for one day.", ["date": date], ["date"]),
             spec("list_events", "Apple Calendar events between two dates (inclusive, up to 180 days): classes, tests, club and personal events, with their calendar. Optional query matches titles, like \"MTHEL\" or \"midterm\".",
                  ["from": date, "to": date, "query": ["type": "string", "description": "Words to find in event titles"]], ["from", "to"]),
-            spec("list_items", "Tasks and graded items due between two dates (inclusive), optionally for one course like \"MATH 137\".",
+            spec("list_items", "Tasks and graded items due between two dates (inclusive), optionally for one course like \"MATH 101\".",
                  ["from": date, "to": date, "lane": ["type": "string"]], ["from", "to"]),
             spec("get_course", "A course's meeting times, grade weights, rules, and upcoming graded items.", ["code": ["type": "string"]], ["code"]),
             spec("create_item", "Add a task. Without a due date it goes on today's to-dos.",

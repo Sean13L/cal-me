@@ -260,18 +260,11 @@ private struct DataSettings: View {
                 Text("For the Claude app, add that line under \"mcpServers\" in Settings › Developer › Edit Config. ChatGPT can use it too if your version supports local MCP servers.")
                     .font(.callout).foregroundStyle(.secondary)
             } } else { Section("Bring things in") {
-                Button("Load the Fall 2026 sample term") {
-                    do { try SeedImporter.importBundledSeed(into: model.store); model.changed(); message = "Loaded the Fall 2026 term map." }
-                    catch { message = "The sample term couldn't load: \(error.localizedDescription)" }
-                }
-                .disabled(model.store.terms().contains { $0.name == "Fall 2026" })
-                Text("A full University of Waterloo term with five courses, every lecture topic and graded item. Useful to see how CalMe works.")
-                    .font(.callout).foregroundStyle(.secondary)
                 Button("Import Notion export…") { importing = true }
                 Text("In Notion: ••• › Export › Markdown & CSV, include subpages. Pick the .zip or its folder. Safe to run again.")
                     .font(.callout).foregroundStyle(.secondary)
                 Button("Convert all-day course events to tasks", action: convertAllDay)
-                Text("Turns all-day calendar events that start with a course code (like \"CS135 A09 Q1,2\") into tickable tasks.")
+                Text("Turns all-day calendar events that start with a course code (like \"CS101 A1 Q1,2\") into tickable tasks.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section("Your data") {

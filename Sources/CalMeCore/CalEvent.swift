@@ -47,7 +47,7 @@ extension CalEvent {
         }
     }
 
-    /// "MATH137 - LEC 005" → "MATH137 lecture", "MTHEL298 - SEM 003" → "MTHEL298 seminar"; anything else unchanged.
+    /// "MATH101 - LEC 001" → "MATH101 lecture", "MTHEL298 - SEM 003" → "MTHEL298 seminar"; anything else unchanged.
     public var displayTitle: String {
         guard let m = title.firstMatch(of: classPattern), let c = classComponents[m.2.uppercased()] else { return title }
         return "\(m.1.replacing(" ", with: "")) \(c)"

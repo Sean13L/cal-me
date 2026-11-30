@@ -260,7 +260,7 @@ struct MenuBarPanel: View {
     var body: some View {
         let _ = model.revision
         VStack(alignment: .leading, spacing: 8) {
-            TextField("Add a to-do, like CS135 A10 Q1 tue 2pm", text: $text)
+            TextField("Add a to-do, like CS101 A1 Q1 tue 2pm", text: $text)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { confirmation = model.quickAdd(text); text = "" }
             if !confirmation.isEmpty { Text(confirmation).font(.body(11)).foregroundStyle(Ink.muted) }

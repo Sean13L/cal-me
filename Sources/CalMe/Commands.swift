@@ -5,6 +5,10 @@ struct CalMeCommands: Commands {
     let model: AppModel
 
     var body: some Commands {
+        // Where Mac apps keep it: under About in the app menu.
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") { Task { await model.checkForUpdate(userInitiated: true) } }
+        }
         CommandGroup(replacing: .newItem) {
             Button("New To-do") { model.newTodo() }.keyboardShortcut("n")
             Button("New Event…") {

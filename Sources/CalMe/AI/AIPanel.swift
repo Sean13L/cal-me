@@ -41,7 +41,7 @@ struct AIPanel: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         if transcript.isEmpty {
-                            Text("Try \"plan tomorrow around my classes, I need 2 h for A09\" or \"what's left for MATH 137 before the final?\"")
+                            Text("Try \"plan tomorrow around my classes, I need 2 h for my essay\" or \"what's left in my calculus course before the final?\"")
                                 .font(.body(14)).foregroundStyle(Ink.muted)
                         }
                         ForEach(transcript.indices, id: \.self) { i in

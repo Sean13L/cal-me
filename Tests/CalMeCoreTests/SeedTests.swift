@@ -3,11 +3,14 @@ import Foundation
 import SwiftData
 @testable import CalMeCore
 
+/// The Fall 2026 term: personal data, kept with the tests and never shipped in the app.
+let termFixture = Bundle.module.url(forResource: "Fixtures", withExtension: nil)!.appending(path: "fall2026.json")
+
 @MainActor
 func seededStore() throws -> PlannerStore {
     let container = try makeContainer(inMemory: true)
     let store = PlannerStore(context: ModelContext(container))
-    try SeedImporter.importBundledSeed(into: store)
+    try SeedImporter.importSeed(from: termFixture, into: store)
     retainedContainers.append(container)
     return store
 }
@@ -45,7 +48,7 @@ struct SeedTests {
     @Test func seedIsIdempotent() throws {
         let store = try seededStore()
         let before = store.allItems().count
-        try SeedImporter.importBundledSeed(into: store)
+        try SeedImporter.importSeed(from: termFixture, into: store)
         #expect(store.allItems().count == before)
         #expect(store.lanes(in: try #require(store.currentTerm(now: d("2026-11-29")))).count == 5)
     }

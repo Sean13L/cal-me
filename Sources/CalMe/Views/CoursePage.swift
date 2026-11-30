@@ -157,7 +157,7 @@ private struct LaneEditor: View {
                 ColourSwatches(lane: lane)
             }
             if lane.kind == .course {
-                TextField("Meets", text: $lane.meeting, prompt: Text("Like Lectures Mon Wed Fri 10:30, MC 2066"))
+                TextField("Meets", text: $lane.meeting, prompt: Text("Like Lectures Mon Wed Fri 10:30, Room 101"))
                 TextField("Grade weights", text: $grades, prompt: Text("Like Assignments 20%, Midterm 30%, Final 50%"))
                     .onChange(of: grades) { lane.grades = GradePart.parse(grades) }
                 LabeledContent("Rules to remember") {

@@ -57,6 +57,39 @@ import CalMeCore
     var selectedEventID: String?
     /// Something that went wrong, shown in the header until dismissed.
     var lastError: String?
+    /// A newer CalMe on GitHub, shown as a banner until downloaded, skipped or dismissed.
+    var availableUpdate: AppRelease?
+    /// The answer to Check for Updates when there's nothing to offer ("You're up to date", "Couldn't check").
+    var updateNote: String?
+
+    /// This build's version; nil when run outside the app bundle (swift run), which never checks.
+    static var appVersion: String? { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String }
+
+    /// Asks GitHub for the latest release. Automatic checks run at most once a day, stay silent on failure and
+    /// respect Skip This Version; Check for Updates… always runs and always answers.
+    /// GitHub sees only this request (the Mac's IP and "CalMe" as the client), nothing from the planner.
+    func checkForUpdate(userInitiated: Bool = false) async {
+        guard let current = Self.appVersion else { return }
+        let defaults = UserDefaults.standard
+        if !userInitiated, let last = defaults.object(forKey: "lastUpdateCheck") as? Date, Date().timeIntervalSince(last) < 86_400 { return }
+        var request = URLRequest(url: UpdateCheck.latestReleaseURL, timeoutInterval: 10)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("CalMe", forHTTPHeaderField: "User-Agent")  // GitHub requires one; nothing identifying
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            defaults.set(Date(), forKey: "lastUpdateCheck")
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let release = status == 200 ? UpdateCheck.newer(than: current, json: data) : nil
+            if let release, userInitiated || defaults.string(forKey: "skippedVersion") != release.version {
+                availableUpdate = release; updateNote = nil
+            } else if userInitiated {
+                updateNote = status == 404 ? "No CalMe releases are published yet." : status == 200
+                    ? "You're up to date (CalMe \(current))." : "Couldn't check for updates (GitHub answered \(status))."
+            }
+        } catch {
+            if userInitiated { updateNote = "Couldn't check for updates: \(error.localizedDescription)" }
+        }
+    }
     /// Bumped by ⌘N and the top bar's +; Today opens a new to-do line when it changes.
     var newTodoRequest = 0
     var inspecting: Item?
@@ -319,7 +352,7 @@ import CalMeCore
         changed()
         let found = detected.count
         if found == 0 && todos == 0 {
-            return "No classes with course codes (like \"MATH137 - LEC 005\") between \(TimeCopy.format(range.start, "MMM d")) and \(TimeCopy.format(range.end, "MMM d"))."
+            return "No classes with course codes (like \"MATH101 - LEC 001\") between \(TimeCopy.format(range.start, "MMM d")) and \(TimeCopy.format(range.end, "MMM d"))."
         }
         return "Found \(found) course\(found == 1 ? "" : "s") (\(added) new)" + (todos > 0 ? ", and \(todos) all-day course events as to-dos." : ".")
     }

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// A course found in Apple Calendar class events ("MATH137 - LEC 005"), with when it meets.
+/// A course found in Apple Calendar class events ("MATH101 - LEC 001"), with when it meets.
 public struct DetectedCourse: Equatable, Sendable {
     public var code: String
     public var meeting: String
@@ -68,7 +68,7 @@ public enum SyllabusImport {
     /// The instructions sent with the syllabus text. The reply must be JSON only.
     public static let instructions = """
     Read the course outline below and reply with JSON only, no prose and no code fences: an array with one object per course:
-    [{"code": "MATH 137", "name": "Calculus 1", "meeting": "Lectures Mon Wed Fri 10:30 am, MC 2066",
+    [{"code": "MATH 101", "name": "Calculus", "meeting": "Lectures Mon Wed Fri 10:30 am, Room 101",
       "weights": [{"name": "Assignments", "percent": 20}],
       "rules": "short policies worth remembering (missed work, late penalties, AI use)",
       "materials": [{"title": "Textbook: Calculus, Stewart 9e", "url": "https://..."}],

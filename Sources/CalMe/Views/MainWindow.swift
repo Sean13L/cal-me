@@ -30,6 +30,27 @@ struct MainWindow: View {
                         }
                         .padding(.horizontal, 20).padding(.bottom, 6)
                     }
+                    if let update = model.availableUpdate {
+                        HStack(spacing: 10) {
+                            Image(systemName: "arrow.down.circle.fill").foregroundStyle(Ink.accent).accessibilityHidden(true)
+                            Text("CalMe \(update.version) is available. You have \(AppModel.appVersion ?? "an older version").").font(.body(12))
+                            Spacer()
+                            // Opens the release page; replacing the app is up to the user (no Sparkle: no third-party dependencies).
+                            Button("Download") { NSWorkspace.shared.open(update.url); model.availableUpdate = nil }.buttonStyle(InkButtonStyle())
+                            Button("Skip This Version") {
+                                UserDefaults.standard.set(update.version, forKey: "skippedVersion"); model.availableUpdate = nil
+                            }.buttonStyle(.borderless)
+                            Button("Later") { model.availableUpdate = nil }.buttonStyle(.borderless)
+                        }
+                        .padding(.horizontal, 20).padding(.bottom, 6)
+                    } else if let note = model.updateNote {
+                        HStack {
+                            Text(note).font(.body(12)).foregroundStyle(Ink.muted)
+                            Spacer()
+                            Button("Dismiss") { model.updateNote = nil }.buttonStyle(.borderless)
+                        }
+                        .padding(.horizontal, 20).padding(.bottom, 6)
+                    }
                     Group {
                         switch model.page {
                         case .today: TodayPage()

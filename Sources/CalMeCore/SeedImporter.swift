@@ -1,6 +1,7 @@
 import Foundation
 
-/// Loads the bundled Fall 2026 term map (courses, graded items, lecture sections). Safe to run repeatedly.
+/// Loads a term map file (courses, graded items, lecture sections). Safe to run repeatedly.
+/// The app ships none: the Fall 2026 term is personal data and lives only in the test fixtures.
 public enum SeedImporter {
     struct Seed: Decodable {
         struct TermDTO: Decodable { let name: String; let start: String; let readingWeek: Int; let examWeek: Int }
@@ -18,8 +19,7 @@ public enum SeedImporter {
     }
 
     @MainActor
-    public static func importBundledSeed(into store: PlannerStore) throws {
-        let url = try require(CalMeCore.bundle.url(forResource: "fall2026", withExtension: "json"))
+    public static func importSeed(from url: URL, into store: PlannerStore) throws {
         let seed = try JSONDecoder().decode(Seed.self, from: Data(contentsOf: url))
         try apply(seed, to: store)
     }

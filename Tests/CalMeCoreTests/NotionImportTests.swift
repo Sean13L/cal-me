@@ -2,6 +2,8 @@ import Testing
 import Foundation
 @testable import CalMeCore
 
+/// The fixture export's own course renames (a personal term), passed in the way any user's would be.
+private let termAliases: [String: String?] = ["EC 120": "ECON 101", "BU 111": nil]
 private var fixtureFolder: URL { Bundle.module.url(forResource: "Fixtures", withExtension: nil)!.appending(path: "notion") }
 
 @MainActor
@@ -16,7 +18,7 @@ struct NotionImportTests {
 
     @Test func utcDueBecomesLocalTuesday() throws {
         let store = try emptyStore()
-        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store)
+        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, aliases: termAliases)
         let a09 = try #require(store.allItems().first { $0.title == "Assignment A09 Due" })
         #expect(a09.due == d("2026-12-01 21:00"))
         #expect(a09.dueHasTime)
@@ -26,7 +28,7 @@ struct NotionImportTests {
 
     @Test func textDateParsesLocal() throws {
         let store = try emptyStore()
-        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store)
+        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, aliases: termAliases)
         let q9 = try #require(store.allItems().first { $0.title == "Quiz 9" })
         #expect(q9.due == d("2026-11-30 17:30"))
         #expect(q9.status == .doing)
@@ -34,24 +36,24 @@ struct NotionImportTests {
 
     @Test func todoUndatedGoesToThisWeek() throws {
         let store = try emptyStore()
-        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, today: d("2026-11-29 11:00"))
+        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, today: d("2026-11-29 11:00"), aliases: termAliases)
         #expect(store.weekList(weekOf: d("2026-11-29")).map(\.title).contains("MATH137 4.5 - 4.7 Chapter Problems"))
     }
 
     @Test func emptyTitleAndDroppedCourseSkipped() throws {
         let store = try emptyStore()
-        let report = try NotionImporter.importExport(folder: fixtureFolder, into: store)
+        let report = try NotionImporter.importExport(folder: fixtureFolder, into: store, aliases: termAliases)
         #expect(report.skipped == 2) // empty-title todo + BU111 row
         #expect(report.created == 5)
     }
 
     @Test func reimportKeepsLocalDoneAndBlock() throws {
         let store = try emptyStore()
-        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store)
+        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, aliases: termAliases)
         let a09 = try #require(store.allItems().first { $0.title == "Assignment A09 Due" })
         a09.status = .done
         a09.blockStart = d("2026-11-30 09:00"); a09.blockMinutes = 120
-        let second = try NotionImporter.importExport(folder: fixtureFolder, into: store)
+        let second = try NotionImporter.importExport(folder: fixtureFolder, into: store, aliases: termAliases)
         #expect(second.created == 0)
         #expect(a09.status == .done)
         #expect(a09.blockStart == d("2026-11-30 09:00") && a09.blockMinutes == 120)
@@ -60,7 +62,7 @@ struct NotionImportTests {
     @Test func mergesWithTermMapItem() throws {
         let store = try seededStore()
         let before = store.allItems().count
-        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store)
+        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, aliases: termAliases)
         let q9 = try #require(store.allItems().first { $0.lane?.code == "MATH 137" && $0.code == "Q9" })
         #expect(q9.status == .doing)
         // Quiz 9, A09 and Term Test 3 merge into the seed; only the 2 todos are new.
@@ -69,7 +71,7 @@ struct NotionImportTests {
 
     @Test func coursePageRulesImported() throws {
         let store = try seededStore()
-        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store)
+        _ = try NotionImporter.importExport(folder: fixtureFolder, into: store, aliases: termAliases)
         #expect(store.lane(code: "MATH 137")?.rules.contains("no documentation means a mark of zero") == true)
     }
 
