@@ -105,8 +105,9 @@ struct ItemInspector: View {
     }
 }
 
-/// An add line that, like a new event in Apple Calendar, opens a small details popover on what was just added:
-/// course, type, date and time, weight, notes. Edits apply as you make them; Return or Done closes it.
+/// "+ Add a to-do": like a new event in Apple Calendar, clicking it makes the task and opens its details popover
+/// straight away, title first. Edits apply as you make them; Return or Done closes it. Closed with no title, the
+/// task is thrown away.
 struct AddWithDetails: View {
     @Environment(AppModel.self) private var model
     let prompt: String
@@ -116,12 +117,38 @@ struct AddWithDetails: View {
     @State private var added: Item?
 
     var body: some View {
-        // The line stays shown while its popover is open.
-        InlineAdd(prompt: prompt, focusRequest: focusRequest, reveal: added != nil ? true : reveal) { added = make($0) }
-            .popover(item: $added, arrowEdge: .trailing) { item in
-                QuickDetails(item: item) { added = nil }.environment(model)
+        let shown = added != nil || (reveal ?? true) // stays shown while its popover is open
+        Button { open() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.accent).frame(width: 26)
+                Text(prompt).font(.body(14)).foregroundStyle(Ink.muted)
+                Spacer(minLength: 0)
             }
-            .onChange(of: added) { if added == nil { model.changed() } }
+            .frame(minHeight: 28)
+            .padding(.horizontal, 2) // same inset as CheckRow, so + lines up under the tick boxes
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverHighlight()
+        .opacity(shown ? 1 : 0) // hidden lines still take a click, so the row works the moment it appears
+        .animation(.easeOut(duration: 0.12), value: shown)
+        .popover(item: $added, arrowEdge: .trailing) { item in
+            QuickDetails(item: item) { added = nil }.environment(model)
+        }
+        .onChange(of: focusRequest) { open() }
+        .onChange(of: added) { old, new in
+            guard new == nil, let old, !old.isDeleted, old.modelContext != nil else { return } // Delete in the popover got there first
+            let title = old.title.trimmingCharacters(in: .whitespaces)
+            if title.isEmpty { model.delete(old); return }
+            // Typed after the task was made, so pick up a course code in the title now ("MATH 137 problems").
+            if old.lane == nil { old.lane = CourseCode.normalize(title).flatMap(model.store.lane(code:)) }
+            model.changed()
+        }
+    }
+
+    private func open() {
+        guard added == nil else { return }
+        withAnimation(.easeOut(duration: 0.2)) { added = make("") }
     }
 }
 
@@ -131,6 +158,7 @@ struct QuickDetails: View {
     @Environment(AppModel.self) private var model
     @Bindable var item: Item
     let done: () -> Void
+    @FocusState private var titleFocused: Bool
 
     var body: some View {
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }
@@ -143,8 +171,9 @@ struct QuickDetails: View {
                 RoundedRectangle(cornerRadius: 2).fill(graded ? Ink.red : Ink.lane(item.lane?.colorHex)).frame(width: 4)
                 VStack(spacing: 8) {
                     PopoverCard {
-                        TextField("Title", text: $item.title).font(.system(size: 18, weight: .semibold)).textFieldStyle(.plain)
+                        TextField("Title", text: $item.title, prompt: Text("New To-do")).font(.system(size: 18, weight: .semibold)).textFieldStyle(.plain)
                             .foregroundStyle(graded ? Ink.red : Ink.fg)
+                            .focused($titleFocused)
                             .onSubmit(done)
                     }
                     PopoverCard {
@@ -204,5 +233,6 @@ struct QuickDetails: View {
         .font(.body(13))
         .padding(14)
         .frame(width: 330)
+        .onAppear { if item.title.isEmpty { titleFocused = true } }
     }
 }
