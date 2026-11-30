@@ -69,7 +69,20 @@ struct CheckRow: View {
                     ForEach(Self.moveChoices(from: .now), id: \.day) { choice in
                         Button(choice.label) { move(movable, to: choice.day) }
                     }
+                    Divider()
+                    Button("Someday") { model.store.moveToSomeday(movable); model.picked = []; model.changed() }
                 }
+                Menu("Wait Until") {
+                    ForEach(Self.moveChoices(from: .now), id: \.day) { choice in
+                        Button(choice.label) { model.store.wait(movable, until: choice.day); model.picked = []; model.changed() }
+                    }
+                }
+                Menu("Takes") {
+                    ForEach(Self.estimates, id: \.self) { m in
+                        Button(Self.duration(m)) { movable.forEach { $0.blockMinutes = m }; model.changed() }
+                    }
+                }
+                Button("Block Time") { Task { await model.autoBlock(movable) } }
             }
             if targets.count == 1, item.blockStart != nil { Button("Remove time block") { model.store.unschedule(id: item.id); model.changed() } }
             Button(targets.count > 1 ? "Delete \(targets.count) Tasks" : "Delete", role: .destructive) {
@@ -94,6 +107,13 @@ struct CheckRow: View {
         model.store.moveToDay(items, day: day)
         model.picked = []
         model.changed()
+    }
+
+    static let estimates = [15, 30, 45, 60, 90, 120, 180]
+    /// 90 → "1h 30m".
+    static func duration(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        return h == 0 ? "\(m)m" : m == 0 ? "\(h)h" : "\(h)h \(m)m"
     }
 
     /// Tomorrow, each day of the coming week by name, next week and the week after.

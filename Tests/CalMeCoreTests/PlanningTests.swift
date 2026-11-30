@@ -64,4 +64,10 @@ struct PlanningTests {
         b.setDone(false)
         #expect(b.completedAt == nil)
     }
+
+    @Test func typedDateAlone() {
+        let r = QuickAddParser.parse("fri 3pm", now: d("2026-11-30 12:00"), knownLanes: [])
+        #expect(r.due == d("2026-12-04 15:00") && r.dueHasTime)
+        #expect(QuickAddParser.parse("tomorrow", now: d("2026-11-30 12:00"), knownLanes: []).due == d("2026-12-01"))
+    }
 }

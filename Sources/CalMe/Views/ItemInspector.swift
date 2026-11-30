@@ -122,6 +122,10 @@ struct AddWithDetails: View {
             HStack(spacing: 8) {
                 Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.accent).frame(width: 26)
                 Text(prompt).font(.body(14)).foregroundStyle(Ink.muted)
+                    // Anchored to the words, not the whole row, so it opens beside the new task, not off at the far edge.
+                    .popover(item: $added, arrowEdge: .trailing) { item in
+                        QuickDetails(item: item) { added = nil }.environment(model)
+                    }
                 Spacer(minLength: 0)
             }
             .frame(minHeight: 28)
@@ -132,9 +136,6 @@ struct AddWithDetails: View {
         .hoverHighlight()
         .opacity(shown ? 1 : 0) // hidden lines still take a click, so the row works the moment it appears
         .animation(.easeOut(duration: 0.12), value: shown)
-        .popover(item: $added, arrowEdge: .trailing) { item in
-            QuickDetails(item: item) { added = nil }.environment(model)
-        }
         .onChange(of: focusRequest) { open() }
         .onChange(of: added) { old, new in
             guard new == nil, let old, !old.isDeleted, old.modelContext != nil else { return } // Delete in the popover got there first
@@ -159,6 +160,7 @@ struct QuickDetails: View {
     @Bindable var item: Item
     let done: () -> Void
     @FocusState private var titleFocused: Bool
+    @State private var typedDate = ""
 
     var body: some View {
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }
@@ -177,6 +179,10 @@ struct QuickDetails: View {
                             .onSubmit(done)
                     }
                     PopoverCard {
+                        // Plain English, read by the same parser as quick add: "fri 3pm", "tomorrow", "dec 4 1h".
+                        TextField("Date", text: $typedDate, prompt: Text("Type a date, like fri 3pm"))
+                            .textFieldStyle(.plain)
+                            .onSubmit(applyTypedDate)
                         if item.due != nil {
                             HStack(spacing: 6) {
                                 DatePicker("Due", selection: due, displayedComponents: .date).labelsHidden()
@@ -220,6 +226,22 @@ struct QuickDetails: View {
                 }
             }
             PopoverCard {
+                HStack {
+                    Picker("Takes", selection: Binding(get: { item.blockMinutes }, set: { item.blockMinutes = $0 })) {
+                        Text("No estimate").tag(0)
+                        ForEach(CheckRow.estimates, id: \.self) { Text(CheckRow.duration($0)).tag($0) }
+                    }
+                    .fixedSize()
+                    Spacer()
+                    Button(item.blockStart == nil ? "Block Time" : "Re-block") { Task { await model.autoBlock([item]) } }
+                        .buttonStyle(.link)
+                        .help("Finds the first free stretch that day, around your classes and events")
+                }
+                if let start = item.blockStart {
+                    Text("Blocked \(TimeCopy.format(start, "EEE MMM d")), \(TimeCopy.time(start))").font(.body(12)).foregroundStyle(Ink.muted)
+                }
+            }
+            PopoverCard {
                 TextField("Notes", text: $item.notes, prompt: Text("Add Notes"), axis: .vertical).textFieldStyle(.plain).lineLimit(1...5)
             }
             HStack {
@@ -234,5 +256,15 @@ struct QuickDetails: View {
         .padding(14)
         .frame(width: 330)
         .onAppear { if item.title.isEmpty { titleFocused = true } }
+    }
+
+    private func applyTypedDate() {
+        let r = QuickAddParser.parse(typedDate, now: Date(), knownLanes: [])
+        guard let due = r.due else { typedDate = ""; return }
+        item.due = due
+        item.dueHasTime = r.dueHasTime
+        if item.scope == .someday { item.scope = .day }
+        if let m = r.blockMinutes { item.blockMinutes = m }
+        typedDate = ""
     }
 }

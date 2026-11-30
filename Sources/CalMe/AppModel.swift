@@ -410,6 +410,24 @@ import CalMeCore
         selectedEventID = nil
     }
 
+    /// Blocks each item for its estimate (an hour if none) in the first free stretch of its day, around classes,
+    /// events and other blocks. Undated or overdue items go today, from now on. Returns how many found room.
+    @discardableResult
+    func autoBlock(_ items: [Item]) async -> Int {
+        let cal = Calendar.current
+        var placed = 0
+        for item in items {
+            item.blockStart = nil // its old block shouldn't count as busy
+            let day = item.due.map { max($0, Date()) } ?? Date()
+            let interval = cal.dateInterval(of: .day, for: day)!
+            let events = await classes.events(in: interval)
+            if store.autoBlock(item, day: day, events: events, after: cal.isDateInToday(day) ? Date() : interval.start) != nil { placed += 1 }
+        }
+        if placed < items.count { lastError = items.count == 1 ? "No free stretch left that day for “\(items[0].title)”." : "\(items.count - placed) of \(items.count) tasks didn't fit; drag them onto the calendar." }
+        changed()
+        return placed
+    }
+
     /// Moves an item (and its subtasks) to the Trash; restore it from the Trash page, or ⌘Z.
     func delete(_ item: Item) {
         if inspecting == item { inspecting = nil }
