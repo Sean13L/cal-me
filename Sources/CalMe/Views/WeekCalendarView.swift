@@ -22,7 +22,9 @@ struct CalendarDays: View {
     /// The strip's days, built once (not on every scroll update).
     @State private var days: [Date] = []
     @State private var width: CGFloat = 0
-    private var colWidth: CGFloat { width > 0 ? max(1, (width - gutter) / CGFloat(visible)) : 0 }
+    /// Columns split the day strip's own visible width (not the view's width minus a guessed gutter: scroll bars and
+    /// sliding side panels make those disagree, and a column wider than the strip shows a day and a bit).
+    private var colWidth: CGFloat { width > 0 ? max(1, width / CGFloat(visible)) : 0 }
     @State private var position = ScrollPosition(idType: Date.self)
     @State private var mirror = ScrollMirror()
     /// The day this view last scrolled to itself, so an anchor change it caused doesn't scroll it again.
@@ -39,8 +41,8 @@ struct CalendarDays: View {
             content
                 .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                 .clipped()
-                .onAppear { width = g.size.width; frameInWindow = g.frame(in: .global) }
-                .onChange(of: g.size) { width = g.size.width; frameInWindow = g.frame(in: .global) }
+                .onAppear { frameInWindow = g.frame(in: .global) }
+                .onChange(of: g.size) { frameInWindow = g.frame(in: .global) }
         }
     }
 
@@ -80,7 +82,12 @@ struct CalendarDays: View {
                         .scrollTargetBehavior(DaySnap(colWidth: colWidth, mirror: mirror)) // momentum ends on a day edge
                         .scrollPosition($position, anchor: .leading)
                         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in mirror.update(x, colWidth: colWidth) }
+                        // Strip resized (launch, window, side panels): new column width, starting at the anchor day.
+                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.width }) { _, w in align(); width = w }
                         .onScrollPhaseChange { _, phase in if phase == .idle { settle() } }
+                        // A lazy strip estimates its length from columns it has already drawn, so after a width change
+                        // its offsets are wrong. Rebuild it at the new width, opening on the anchor day, as at launch.
+                        .id(colWidth)
                     }
                     .padding(.top, 8)
                 }
@@ -107,8 +114,6 @@ struct CalendarDays: View {
             if model.instantNav { model.instantNav = false; position.scrollTo(id: target); return }
             withAnimation(Motion.standard) { position.scrollTo(id: target) }
         }
-        // New column width (window, side panel, Day/Week switch): the old pixel offset would land mid-day, so re-align.
-        .onChange(of: colWidth) { position.scrollTo(id: target(for: model.anchorDate)) }
     }
 
     /// Speeds up sideways trackpad scrolling over the day columns (tracking and momentum alike) by handing the
@@ -134,6 +139,12 @@ struct CalendarDays: View {
         c.setIntegerValueField(.scrollWheelEventPointDeltaAxis2,
                                value: Int64((Double(c.getIntegerValueField(.scrollWheelEventPointDeltaAxis2)) * Self.swipeSpeed).rounded()))
         return NSEvent(cgEvent: c) ?? e
+    }
+
+    /// Points the strip at the anchor day (by day, not by point), without animation so a panel's spring can't lag it.
+    private func align() {
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { position.scrollTo(id: target(for: model.anchorDate)) }
     }
 
     /// Week view lines Today up with the start of its week; anything else (arrows, a picked day) stays put.
@@ -268,4 +279,3 @@ private struct AllDayCell: View {
         .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
     }
 }
-

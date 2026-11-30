@@ -224,6 +224,8 @@ struct RailCard<Content: View>: View {
     var amber = false
     /// When set, the heading is a link to the page this card summarises.
     var open: (() -> Void)? = nil
+    /// When set, the card shows a close button.
+    var close: (() -> Void)? = nil
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -235,6 +237,11 @@ struct RailCard<Content: View>: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 Spacer()
+                if let close {
+                    Button(action: close) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(width: 20, height: 20).contentShape(Rectangle()) }
+                        .buttonStyle(.plain).foregroundStyle(Ink.muted).hoverHighlight()
+                        .accessibilityLabel("Close \(title)")
+                }
             }
             content
         }

@@ -6,6 +6,8 @@ struct Rail: View {
     @Environment(AppModel.self) private var model
     @AppStorage("dayEnd") private var dayEnd = 21
     @AppStorage("autoMove") private var autoMove = false
+    /// The day the "Still on your plate" card was closed; it stays closed until tomorrow.
+    @AppStorage("plateClosedOn") private var plateClosedOn = ""
 
     var body: some View {
         let _ = model.revision
@@ -45,8 +47,9 @@ struct Rail: View {
                         .padding(.top, 6)
                     }
                 }
-                if !autoMove && evening && !unfinishedToday.isEmpty {
-                    RailCard(title: "Still on your plate today", amber: true) {
+                if !autoMove && evening && !unfinishedToday.isEmpty && plateClosedOn != now.formatted(.iso8601.year().month().day()) {
+                    RailCard(title: "Still on your plate today", amber: true,
+                             close: { plateClosedOn = now.formatted(.iso8601.year().month().day()) }) {
                         ForEach(unfinishedToday) { CheckRow(item: $0) }
                         Button("Move to tomorrow") {
                             move(unfinishedToday, to: Calendar.current.date(byAdding: .day, value: 1, to: now)!)
