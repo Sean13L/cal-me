@@ -105,6 +105,12 @@ import CalMeCore
                     window.makeFirstResponder(nil)
                 }
             }
+            // A plain click anywhere drops the shift-picked tasks (a click on a task then picks just that one).
+            if event.modifierFlags.isDisjoint(with: [.shift, .command]) { MainActor.assumeIsolated { self.picked = [] } }
+            return event
+        }
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 { MainActor.assumeIsolated { self.picked = [] } } // Esc
             return event
         }
     }
