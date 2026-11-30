@@ -43,7 +43,7 @@ struct TermView: View {
                                         .padding(.horizontal, 10).frame(width: col, height: 36, alignment: .leading)
                                         .contentShape(Rectangle())
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(RowPressStyle(cornerRadius: 6)).hoverHighlight(6)
                                     .accessibilityHint("Opens the course page")
                                 }
                             }
@@ -100,7 +100,7 @@ private struct TermWeekRow: View {
                 .frame(maxHeight: .infinity, alignment: .topLeading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RowPressStyle(cornerRadius: 6)).hoverHighlight(6)
             .accessibilityHint("Plans this week on the calendar")
             ForEach(courses) { lane in
                 TermCell(term: term, lane: lane, week: week)

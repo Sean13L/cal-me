@@ -55,6 +55,8 @@ extension PlannerStore {
             return cal.date(bySettingHour: t.hour ?? 0, minute: t.minute ?? 0, second: 0, of: target)
         }
         for item in items {
+            // A Someday item given a day becomes a day item, or dayList would never show it there.
+            if item.scope == .someday { item.scope = .day }
             if let block = item.blockStart { item.blockStart = onTarget(block) }
             guard let due = item.due, item.dueHasTime else { item.due = target; continue }
             item.due = onTarget(due)

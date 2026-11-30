@@ -140,7 +140,8 @@ struct HoverHighlight: ViewModifier {
     @State private var hovering = false
     func body(content: Content) -> some View {
         content
-            .background(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(hovering ? 0.06 : 0)))
+            // An overlay, not a background, so it still shows on cards and pills with their own solid fill.
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(hovering ? 0.06 : 0)).allowsHitTesting(false))
             // Hover happens constantly: a quick 80 ms ease-out, not a spring.
             .onHover { h in withAnimation(.easeOut(duration: 0.08)) { hovering = h } }
     }
@@ -178,7 +179,7 @@ struct RowPressStyle: ButtonStyle {
     var cornerRadius: CGFloat = 6
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(configuration.isPressed ? 0.1 : 0)))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(configuration.isPressed ? 0.1 : 0)).allowsHitTesting(false))
             .contentShape(Rectangle())
     }
 }

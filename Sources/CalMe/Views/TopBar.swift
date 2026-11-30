@@ -8,7 +8,7 @@ struct TopBar: View {
     var body: some View {
         HStack(spacing: 10) {
             Button { model.sidebarHidden.toggle() } label: { Image(systemName: "sidebar.left").frame(width: 28, height: 28).contentShape(Rectangle()) }
-                .buttonStyle(.plain).foregroundStyle(Ink.muted)
+                .buttonStyle(.plain).foregroundStyle(Ink.muted).hoverHighlight()
                 .help(model.sidebarHidden ? "Show the sidebar (⌃⌘S)" : "Hide the sidebar (⌃⌘S)")
                 .accessibilityLabel(model.sidebarHidden ? "Show the sidebar" : "Hide the sidebar")
             Button { model.newTodo() } label: { Label("New to-do", systemImage: "plus") }
@@ -30,7 +30,7 @@ struct TopBar: View {
             .frame(maxWidth: .infinity)
             if model.page == .calendar {
                 Button { model.railFolded.toggle() } label: { Image(systemName: "sidebar.right").frame(width: 28, height: 28).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).foregroundStyle(Ink.muted)
+                    .buttonStyle(.plain).foregroundStyle(Ink.muted).hoverHighlight()
                     .accessibilityLabel(model.railFolded ? "Show the side panel" : "Hide the side panel")
             }
         }

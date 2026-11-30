@@ -3,6 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key><string>app.calme.CalMe</string>
+	<key>CFBundleIconFile</key><string>CalMe.icns</string>
 	<key>CFBundleName</key><string>CalMe</string>
 	<key>CFBundleDisplayName</key><string>CalMe</string>
 	<key>CFBundleExecutable</key><string>CalMe</string>

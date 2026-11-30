@@ -16,6 +16,16 @@ struct Sidebar: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
+                // The crab without its icon plate; the plated version is only for the Dock (CalMe.icns).
+                if let mark = Bundle.main.image(forResource: "CalMe-mark") {
+                    HStack(spacing: 8) {
+                        Image(nsImage: mark).resizable().scaledToFit()
+                            .frame(width: 44, height: 44).accessibilityHidden(true)
+                        Text("CalMe").font(.title2.weight(.bold))
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
+                }
                 ForEach([AppModel.Page.today, .upcoming, .calendar, .term, .tasks, .notes]) { page in
                     row(page.rawValue, icon: page.icon, selected: model.page == page, badge: page == .today ? todayOpen : nil) { model.page = page }
                 }

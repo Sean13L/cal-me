@@ -8,7 +8,14 @@ import CalMeCore
 /// so they also show in Apple Calendar and on his iPhone.
 final class CalendarSource: ClassProvider, @unchecked Sendable {
     static let defaultExcluded: Set<String> = ["Birthdays", "Siri Suggestions"]
-    private var store = EKEventStore()
+    // Locked: requestAccess() swaps the store while launch-time tasks are still reading it,
+    // and an unguarded swap freed the old store mid-call (EXC_BAD_ACCESS in EventKit).
+    private let storeLock = NSLock()
+    private var _store = EKEventStore()
+    private var store: EKEventStore {
+        get { storeLock.withLock { _store } }
+        set { storeLock.withLock { _store = newValue } }
+    }
 
     enum Access { case unknown, granted, denied }
     private(set) var access: Access = .unknown
@@ -58,6 +65,7 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
 
     @discardableResult
     func save(_ d: EventDraft) throws -> String {
+        let store = self.store  // one store for fetch and save; a swap mid-way would mix objects across stores
         let event = d.id.flatMap { store.event(withIdentifier: $0) } ?? EKEvent(eventStore: store)
         let cal = Calendar.current
         event.title = d.title.isEmpty ? "New Event" : d.title
@@ -81,6 +89,7 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
 
     /// Moves or resizes an event (drag on the grid).
     func retime(id: String, start: Date, end: Date) throws {
+        let store = self.store
         guard let e = store.event(withIdentifier: id), e.calendar.allowsContentModifications else { return }
         e.startDate = start
         e.endDate = end
@@ -95,6 +104,7 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
     }
 
     func delete(id: String) throws {
+        let store = self.store
         guard let event = store.event(withIdentifier: id) else { return }
         try store.remove(event, span: .thisEvent, commit: true)
     }
@@ -114,6 +124,7 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
         if access == .unknown { _ = await requestAccess() }
         guard access == .granted else { return [] }
         let enabled = enabledTitles
+        let store = self.store  // one store for the whole query, even if a swap lands mid-way
         let calendars = store.calendars(for: .event).filter { enabled.contains($0.title) }
         guard !calendars.isEmpty else { return [] }
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: calendars)

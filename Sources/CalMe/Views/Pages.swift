@@ -337,7 +337,7 @@ struct HabitTile: View {
                 }
                 .frame(width: 26, height: 26).contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RowPressStyle(cornerRadius: 13)).hoverHighlight(13)
             .accessibilityLabel(done ? "Mark \(habit.title) not done" : "Mark \(habit.title) done")
             // Click the name to rename it in place; an emptied name is ignored.
             TextField("Habit", text: Binding(get: { habit.title }, set: { if !$0.trimmingCharacters(in: .whitespaces).isEmpty { habit.title = $0; model.changed() } }))
@@ -397,7 +397,7 @@ struct NotesPage: View {
                                 .background(RoundedRectangle(cornerRadius: 7).fill(model.selectedNote === note ? Ink.accent.opacity(0.15) : .clear))
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(RowPressStyle(cornerRadius: 7)).hoverHighlight(7)
                         }
                         }
                     }
@@ -547,7 +547,7 @@ private struct TermCard: View {
                         }
                         .frame(minHeight: 30).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowPressStyle(cornerRadius: 6)).hoverHighlight(6)
                 }
                 InlineAdd(prompt: "Add a course, like MATH 138") { text in
                     let code = CourseCode.normalize(text) ?? text

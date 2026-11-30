@@ -12,6 +12,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/CalMe" "$BIN/calme-mcp" "$APP/Contents/MacOS/"
 # SwiftPM resource bundles; Bundle.module looks next to the executable and in Resources.
 for b in CalMe_CalMeCore; do cp -R "$BIN/$b.bundle" "$APP/Contents/Resources/"; done
+cp scripts/CalMe.icns scripts/CalMe-mark.png "$APP/Contents/Resources/"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 
 # Ad-hoc signatures change every build, and macOS keys Calendar access to the signature.

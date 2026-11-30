@@ -60,7 +60,7 @@ struct CoursePage: View {
                                     }
                                     .frame(minHeight: 28).contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(RowPressStyle(cornerRadius: 5)).hoverHighlight(5)
                             }
                             InlineAdd(prompt: "New note in \(lane.code)") {
                                 model.selectedNote = model.store.addNote(title: $0, lane: lane)

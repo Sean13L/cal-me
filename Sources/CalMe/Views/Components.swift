@@ -261,7 +261,7 @@ struct RedTicket: View {
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.red.opacity(0.45)))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle(cornerRadius: 8)).hoverHighlight(8)
         .accessibilityElement(children: .combine)
     }
 

@@ -71,6 +71,7 @@ private struct MonthCell: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(today ? Ink.amber : Ink.line,
                                                                  style: StrokeStyle(lineWidth: today ? 2 : 1, dash: today ? [6, 4] : [])))
         .contentShape(Rectangle())
+        .hoverHighlight(10)
         .onTapGesture { model.anchorDate = day; model.selectedTab = .day }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

@@ -43,6 +43,14 @@ struct PlanningTests {
         #expect(item.due == nil && item.scope == .someday && item.blockStart == nil)
     }
 
+    @Test func movingASomedayItemToADayShowsItThere() throws {
+        let store = try emptyStore()
+        let item = addItem(store, "learn Rust", due: "2026-11-30")
+        store.moveToSomeday([item])
+        store.moveToDay([item], day: d("2026-12-01"))
+        #expect(item.scope == .day && store.dayList(d("2026-12-01")).contains(item))
+    }
+
     @Test func autoBlockUsesTheEstimate() throws {
         let store = try emptyStore()
         let item = addItem(store, "problem set", due: "2026-11-30")

@@ -41,32 +41,42 @@ struct TodayDayStrip: View {
 
 /// "Good morning, you have 2 events, 1 habit, 3 graded and 4 to-dos": the day at a glance.
 struct DaySummary: View {
+    @Environment(AppModel.self) private var model
     let day: Date
     let events: Int, habits: Int, graded: Int, todos: Int
 
     var body: some View {
-        let chips: [(icon: String, text: String, ink: Color)] = [
-            ("calendar", count(events, "event"), Ink.accent),
-            ("flame.fill", count(habits, "habit"), HabitTile.flame),
-            ("exclamationmark.triangle.fill", "\(graded) graded", Ink.red),
-            ("checkmark.square.fill", count(todos, "to-do"), Ink.muted),
+        // Habits and to-dos sit right below on this page, so only events and graded link out.
+        let chips: [(icon: String, text: String, ink: Color, open: (() -> Void)?)] = [
+            ("calendar", count(events, "event"), Ink.accent, { model.openCalendar(.day, at: day) }),
+            ("flame.fill", count(habits, "habit"), HabitTile.flame, nil),
+            ("exclamationmark.triangle.fill", "\(graded) graded", Ink.red, { model.page = .term }),
+            ("checkmark.square.fill", count(todos, "to-do"), Ink.muted, nil),
         ].enumerated().filter { [events, habits, graded, todos][$0.offset] > 0 }.map(\.element)
         HStack(spacing: 8) {
             Text(greeting).font(.body(15, bold: true))
             if chips.isEmpty { Text("nothing planned yet.").font(.body(15)).foregroundStyle(Ink.muted) }
             ForEach(Array(chips.enumerated()), id: \.offset) { i, chip in
                 if i == chips.count - 1 && i > 0 { Text("and").font(.body(15)).foregroundStyle(Ink.muted) }
-                Label(chip.text, systemImage: chip.icon)
+                let pill = Label(chip.text, systemImage: chip.icon)
                     .font(.body(13, bold: true)).foregroundStyle(chip.ink)
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(Capsule().fill(chip.ink.opacity(0.15)))
+                if let open = chip.open {
+                    Button(action: open) { pill.contentShape(Capsule()) }
+                        .buttonStyle(RowPressStyle(cornerRadius: 13)).hoverHighlight(13)
+                        .help(chip.icon == "calendar" ? "Open in Calendar" : "Open Term map")
+                } else {
+                    pill
+                }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.line))
-        .accessibilityElement(children: .combine)
+        // .contain, not .combine: combining would swallow the pill buttons for VoiceOver.
+        .accessibilityElement(children: .contain)
     }
 
     private var greeting: String {

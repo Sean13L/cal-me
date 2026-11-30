@@ -53,7 +53,7 @@ struct CalendarDays: View {
                     Color.clear.frame(width: gutter, height: 1)
                     MirroredDays(base: base, colWidth: colWidth, visible: visible, mirror: mirror) { day in
                         Button { model.selectedDay = day } label: { DayHeading(day: day, selected: Calendar.current.isDate(day, inSameDayAs: model.selectedDay)) }
-                            .buttonStyle(.plain).frame(maxWidth: .infinity)
+                            .buttonStyle(RowPressStyle(cornerRadius: 6)).hoverHighlight(6).frame(maxWidth: .infinity)
                             .accessibilityHint("Shows this day's to-dos in the side panel")
                     }
                 }
@@ -76,9 +76,11 @@ struct CalendarDays: View {
                         .scrollIndicators(.never)
                         .scrollTargetBehavior(DaySnap(visible: visible, mirror: mirror)) // momentum ends on a day edge
                         .scrollPosition($position)
-                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in mirror.update(x, colWidth: colWidth) }
-                        // Columns split the strip's visible width.
-                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.width }) { _, w in width = w }
+                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in mirror.update(x) }
+                        // Columns split the strip's visible width; the mirror recounts its first day in the new columns.
+                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.width }) { _, w in
+                            width = w; mirror.resize(max(1, w / CGFloat(visible)))
+                        }
                         // The strip's length changes only when its columns resize (launch, window, side panels): by then
                         // the new layout exists, so the anchor day's offset is exact.
                         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.width }) { _, _ in align() }
@@ -193,9 +195,15 @@ private struct DayStrip: View {
 @MainActor @Observable final class ScrollMirror {
     var x: CGFloat = 0
     var first = 0
-    func update(_ x: CGFloat, colWidth: CGFloat) {
-        self.x = x
-        let f = colWidth > 0 ? Int((x / colWidth).rounded(.down)) : 0
+    /// Kept here, not captured by the scroll callbacks: a callback built before a resize (a side panel folding)
+    /// carried the old width, so `first` was counted in old columns and the headings and all-day row drew a part
+    /// column off until the next scroll.
+    @ObservationIgnored private var colWidth: CGFloat = 0
+    func update(_ x: CGFloat) { self.x = x; recount() }
+    func resize(_ colWidth: CGFloat) { self.colWidth = colWidth; recount() }
+    private func recount() {
+        // The epsilon keeps x = i × width (float noise just under it) on day i rather than a whole column back.
+        let f = colWidth > 0 ? Int((x / colWidth + 0.001).rounded(.down)) : 0
         if f != first { first = f }
     }
 }

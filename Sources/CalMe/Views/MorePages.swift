@@ -65,7 +65,7 @@ struct UpcomingPage: View {
                 .padding(.vertical, 2)
             }
         }
-        .buttonStyle(RowPressStyle(cornerRadius: 10))
+        .buttonStyle(RowPressStyle(cornerRadius: 10)).hoverHighlight(10)
         .accessibilityHint("Opens the calendar on that day")
     }
 

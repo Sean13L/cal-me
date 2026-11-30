@@ -25,7 +25,8 @@ struct SettingsView: View {
             .frame(maxWidth: 680, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task {
+        // Keyed so a jump requested while Settings is already open (⌘K › Settings: Data) still scrolls.
+        .task(id: model.settingsFocus) {
             guard let focus = model.settingsFocus else { return }
             try? await Task.sleep(for: .milliseconds(60))
             proxy.scrollTo(focus, anchor: .top)

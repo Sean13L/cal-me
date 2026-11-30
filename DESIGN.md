@@ -339,6 +339,9 @@ Compact, quiet and tactile.
 - **Pressed:** sinks 1 pt. There is no custom focus treatment; keyboard focus is left to the system.
 - Navigation arrows and the rail toggle are borderless SF Symbols; tabs and layout switches are the native segmented picker.
 
+### Clickable rows, cards and pills (RowPressStyle + hoverHighlight)
+Anything clickable that is not an InkButton (rows, cards, tickets, pills, day cells, bare icon buttons) gets `.buttonStyle(RowPressStyle(cornerRadius: r)).hoverHighlight(r)` with `r` matching its own corner: a 6% `fg` shade on hover (80 ms ease-out), 10% while pressed. Both draw as an overlay, so they show on solid cards too. Pickers styled like secondary buttons (folder filter, term start) and colour swatches don't hover, like InkButtons.
+
 ### Checklist rows (CheckRow + InkCheckboxStyle)
 The reward. An 18 pt rounded-square box with a 2 pt stroke in the row's ink, filled solid when done, then the title in Patrick Hand 17. Ink is green by default, red for graded rows, `fg` inside amber rollover cards. Done rows strike through. Minimum height 28 pt (20 pt for day pins). Rows are draggable onto an hour or a day; double-click opens the inspector.
 
