@@ -62,6 +62,10 @@ struct CheckRow: View {
         .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Ink.accent.opacity(0.14) : .clear))
         .contextMenu {
             Button("Details") { model.inspecting = item }
+            if !item.isDone && item.kind != .section {
+                Button("Move to Next Day") { model.store.pushForward(item, days: 1, today: .now); model.changed() }
+                Button("Move a Week Later") { model.store.pushForward(item, days: 7, today: .now); model.changed() }
+            }
             if item.blockStart != nil { Button("Remove time block") { model.store.unschedule(id: item.id); model.changed() } }
             Button("Delete", role: .destructive) { model.delete(item) }
         }

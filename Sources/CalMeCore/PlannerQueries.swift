@@ -47,14 +47,24 @@ extension PlannerStore {
             .filter { $0.scope == .day && !$0.isDone && !$0.kind.isGraded && $0.kind != .section && $0.parent == nil }
     }
 
-    /// Moves items to `day`, keeping each one's time of day when it has one.
+    /// Moves items to `day`, keeping each one's time of day when it has one. A time block moves with it.
     public func moveToDay(_ items: [Item], day: Date) {
         let target = cal.startOfDay(for: day)
-        for item in items {
-            guard let due = item.due, item.dueHasTime else { item.due = target; continue }
-            let t = cal.dateComponents([.hour, .minute], from: due)
-            item.due = cal.date(bySettingHour: t.hour ?? 0, minute: t.minute ?? 0, second: 0, of: target)
+        func onTarget(_ date: Date) -> Date? {
+            let t = cal.dateComponents([.hour, .minute], from: date)
+            return cal.date(bySettingHour: t.hour ?? 0, minute: t.minute ?? 0, second: 0, of: target)
         }
+        for item in items {
+            if let block = item.blockStart { item.blockStart = onTarget(block) }
+            guard let due = item.due, item.dueHasTime else { item.due = target; continue }
+            item.due = onTarget(due)
+        }
+    }
+
+    /// Pushes an item `days` later than its date (or than `today`, if it has none or it's already overdue).
+    public func pushForward(_ item: Item, days: Int, today: Date) {
+        let from = max(cal.startOfDay(for: item.due ?? today), cal.startOfDay(for: today))
+        moveToDay([item], day: cal.date(byAdding: .day, value: days, to: from)!)
     }
 
     public func progress(day: Date) -> (done: Int, total: Int) {
