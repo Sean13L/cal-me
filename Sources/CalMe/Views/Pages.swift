@@ -267,7 +267,7 @@ private struct TaskGroup: View {
     }
 }
 
-/// One habit: tick today and see the streak. Right-click to change its days or remove it.
+/// One habit: tick today, rename in place, see the streak. Right-click to change its days or remove it.
 struct HabitRow: View {
     @Environment(AppModel.self) private var model
     let habit: Habit
@@ -277,11 +277,15 @@ struct HabitRow: View {
         let done = model.store.isDone(habit, on: day)
         let streak = model.store.streak(habit, upTo: day)
         HStack(spacing: 8) {
-            Toggle(isOn: Binding(get: { done }, set: { _ in model.store.toggle(habit, on: day); model.changed() })) {
-                Text(habit.title).font(.body(14)).strikethrough(done).foregroundStyle(done ? Ink.muted : Ink.fg)
-                    .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            Button { model.store.toggle(habit, on: day); model.changed() } label: {
+                CheckBox(on: done, ink: Ink.accent).frame(width: 16, height: 16).contentShape(Rectangle())
             }
-            .toggleStyle(InkCheckboxStyle(ink: Ink.accent))
+            .buttonStyle(.plain)
+            .accessibilityLabel(done ? "Mark \(habit.title) not done" : "Mark \(habit.title) done")
+            // Click the name to rename it in place; an emptied name is ignored.
+            TextField("Habit", text: Binding(get: { habit.title }, set: { if !$0.trimmingCharacters(in: .whitespaces).isEmpty { habit.title = $0; model.changed() } }))
+                .textFieldStyle(.plain).font(.body(14)).strikethrough(done).foregroundStyle(done ? Ink.muted : Ink.fg)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Label("\(streak)", systemImage: "flame").font(.body(12, bold: true)).foregroundStyle(streak > 0 ? Ink.accent : Ink.muted)
                 .accessibilityLabel("\(streak) day streak")
         }

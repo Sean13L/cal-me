@@ -21,7 +21,8 @@ struct CalendarDays: View {
     @State private var base = Date()
     /// The strip's days, built once (not on every scroll update).
     @State private var days: [Date] = []
-    @State private var colWidth: CGFloat = 0
+    @State private var width: CGFloat = 0
+    private var colWidth: CGFloat { width > 0 ? max(1, (width - gutter) / CGFloat(visible)) : 0 }
     @State private var position = ScrollPosition(idType: Date.self)
     @State private var mirror = ScrollMirror()
     /// The day this view last scrolled to itself, so an anchor change it caused doesn't scroll it again.
@@ -31,7 +32,19 @@ struct CalendarDays: View {
     /// Sideways tracking speed: days move this many points per point the fingers travel (system default is 1).
     static let swipeSpeed = 1.6
 
+    // Size from the space offered, never from the content: fixed-width columns from the last width would
+    // otherwise push the view wider, get measured, and ratchet the window's contents off its edge.
     var body: some View {
+        GeometryReader { g in
+            content
+                .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                .clipped()
+                .onAppear { width = g.size.width; frameInWindow = g.frame(in: .global) }
+                .onChange(of: g.size) { width = g.size.width; frameInWindow = g.frame(in: .global) }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             if visible > 1 {
                 HStack(spacing: 0) {
@@ -79,13 +92,6 @@ struct CalendarDays: View {
                 }
             }
         }
-        // Fill the space first, then measure it: the columns are sized from this width.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(GeometryReader { g in
-            Color.clear
-                .onAppear { colWidth = max(1, (g.size.width - gutter) / CGFloat(visible)); frameInWindow = g.frame(in: .global) }
-                .onChange(of: g.size) { colWidth = max(1, (g.size.width - gutter) / CGFloat(visible)); frameInWindow = g.frame(in: .global) }
-        })
         .onAppear(perform: startBoosting)
         .onDisappear { if let monitor { NSEvent.removeMonitor(monitor) }; monitor = nil }
         .onAppear {
@@ -101,7 +107,8 @@ struct CalendarDays: View {
             if model.instantNav { model.instantNav = false; position.scrollTo(id: target); return }
             withAnimation(Motion.standard) { position.scrollTo(id: target) }
         }
-        .onChange(of: visible) { position.scrollTo(id: target(for: model.anchorDate)) }
+        // New column width (window, side panel, Day/Week switch): the old pixel offset would land mid-day, so re-align.
+        .onChange(of: colWidth) { position.scrollTo(id: target(for: model.anchorDate)) }
     }
 
     /// Speeds up sideways trackpad scrolling over the day columns (tracking and momentum alike) by handing the
