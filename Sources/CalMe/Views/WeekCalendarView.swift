@@ -25,7 +25,8 @@ struct CalendarDays: View {
     /// Columns split the day strip's own visible width (not the view's width minus a guessed gutter: scroll bars and
     /// sliding side panels make those disagree, and a column wider than the strip shows a day and a bit).
     private var colWidth: CGFloat { width > 0 ? max(1, width / CGFloat(visible)) : 0 }
-    @State private var position = ScrollPosition(idType: Date.self)
+    /// Set by point: day i starts at exactly i × column width (see DayStrip).
+    @State private var position = ScrollPosition()
     @State private var mirror = ScrollMirror()
     /// The day this view last scrolled to itself, so an anchor change it caused doesn't scroll it again.
     @State private var settledOn: Date?
@@ -34,8 +35,7 @@ struct CalendarDays: View {
     /// Sideways tracking speed: days move this many points per point the fingers travel (system default is 1).
     static let swipeSpeed = 1.6
 
-    // Size from the space offered, never from the content: fixed-width columns from the last width would
-    // otherwise push the view wider, get measured, and ratchet the window's contents off its edge.
+    // Fill the space offered, then clip: nothing inside can widen the window's contents.
     var body: some View {
         GeometryReader { g in
             content
@@ -71,23 +71,18 @@ struct CalendarDays: View {
                     HStack(alignment: .top, spacing: 0) {
                         HourGutter(hourHeight: hourHeight).padding(.trailing, 4)
                         ScrollView(.horizontal) {
-                            LazyHStack(spacing: 0) {
-                                ForEach(days, id: \.self) { day in
-                                    DayGrid(day: day, hourHeight: hourHeight).frame(width: colWidth)
-                                }
-                            }
-                            .scrollTargetLayout()
+                            DayStrip(days: days, colWidth: colWidth, visible: visible, hourHeight: hourHeight, mirror: mirror)
                         }
                         .scrollIndicators(.never)
-                        .scrollTargetBehavior(DaySnap(colWidth: colWidth, mirror: mirror)) // momentum ends on a day edge
-                        .scrollPosition($position, anchor: .leading)
+                        .scrollTargetBehavior(DaySnap(visible: visible, mirror: mirror)) // momentum ends on a day edge
+                        .scrollPosition($position)
                         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in mirror.update(x, colWidth: colWidth) }
-                        // Strip resized (launch, window, side panels): new column width, starting at the anchor day.
-                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.width }) { _, w in align(); width = w }
+                        // Columns split the strip's visible width.
+                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.width }) { _, w in width = w }
+                        // The strip's length changes only when its columns resize (launch, window, side panels): by then
+                        // the new layout exists, so the anchor day's offset is exact.
+                        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.width }) { _, _ in align() }
                         .onScrollPhaseChange { _, phase in if phase == .idle { settle() } }
-                        // A lazy strip estimates its length from columns it has already drawn, so after a width change
-                        // its offsets are wrong. Rebuild it at the new width, opening on the anchor day, as at launch.
-                        .id(colWidth)
                     }
                     .padding(.top, 8)
                 }
@@ -105,14 +100,14 @@ struct CalendarDays: View {
             let target = target(for: model.anchorDate)
             base = Calendar.current.date(byAdding: .day, value: -Self.span, to: target)!
             days = (0..<(2 * Self.span)).map { Calendar.current.date(byAdding: .day, value: $0, to: base)! }
-            position.scrollTo(id: target)
+            position.scrollTo(x: x(of: target))
         }
         // Arrows, Today, the term map or a heading link moved the anchor: scroll there (springy, interruptible).
         .onChange(of: model.anchorDate) {
             let target = target(for: model.anchorDate)
             if let settledOn, Calendar.current.isDate(settledOn, inSameDayAs: target) { return }
-            if model.instantNav { model.instantNav = false; position.scrollTo(id: target); return }
-            withAnimation(Motion.standard) { position.scrollTo(id: target) }
+            if model.instantNav { model.instantNav = false; position.scrollTo(x: x(of: target)); return }
+            withAnimation(Motion.standard) { position.scrollTo(x: x(of: target)) }
         }
     }
 
@@ -141,10 +136,19 @@ struct CalendarDays: View {
         return NSEvent(cgEvent: c) ?? e
     }
 
-    /// Points the strip at the anchor day (by day, not by point), without animation so a panel's spring can't lag it.
+    /// Keeps the anchor day at the leading edge as the columns resize (every frame while a side panel slides).
+    /// Columns are equal, so the offset is index × width; no animation, so the panel's spring can't make it lag.
     private func align() {
+        guard colWidth > 0 else { return }
         var t = Transaction(); t.disablesAnimations = true
-        withTransaction(t) { position.scrollTo(id: target(for: model.anchorDate)) }
+        withTransaction(t) { position.scrollTo(x: x(of: target(for: model.anchorDate))) }
+    }
+
+    /// Where a day starts in the strip (days outside the strip's two years clamp to its ends).
+    private func x(of day: Date) -> CGFloat {
+        let i = days.firstIndex { Calendar.current.isDate($0, inSameDayAs: day) }
+            ?? (day < (days.first ?? day) ? 0 : max(0, days.count - visible))
+        return CGFloat(i) * colWidth
     }
 
     /// Week view lines Today up with the start of its week; anything else (arrows, a picked day) stays put.
@@ -156,9 +160,31 @@ struct CalendarDays: View {
 
     /// When the scroll comes to rest, the first day in view becomes the anchor (title, side panel, event loading).
     private func settle() {
-        guard let first = position.viewID(type: Date.self) else { return }
+        guard days.indices.contains(mirror.first) else { return }
+        let first = days[mirror.first]
         settledOn = first
         if !Calendar.current.isDate(first, inSameDayAs: model.anchorDate) { model.anchorDate = first }
+    }
+}
+
+/// The days near the screen, between two spacers standing in for all the others, so day i starts at exactly
+/// i × width and offsets stay exact while columns resize. (A lazy row estimates its length from what it has drawn
+/// and lands mid-day after a resize; a spacer per day made each resize frame lay out ~740 views.)
+private struct DayStrip: View {
+    let days: [Date]
+    let colWidth: CGFloat
+    let visible: Int
+    let hourHeight: CGFloat
+    let mirror: ScrollMirror
+    var body: some View {
+        // The days in view plus two either side; re-evaluated once per column crossed.
+        let near = (mirror.first - 2)...(mirror.first + visible + 1)
+        let lo = min(max(0, near.lowerBound), days.count), hi = min(max(lo, near.upperBound + 1), days.count)
+        HStack(spacing: 0) {
+            Color.clear.frame(width: CGFloat(lo) * colWidth)
+            ForEach(days[lo..<hi], id: \.self) { DayGrid(day: $0, hourHeight: hourHeight).frame(width: colWidth) }
+            Color.clear.frame(width: CGFloat(days.count - hi) * colWidth)
+        }
     }
 }
 
@@ -177,11 +203,14 @@ struct CalendarDays: View {
 /// Snaps where the trackpad's momentum would end to a day edge. (Flicks already travel further because the
 /// momentum events are sped up with the rest of the swipe; `carry` can push them further still.)
 struct DaySnap: ScrollTargetBehavior {
-    let colWidth: CGFloat
+    let visible: Int
     let mirror: ScrollMirror
     private let carry: CGFloat = 1.0
 
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        // Width from the live context, not a stored copy: SwiftUI also runs this when the strip resizes, and a stale
+        // width snapped the newly aligned day back off by a fraction of a column.
+        let colWidth = context.containerSize.width / CGFloat(visible)
         guard colWidth > 0 else { return }
         let start = MainActor.assumeIsolated { mirror.x } // where the fingers lifted
         let x = start + (target.rect.minX - start) * carry

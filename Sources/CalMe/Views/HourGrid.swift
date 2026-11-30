@@ -19,9 +19,8 @@ struct HourGrid: View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 background
-                ForEach(0..<Self.hours, id: \.self) { i in
-                    Rectangle().fill(Ink.line).frame(height: 1).offset(y: CGFloat(i) * hourHeight).allowsHitTesting(false)
-                }
+                // One shape for all hour lines (not a view per line): cheap to re-lay out on every resize frame.
+                HourLines(hours: Self.hours, hourHeight: hourHeight).fill(Ink.line).allowsHitTesting(false)
                 ForEach(blocks) { block in
                     BlockView(block: block, hourHeight: hourHeight, columnWidth: geo.size.width, color: model.color(for: block))
                         .frame(width: geo.size.width / CGFloat(block.columns) - 3, height: max(18, height(block.start, block.end)))
@@ -244,5 +243,13 @@ struct HourGutter: View {
     }
     private func label(_ h: Int) -> String {
         switch h { case 0: "12 AM"; case 12: "Noon"; case 13...: "\(h - 12) PM"; default: "\(h) AM" }
+    }
+}
+
+private struct HourLines: Shape {
+    let hours: Int
+    let hourHeight: CGFloat
+    func path(in rect: CGRect) -> Path {
+        Path { p in for i in 0..<hours { p.addRect(CGRect(x: 0, y: CGFloat(i) * hourHeight, width: rect.width, height: 1)) } }
     }
 }

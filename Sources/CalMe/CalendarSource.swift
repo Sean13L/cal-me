@@ -1,5 +1,6 @@
 import AppKit
 import EventKit
+import Synchronization
 import Foundation
 import CalMeCore
 
@@ -98,7 +99,15 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
         try store.remove(event, span: .thisEvent, commit: true)
     }
 
-    func canEdit(id: String) -> Bool { store.event(withIdentifier: id)?.calendar.allowsContentModifications ?? false }
+    /// Asked by every event block on every frame of a resize, so remembered per event.
+    /// shortcut: never cleared, so a calendar made read-only while CalMe runs stays editable here until relaunch.
+    private let editable = Mutex<[String: Bool]>([:])
+    func canEdit(id: String) -> Bool {
+        if let known = editable.withLock({ $0[id] }) { return known }
+        let can = store.event(withIdentifier: id)?.calendar.allowsContentModifications ?? false
+        editable.withLock { $0[id] = can }
+        return can
+    }
 
     func events(in interval: DateInterval) async -> [CalEvent] {
         // An AI tool call can arrive before the window has asked; ask here so the store is fresh.
