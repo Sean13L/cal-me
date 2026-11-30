@@ -16,7 +16,7 @@ struct Sidebar: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                ForEach([AppModel.Page.today, .calendar, .term, .tasks, .notes]) { page in
+                ForEach([AppModel.Page.today, .upcoming, .calendar, .term, .tasks, .notes]) { page in
                     row(page.rawValue, icon: page.icon, selected: model.page == page, badge: page == .today ? todayOpen : nil) { model.page = page }
                 }
                 LinkHeading(title: "Courses", size: 11, color: Ink.muted) { model.page = .courses }
@@ -34,7 +34,7 @@ struct Sidebar: View {
                 InlineAdd(prompt: "New folder", iconWidth: 10) { model.addFolder($0) }
                     .padding(.horizontal, 8)
                 Divider().padding(.vertical, 10)
-                ForEach([AppModel.Page.courses, .assistant, .settings]) { page in
+                ForEach([AppModel.Page.courses, .review, .assistant, .settings, .trash]) { page in
                     row(page.rawValue, icon: page.icon, selected: model.page == page, badge: nil) { model.page = page }
                 }
             }

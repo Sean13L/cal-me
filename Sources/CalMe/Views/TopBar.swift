@@ -57,6 +57,7 @@ struct PeriodHeader: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
             if model.page == .calendar { navigation }
+            if model.page == .today { dayNavigation }
             if model.page == .term {
                 let terms = model.store.terms().filter { !$0.archived }.sorted { $0.start < $1.start }
                 if terms.count > 1 {
@@ -80,6 +81,19 @@ struct PeriodHeader: View {
             }
     }
 
+    /// Today's ‹ Today ›: a day at a time.
+    private var dayNavigation: some View {
+        let cal = Calendar.current
+        return HStack(spacing: 6) {
+            Button { model.todayDay = cal.date(byAdding: .day, value: -1, to: model.todayDay)! } label: { Image(systemName: "chevron.left").frame(width: 14) }
+                .buttonStyle(InkButtonStyle()).accessibilityLabel("Previous day")
+            Button("Today") { model.todayDay = Date() }.buttonStyle(InkButtonStyle())
+                .disabled(cal.isDateInToday(model.todayDay))
+            Button { model.todayDay = cal.date(byAdding: .day, value: 1, to: model.todayDay)! } label: { Image(systemName: "chevron.right").frame(width: 14) }
+                .buttonStyle(InkButtonStyle()).accessibilityLabel("Next day")
+        }
+    }
+
     @ViewBuilder private var title: some View {
         let d = model.anchorDate
         switch model.page == .calendar ? model.selectedTab.rawValue : model.page.rawValue {
@@ -96,10 +110,11 @@ struct PeriodHeader: View {
                 }
             }
         case AppModel.Page.today.rawValue:
+            let day = model.todayDay
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(TimeCopy.format(Date(), "EEEE")).font(.title(28))
-                Text(TimeCopy.format(Date(), "MMMM d")).font(.body(17)).foregroundStyle(Ink.muted)
-                let p = model.store.progress(day: Date())
+                Text(Calendar.current.isDateInToday(day) ? "Today" : TimeCopy.format(day, "EEEE")).font(.title(28))
+                Text(TimeCopy.format(day, Calendar.current.isDateInToday(day) ? "EEEE, MMMM d" : "MMMM d")).font(.body(17)).foregroundStyle(Ink.muted)
+                let p = model.store.progress(day: day)
                 if p.total > 0 { Text("\(p.done) of \(p.total) done").font(.body(14)).foregroundStyle(Ink.muted) }
             }
         case AppModel.Tab.week.rawValue, AppModel.Tab.month.rawValue:

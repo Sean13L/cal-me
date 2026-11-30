@@ -6,12 +6,17 @@ import CalMeCore
 struct TodayPage: View {
     @Environment(AppModel.self) private var model
 
+    /// That day's calendar events; the shared list only covers the weeks around the calendar page.
+    @State private var dayEvents: [CalEvent] = []
+
     var body: some View {
         let _ = model.revision
-        let now = Date()
-        let interval = Calendar.current.dateInterval(of: .day, for: now)!
-        let schedule = model.events.filter { !$0.isAllDay && interval.contains($0.start) }.sorted { $0.start < $1.start }
-        let leftovers = model.store.rolloverCandidates(today: now)
+        let now = model.todayDay // the day being planned; today unless picked on the strip
+        let cal = Calendar.current
+        let isToday = cal.isDateInToday(now)
+        let interval = cal.dateInterval(of: .day, for: now)!
+        let schedule = dayEvents.filter { !$0.isAllDay && interval.contains($0.start) }.sorted { $0.start < $1.start }
+        let leftovers = isToday ? model.store.rolloverCandidates(today: now) : []
         let graded = model.store.graded(in: interval)
         let todos = model.store.dayList(now)
         let week = model.store.weekList(weekOf: now)
@@ -19,6 +24,11 @@ struct TodayPage: View {
 
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
+            TodayDayStrip()
+            DaySummary(day: now, events: schedule.count,
+                       habits: model.store.allHabits().filter { $0.weekdays.contains(cal.component(.weekday, from: now)) }.count,
+                       graded: graded.filter { !$0.isDone }.count, todos: todos.filter { !$0.isDone }.count)
+            if isToday && cal.component(.hour, from: Date()) >= 17 { EveningReview(day: now) }
             HabitStrip(day: now)
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 18) {
@@ -110,6 +120,9 @@ struct TodayPage: View {
           }
             .padding(20)
         }
+        .task(id: "\(interval.start)-\(model.revision)-\(model.events.count)") {
+            dayEvents = await model.classes.events(in: interval)
+        }
     }
 
     @ViewBuilder private func sectionTitle(_ text: String, color: Color = Ink.fg, open: (() -> Void)? = nil) -> some View {
@@ -173,7 +186,13 @@ struct TasksPage: View {
         @Bindable var model = model
         let laneCode = model.tasksFilter
         let tasks = model.store.tasks(laneCode: laneCode.isEmpty ? nil : laneCode, includeDone: showDone, includeGraded: true)
-        let groups = Dictionary(grouping: tasks, by: bucket)
+        let groups = {
+            var g = Dictionary(grouping: tasks, by: bucket)
+            // Waiting tasks are hidden from every other list; here they get a folded group of their own.
+            let waiting = model.store.waiting().filter { laneCode.isEmpty || $0.lane?.code == laneCode }
+            if !waiting.isEmpty { g["Waiting"] = waiting }
+            return g
+        }()
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }.sorted { $0.code < $1.code }
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
@@ -207,15 +226,15 @@ struct TasksPage: View {
         .padding(20)
     }
 
-    static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "No date", "Past graded work", "Done"]
-    static let addable: Set<String> = ["Today", "Tomorrow", "This week", "No date"]
+    static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "No date", "Someday", "Waiting", "Past graded work", "Done"]
+    static let addable: Set<String> = ["Today", "Tomorrow", "This week", "No date", "Someday"]
     /// Folded by default: what's behind you shouldn't push today down the page.
-    static let folded: Set<String> = ["Past graded work", "Done"]
+    static let folded: Set<String> = ["Waiting", "Past graded work", "Done"]
 
     private func bucket(_ item: Item) -> String {
         if item.isDone { return "Done" }
         let cal = Calendar.current
-        guard let due = item.due else { return "No date" }
+        guard let due = item.due else { return item.scope == .someday ? "Someday" : "No date" }
         let today = cal.startOfDay(for: Date())
         // A weekly to-do belongs to its week, whichever day it was filed on.
         if item.scope == .week, model.store.weekInterval(of: Date()).contains(due) { return "This week" }
@@ -251,6 +270,10 @@ private struct TaskGroup: View {
                     case "This week":
                         let item = model.add(text, .weekly(weekOf: Date()))
                         if let lane { item.lane = lane }
+                        return item
+                    case "Someday":
+                        let item = model.add(text, .todo(day: nil, lane: lane))
+                        item.scope = .someday
                         return item
                     default: return model.add(text, .todo(day: nil, lane: lane))
                     }
@@ -295,7 +318,7 @@ struct HabitTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let habit: Habit
     let day: Date
-    private static let flame = Color(light: "#E8590C", dark: "#FF9F0A")
+    static let flame = Color(light: "#E8590C", dark: "#FF9F0A")
 
     var body: some View {
         let cal = Calendar.current

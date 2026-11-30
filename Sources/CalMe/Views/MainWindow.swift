@@ -47,6 +47,9 @@ struct MainWindow: View {
                         case .courses: CoursesPage()
                         case .assistant: AIPanel().frame(maxWidth: 820).frame(maxWidth: .infinity, alignment: .leading)
                         case .settings: SettingsView()
+                        case .upcoming: UpcomingPage()
+                        case .review: ReviewPage()
+                        case .trash: TrashPage()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

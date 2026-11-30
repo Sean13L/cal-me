@@ -8,8 +8,8 @@ import CalMeCore
 @MainActor @Observable final class AppModel {
     /// Sidebar pages. Everything opens here, in the window; nothing drops down as a sheet.
     enum Page: String, CaseIterable, Identifiable {
-        case today = "Today", calendar = "Calendar", term = "Term map", tasks = "Tasks", notes = "Notes"
-        case folder = "Folder", courses = "Courses & terms", assistant = "Ask AI", settings = "Settings"
+        case today = "Today", upcoming = "Upcoming", calendar = "Calendar", term = "Term map", tasks = "Tasks", notes = "Notes"
+        case folder = "Folder", courses = "Courses & terms", review = "Monthly review", assistant = "Ask AI", settings = "Settings", trash = "Trash"
         var id: Self { self }
         /// Pages you can go to directly (a folder page needs a folder).
         static var destinations: [Page] { allCases.filter { $0 != .folder } }
@@ -18,6 +18,7 @@ import CalMeCore
             case .today: "sun.max"; case .calendar: "calendar"; case .term: "square.grid.3x3"
             case .tasks: "checklist"; case .notes: "note.text"; case .folder: "folder"; case .courses: "graduationcap"
             case .assistant: "sparkles"; case .settings: "gearshape"
+            case .upcoming: "calendar.day.timeline.left"; case .review: "chart.bar"; case .trash: "trash"
             }
         }
     }
@@ -48,6 +49,8 @@ import CalMeCore
     }
     /// The day the rail's checklist follows (click a day heading to pick it).
     var selectedDay = Date()
+    /// The day the Today page plans (the strip and ‹ › change it); follows the clock past midnight.
+    var todayDay = Date()
     /// An Apple Calendar event being added or edited.
     var eventDraft: EventDraft?
     /// The selected block on the grid ("ev:<id>" or "block:<uuid>"); Delete removes it.
@@ -149,6 +152,7 @@ import CalMeCore
         guard !cal.isDate(now, inSameDayAs: lastDay) else { return }
         if cal.isDate(anchorDate, inSameDayAs: lastDay) { anchorDate = now }
         if cal.isDate(selectedDay, inSameDayAs: lastDay) { selectedDay = now }
+        if cal.isDate(todayDay, inSameDayAs: lastDay) { todayDay = now }
         lastDay = now
         revision += 1
         store.purgeTrash()
