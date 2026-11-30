@@ -140,6 +140,19 @@ import CalMeCore
         calendarColors = [:] // calendar colours can change in Calendar.app; re-read after each load
     }
 
+    @ObservationIgnored private var lastDay = Date()
+    /// Past midnight (or woken after it): redraw everything that says "today", bring a calendar and checklist
+    /// that were on yesterday along to today, and roll leftovers over. Cheap no-op on the same day.
+    func dayChanged() {
+        let now = Date(), cal = Calendar.current
+        guard !cal.isDate(now, inSameDayAs: lastDay) else { return }
+        if cal.isDate(anchorDate, inSameDayAs: lastDay) { anchorDate = now }
+        if cal.isDate(selectedDay, inSameDayAs: lastDay) { selectedDay = now }
+        lastDay = now
+        revision += 1
+        applyAutoMove()
+    }
+
     /// Settings › Auto-move: unfinished day items from the past week roll onto today by themselves.
     func applyAutoMove() {
         guard UserDefaults.standard.bool(forKey: "autoMove") else { return }

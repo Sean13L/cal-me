@@ -19,7 +19,10 @@ struct CalMeApp: App {
                 .environment(model)
                 .frame(minWidth: 1200, minHeight: 760)
                 .onAppear { model.applyAutoMove() }
-                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.applyAutoMove() }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in model.dayChanged() }
+                // Belt and braces: a Mac asleep through midnight, or CalMe in the background, catches up here.
+                .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in model.dayChanged() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.dayChanged() }
         }
         .defaultSize(width: 1440, height: 900)
         .windowStyle(.hiddenTitleBar)
