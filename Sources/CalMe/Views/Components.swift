@@ -314,6 +314,17 @@ struct LinkHeading: View {
     }
 }
 
+/// A grouped block of fields, as in Calendar's event popover. Shared by the event and task popovers.
+struct PopoverCard<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) { content }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Ink.surface2.opacity(0.6)))
+    }
+}
+
 /// Every fold in the app: the arrow and the name both open and close it (macOS's own only answers the arrow).
 struct FoldStyle: DisclosureGroupStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

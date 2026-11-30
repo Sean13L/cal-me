@@ -33,7 +33,7 @@ struct EventPopover: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            group {
+            PopoverCard {
                 Picker("Alert", selection: $draft.alertMinutes) {
                     Text("None").tag(Int?.none)
                     Text("At time of event").tag(Int?.some(0))
@@ -45,8 +45,8 @@ struct EventPopover: View {
                     ForEach(EventDraft.Repeat.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
             }
-            group { TextField("Add Location", text: $draft.location).textFieldStyle(.plain) }
-            group {
+            PopoverCard { TextField("Add Location", text: $draft.location).textFieldStyle(.plain) }
+            PopoverCard {
                 Picker("Calendar", selection: $draft.calendarTitle) {
                     ForEach(model.classes.writableCalendarTitles(), id: \.self) { title in
                         Label { Text(title) } icon: { Image(systemName: "circle.fill").foregroundStyle(Ink.lane(model.classes.colorHex(calendarTitle: title))) }.tag(title)
@@ -54,7 +54,7 @@ struct EventPopover: View {
                 }
                 .labelsHidden()
             }
-            group {
+            PopoverCard {
                 TextField("Add URL", text: $draft.url).textFieldStyle(.plain)
                 TextField("Add Notes", text: $draft.notes, axis: .vertical).textFieldStyle(.plain).lineLimit(1...5)
             }
@@ -63,11 +63,9 @@ struct EventPopover: View {
             }
             if !error.isEmpty { Text(error).font(.body(12)).foregroundStyle(Ink.red) }
             HStack {
-                if !draft.isNew && !readOnly {
-                    Button("Delete", role: .destructive) { delete() }
-                }
+                if !readOnly { Button("Delete") { delete() }.buttonStyle(InkButtonStyle()) }
                 Spacer()
-                Button("Done") { model.eventDraft = nil }.keyboardShortcut(.defaultAction)
+                Button("Done") { model.eventDraft = nil }.keyboardShortcut(.defaultAction).buttonStyle(InkButtonStyle(primary: true))
             }
         }
         .font(.body(13))
@@ -87,13 +85,6 @@ struct EventPopover: View {
                  ?? model.classes.colorHex(calendarTitle: draft.calendarTitle))
     }
 
-    @ViewBuilder private func group<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 8) { content() }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Ink.surface2.opacity(0.6)))
-    }
-
     /// Apple behaviour: whatever was edited is saved when the editor closes.
     private func commit() {
         guard !deleted, !readOnly, draft != original || draft.isNew else { return }
@@ -105,8 +96,9 @@ struct EventPopover: View {
         Task { await model.reloadClasses() }
     }
 
+    /// Bottom-left Delete, as in Calendar: removes a saved event, or throws away a new one before it's saved.
     private func delete() {
-        guard let id = draft.id else { return }
+        guard let id = draft.id else { deleted = true; model.eventDraft = nil; return }
         do {
             try model.classes.delete(id: id)
             deleted = true

@@ -125,7 +125,8 @@ struct AddWithDetails: View {
     }
 }
 
-/// The popover's fields, compact like Calendar's event popover.
+/// The popover's fields, laid out like Calendar's event popover but for a task: course colour bar, title and
+/// due date up top, then course, type (and weight), notes; Delete bottom-left.
 struct QuickDetails: View {
     @Environment(AppModel.self) private var model
     @Bindable var item: Item
@@ -135,42 +136,73 @@ struct QuickDetails: View {
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }
             .sorted { ($0.kind == .course ? 0 : 1, $0.code) < ($1.kind == .course ? 0 : 1, $1.code) }
         let cal = Calendar.current
-        VStack(alignment: .leading, spacing: 12) {
-            TextField("Title", text: $item.title).font(.body(16, bold: true)).textFieldStyle(.plain)
-                .foregroundStyle(item.kind.isGraded ? Ink.red : Ink.fg)
-                .onSubmit(done)
-            Form {
-                Picker("Course", selection: Binding(get: { item.lane?.code ?? "" }, set: { item.lane = $0.isEmpty ? nil : model.store.lane(code: $0) })) {
-                    Text("None").tag("")
-                    ForEach(lanes) { Text($0.code).tag($0.code) }
+        let graded = item.kind.isGraded
+        let due = Binding(get: { item.due ?? Date() }, set: { item.due = $0 })
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 2).fill(graded ? Ink.red : Ink.lane(item.lane?.colorHex)).frame(width: 4)
+                VStack(spacing: 8) {
+                    PopoverCard {
+                        TextField("Title", text: $item.title).font(.system(size: 18, weight: .semibold)).textFieldStyle(.plain)
+                            .foregroundStyle(graded ? Ink.red : Ink.fg)
+                            .onSubmit(done)
+                    }
+                    PopoverCard {
+                        if item.due != nil {
+                            HStack(spacing: 6) {
+                                DatePicker("Due", selection: due, displayedComponents: .date).labelsHidden()
+                                if item.dueHasTime { DatePicker("Time", selection: due, displayedComponents: .hourAndMinute).labelsHidden() }
+                            }
+                            .datePickerStyle(.field)
+                            HStack {
+                                Toggle("At a time", isOn: Binding(get: { item.dueHasTime }, set: { on in
+                                    item.dueHasTime = on
+                                    if let d = item.due { item.due = on ? cal.date(bySettingHour: 9, minute: 0, second: 0, of: d) : cal.startOfDay(for: d) }
+                                }))
+                                .toggleStyle(.checkbox)
+                                Spacer()
+                                Button("No date") { item.due = nil; item.dueHasTime = false }.buttonStyle(.link)
+                            }
+                        } else {
+                            Button("Add a Due Date") { item.due = cal.startOfDay(for: Date()) }
+                                .buttonStyle(.plain).foregroundStyle(Ink.muted)
+                        }
+                    }
                 }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            PopoverCard {
+                Picker("Course", selection: Binding(get: { item.lane?.code ?? "" }, set: { item.lane = $0.isEmpty ? nil : model.store.lane(code: $0) })) {
+                    Label { Text("No course") } icon: { Image(systemName: "circle.fill").foregroundStyle(Ink.muted) }.tag("")
+                    ForEach(lanes) { lane in
+                        Label { Text(lane.code) } icon: { Image(systemName: "circle.fill").foregroundStyle(Ink.lane(lane.colorHex)) }.tag(lane.code)
+                    }
+                }
+                .labelsHidden()
+            }
+            PopoverCard {
                 Picker("Type", selection: Binding(get: { item.kind }, set: { item.kind = $0; if $0.isGraded { item.scope = .day } })) {
                     Text("To-do").tag(ItemKind.task)
                     Divider()
                     ForEach([ItemKind.assignment, .quiz, .test, .midterm, .final], id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }
-                Toggle("Date", isOn: Binding(get: { item.due != nil }, set: { item.due = $0 ? cal.startOfDay(for: Date()) : nil; if !$0 { item.dueHasTime = false } }))
-                if item.due != nil {
-                    DatePicker("Day", selection: Binding(get: { item.due ?? Date() }, set: { item.due = $0 }),
-                               displayedComponents: item.dueHasTime ? [.date, .hourAndMinute] : [.date])
-                    Toggle("At a time", isOn: Binding(get: { item.dueHasTime }, set: { on in
-                        item.dueHasTime = on
-                        if let d = item.due { item.due = on ? cal.date(bySettingHour: 9, minute: 0, second: 0, of: d) : cal.startOfDay(for: d) }
-                    }))
-                }
-                if item.kind.isGraded {
-                    TextField("Weight", text: $item.weight, prompt: Text("Like 5% or part of 20%"))
+                if graded {
+                    TextField("Weight", text: $item.weight, prompt: Text("Add Weight, like 5% or part of 20%")).textFieldStyle(.plain)
                 }
             }
-            .formStyle(.columns)
-            TextField("Notes", text: $item.notes, axis: .vertical).lineLimit(2...5).textFieldStyle(.roundedBorder).font(.body(13))
+            PopoverCard {
+                TextField("Notes", text: $item.notes, prompt: Text("Add Notes"), axis: .vertical).textFieldStyle(.plain).lineLimit(1...5)
+            }
             HStack {
-                Button("Details…") { done(); model.inspecting = item }.buttonStyle(.link)
+                Button("Delete") { done(); model.delete(item) }.buttonStyle(InkButtonStyle())
                 Spacer()
+                Button("Details…") { done(); model.inspecting = item }.buttonStyle(.link)
                 Button("Done", action: done).keyboardShortcut(.defaultAction).buttonStyle(InkButtonStyle(primary: true))
             }
+            .padding(.top, 4)
         }
-        .padding(16)
-        .frame(width: 320)
+        .font(.body(13))
+        .padding(14)
+        .frame(width: 330)
     }
 }

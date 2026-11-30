@@ -21,7 +21,7 @@ struct CoursePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    RoundedRectangle(cornerRadius: 4).fill(Color(hex: lane.colorHex)).frame(width: 14, height: 14)
+                    ColourBox(lane: lane)
                     Text(lane.code).font(.title(28))
                     if lane.name != lane.code { Text(lane.name).font(.body(16, bold: true)).foregroundStyle(Ink.muted) }
                     Spacer()
@@ -154,16 +154,7 @@ private struct LaneEditor: View {
             TextField(lane.kind == .course ? "Course code" : "Name", text: $lane.code)
             if lane.kind == .course { TextField("Course name", text: $lane.name, prompt: Text("Like Calculus 1")) }
             LabeledContent("Colour") {
-                HStack(spacing: 6) {
-                    ForEach(AppModel.palette, id: \.self) { hex in
-                        Button { lane.colorHex = hex } label: {
-                            Circle().fill(Color(hex: hex)).frame(width: 18, height: 18)
-                                .overlay(Circle().strokeBorder(Ink.fg, lineWidth: lane.colorHex == hex ? 2 : 0))
-                                .frame(width: 26, height: 26).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).accessibilityLabel("Colour \(hex)")
-                    }
-                }
+                ColourSwatches(lane: lane)
             }
             if lane.kind == .course {
                 TextField("Meets", text: $lane.meeting, prompt: Text("Like Lectures Mon Wed Fri 10:30, MC 2066"))
@@ -251,5 +242,42 @@ private struct MaterialsCard: View {
         if t.contains("youtube") || t.contains("video") || t.contains("lecture") { return "play.rectangle" }
         if t.contains("piazza") || t.contains("discord") || t.contains("forum") { return "bubble.left.and.bubble.right" }
         return "link"
+    }
+}
+
+/// The course's colour square; click it to pick another colour.
+private struct ColourBox: View {
+    let lane: Lane
+    @State private var open = false
+    var body: some View {
+        Button { open.toggle() } label: {
+            RoundedRectangle(cornerRadius: 4).fill(Color(hex: lane.colorHex)).frame(width: 14, height: 14)
+                .padding(4).contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle(cornerRadius: 5))
+        .hoverHighlight(5)
+        .help("Change colour")
+        .accessibilityLabel("Colour for \(lane.code)")
+        .popover(isPresented: $open, arrowEdge: .bottom) { ColourSwatches(lane: lane) { open = false }.padding(10) }
+    }
+}
+
+/// One row of the app's lane colours; the current one is ringed.
+struct ColourSwatches: View {
+    @Environment(AppModel.self) private var model
+    let lane: Lane
+    var picked: () -> Void = {}
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(AppModel.palette, id: \.self) { hex in
+                Button { lane.colorHex = hex; model.changed(); picked() } label: {
+                    Circle().fill(Color(hex: hex)).frame(width: 18, height: 18)
+                        .overlay(Circle().strokeBorder(Ink.fg, lineWidth: lane.colorHex == hex ? 2 : 0))
+                        .frame(width: 26, height: 26).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel("Colour \(hex)")
+                .accessibilityAddTraits(lane.colorHex == hex ? .isSelected : [])
+            }
+        }
     }
 }

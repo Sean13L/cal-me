@@ -178,11 +178,7 @@ struct TasksPage: View {
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }.sorted { $0.code < $1.code }
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Picker("Folder", selection: $model.tasksFilter) {
-                    Text("All folders").tag("")
-                    ForEach(lanes) { Text($0.code).tag($0.code) }
-                }
-                .fixedSize()
+                FolderFilter(selection: $model.tasksFilter, lanes: lanes)
                 Toggle("Show done", isOn: $showDone).toggleStyle(.checkbox)
                 Spacer()
             }
@@ -609,6 +605,82 @@ private struct AIImportPanel: View {
                 error = e.localizedDescription
             }
             working = nil
+        }
+    }
+}
+
+/// The Tasks page's folder filter: a quiet pill that opens CalMe's own list, courses then folders, each with its
+/// colour and (for courses) its name, the current one ticked. Replaces the stock pop-up, which read as generic.
+private struct FolderFilter: View {
+    @Binding var selection: String
+    let lanes: [Lane]
+    @State private var open = false
+
+    var body: some View {
+        let current = lanes.first { $0.code == selection }
+        Button { open.toggle() } label: {
+            HStack(spacing: 8) {
+                swatch(current)
+                Text(current?.code ?? "All folders").font(.body(13, bold: true))
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Ink.muted)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Ink.surface2))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle(cornerRadius: 7))
+        .accessibilityLabel("Folder: \(current?.code ?? "All folders")")
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    row(nil)
+                    section("Courses", lanes.filter { $0.kind == .course })
+                    section("Folders", lanes.filter { $0.kind != .course })
+                }
+                .padding(8)
+            }
+            .frame(width: 280).frame(maxHeight: 460)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private func section(_ title: String, _ list: [Lane]) -> some View {
+        if !list.isEmpty {
+            Text(title).font(.body(11, bold: true)).foregroundStyle(Ink.muted)
+                .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 2)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(list) { row($0) }
+        }
+    }
+
+    private func row(_ lane: Lane?) -> some View {
+        let code = lane?.code ?? ""
+        let on = selection == code
+        return Button { selection = code; open = false } label: {
+            HStack(spacing: 10) {
+                swatch(lane)
+                Text(lane?.code ?? "All folders").font(.body(13, bold: on))
+                if let lane, lane.kind == .course, lane.name != lane.code {
+                    Text(lane.name).font(.body(12)).foregroundStyle(Ink.muted).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent) }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 6).fill(on ? Ink.accent.opacity(0.14) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle(cornerRadius: 6))
+        .hoverHighlight(6)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The lane's colour square, or a stack icon for "All folders".
+    @ViewBuilder private func swatch(_ lane: Lane?) -> some View {
+        if let lane {
+            RoundedRectangle(cornerRadius: 3).fill(Color(hex: lane.colorHex)).frame(width: 10, height: 10).accessibilityHidden(true)
+        } else {
+            Image(systemName: "square.stack").font(.system(size: 11)).foregroundStyle(Ink.muted).frame(width: 10).accessibilityHidden(true)
         }
     }
 }
