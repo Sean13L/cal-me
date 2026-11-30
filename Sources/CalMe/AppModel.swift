@@ -91,6 +91,7 @@ import CalMeCore
                        onPropose: { self.pendingProposals.append($0) },
                        onWrite: { self.revision += 1 })
         }
+        store.purgeTrash()
         mcpError = host.start()
         socketHost = host
         Self.applyAppearance()
@@ -150,6 +151,7 @@ import CalMeCore
         if cal.isDate(selectedDay, inSameDayAs: lastDay) { selectedDay = now }
         lastDay = now
         revision += 1
+        store.purgeTrash()
         applyAutoMove()
     }
 
@@ -408,8 +410,16 @@ import CalMeCore
         selectedEventID = nil
     }
 
-    /// Deletes an item (and its subtasks); ⌘Z brings it back.
+    /// Moves an item (and its subtasks) to the Trash; restore it from the Trash page, or ⌘Z.
     func delete(_ item: Item) {
+        if inspecting == item { inspecting = nil }
+        picked.remove(item)
+        store.trash([item])
+        changed()
+    }
+
+    /// Deletes for good, skipping the Trash: a blank new task closed without a title.
+    func discard(_ item: Item) {
         if inspecting == item { inspecting = nil }
         picked.remove(item)
         store.context.delete(item)

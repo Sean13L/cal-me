@@ -53,7 +53,7 @@ struct ItemInspector: View {
                     }
                 }
                 RailCard(title: "Subtasks") {
-                    ForEach(item.children) { CheckRow(item: $0, size: 13) }
+                    ForEach(item.liveChildren) { CheckRow(item: $0, size: 13) }
                     TextField("Add a subtask, then Return", text: $newSubtask)
                         .textFieldStyle(.roundedBorder).font(.body(13))
                         .onSubmit(addSubtask)
@@ -139,7 +139,7 @@ struct AddWithDetails: View {
         .onChange(of: added) { old, new in
             guard new == nil, let old, !old.isDeleted, old.modelContext != nil else { return } // Delete in the popover got there first
             let title = old.title.trimmingCharacters(in: .whitespaces)
-            if title.isEmpty { model.delete(old); return }
+            if title.isEmpty { model.discard(old); return }
             // Typed after the task was made, so pick up a course code in the title now ("MATH 137 problems").
             if old.lane == nil { old.lane = CourseCode.normalize(title).flatMap(model.store.lane(code:)) }
             model.changed()

@@ -150,7 +150,7 @@ private struct TermLine: View {
 
     var body: some View {
         let label = item.title.components(separatedBy: " · ").first ?? item.title
-        Button { if !item.isDone { Haptics.tick() }; item.status = item.isDone ? .todo : .done; model.changed() } label: {
+        Button { if !item.isDone { Haptics.tick() }; item.setDone(!item.isDone); model.changed() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Group {
                     if graded { CheckBox(on: item.isDone, ink: Ink.red).scaleEffect(0.85) }

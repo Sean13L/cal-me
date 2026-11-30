@@ -62,7 +62,7 @@ struct Rail: View {
                     ForEach(gradedDay) { CheckRow(item: $0, ink: Ink.red) }
                     ForEach(dayItems) { item in
                         CheckRow(item: item)
-                        ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
+                        ForEach(item.liveChildren) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
                     }
                     AddWithDetails(prompt: "Add a to-do") { model.add($0, .todo(day: day)) }
                 }

@@ -15,7 +15,7 @@ public enum Exporter {
              "meeting": l.meeting, "rules": l.rules, "links": l.links,
              "grades": l.grades.map { ["name": $0.name, "percent": $0.percent] }]
         }
-        let items = store.allItems().map { i -> [String: Any] in
+        let items = store.everyItem().map { i -> [String: Any] in
             var o: [String: Any] = [
                 "id": i.id.uuidString, "kind": i.kind.rawValue, "title": i.title, "code": i.code,
                 "lane": i.lane?.code ?? "", "weight": i.weight, "coverage": i.coverage,
@@ -36,7 +36,7 @@ public enum Exporter {
     @MainActor
     public static func deleteAll(store: PlannerStore) throws {
         // One by one: SwiftData's batch delete refuses the Lane↔Term relationship.
-        store.allItems().forEach(store.context.delete)
+        store.everyItem().forEach(store.context.delete)
         store.allLanes().forEach(store.context.delete)
         store.terms().forEach(store.context.delete)
         try store.save()

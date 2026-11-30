@@ -90,6 +90,12 @@ public struct GradePart: Codable, Hashable, Sendable {
     /// Term-map sections only: the week index and the lecture-group heading.
     public var week: Int?
     public var group: String
+    /// "Waiting": hidden from every list until this moment (the start of a day); nil when it isn't waiting.
+    public var waitUntil: Date? = nil
+    /// In the Trash since this moment; nil when it isn't.
+    public var deletedAt: Date? = nil
+    /// When it was last ticked, for the monthly review.
+    public var completedAt: Date? = nil
 
     public init(kind: ItemKind = .task, lane: Lane? = nil, title: String, code: String = "", weight: String = "",
                 coverage: String = "", due: Date? = nil, dueHasTime: Bool = false, scope: Scope = .day,
@@ -103,6 +109,15 @@ public struct GradePart: Codable, Hashable, Sendable {
     }
 
     public var isDone: Bool { status == .done }
+
+    /// Tick or untick, remembering when (the monthly review counts by it).
+    public func setDone(_ on: Bool, at now: Date = Date()) {
+        status = on ? .done : .todo
+        completedAt = on ? now : nil
+    }
+
+    /// Subtasks that aren't in the Trash.
+    public var liveChildren: [Item] { children.filter { $0.deletedAt == nil } }
 
     /// "A09" for numbered assignments, otherwise the title ("Quiz 9").
     public var shortTitle: String { kind == .assignment && !code.isEmpty ? code : title }

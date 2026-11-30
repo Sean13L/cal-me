@@ -36,7 +36,13 @@ import SwiftData
 
     // MARK: Items
 
-    public func allItems() -> [Item] { (try? context.fetch(FetchDescriptor<Item>())) ?? [] }
+    /// Everything the lists show: not in the Trash, not waiting.
+    public func allItems(now: Date = Date()) -> [Item] {
+        everyItem().filter { $0.deletedAt == nil && ($0.waitUntil ?? .distantPast) <= now }
+    }
+
+    /// Every item, Trash and waiting included (export, the Trash, the Waiting list, sync).
+    public func everyItem() -> [Item] { (try? context.fetch(FetchDescriptor<Item>())) ?? [] }
 
     public func item(id: UUID) -> Item? {
         var fd = FetchDescriptor<Item>(predicate: #Predicate { $0.id == id })

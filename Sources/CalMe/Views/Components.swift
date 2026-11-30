@@ -22,7 +22,7 @@ struct CheckRow: View {
             Button {
                 if !item.isDone { Haptics.tick() }
                 // A ticked row leaving a filtered list fades out and the rest close the gap, instead of jumping.
-                withAnimation(.easeOut(duration: 0.2)) { item.status = item.isDone ? .todo : .done; model.changed() }
+                withAnimation(.easeOut(duration: 0.2)) { item.setDone(!item.isDone); model.changed() }
             } label: {
                 CheckBox(on: item.isDone, ink: graded ? Ink.red : Ink.accent)
                     .frame(width: 26, height: 24).contentShape(Rectangle())

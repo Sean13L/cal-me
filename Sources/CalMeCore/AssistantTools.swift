@@ -144,13 +144,13 @@ public enum ToolError: Error, Equatable, LocalizedError {
             let item = try find(a)
             if let title = a.string("title") { item.title = title }
             if let due = try a.optionalDateTime("due") { item.due = due.date; item.dueHasTime = due.hasTime }
-            if let status = try a.enumValue("status", Status.self) { item.status = status }
+            if let status = try a.enumValue("status", Status.self) { item.status = status; item.completedAt = status == .done ? Date() : nil }
             if let notes = a.string("notes") { item.notes = notes }
             try store.save()
             return JSON.item(item)
         case "complete_item":
             let item = try find(a)
-            item.status = .done
+            item.setDone(true)
             try store.save()
             return JSON.item(item)
         case "schedule_block":

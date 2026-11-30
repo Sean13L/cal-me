@@ -47,7 +47,7 @@ struct TodayPage: View {
                         ForEach(graded) { CheckRow(item: $0) }
                         ForEach(todos) { item in
                             CheckRow(item: item)
-                            ForEach(item.children) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
+                            ForEach(item.liveChildren) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
                         }
                         AddWithDetails(prompt: "Add a to-do", focusRequest: model.newTodoRequest) { model.add($0, .todo(day: now)) }
                     }
