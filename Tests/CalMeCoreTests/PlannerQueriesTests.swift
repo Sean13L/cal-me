@@ -49,19 +49,14 @@ struct PlannerQueriesTests {
         #expect(item.due == d("2026-11-29 21:00"))
     }
 
-    @Test func pushForwardMovesDateAndBlock() throws {
+    @Test func moveToDayTakesBlockAlong() throws {
         let store = try emptyStore()
         let item = addItem(store, "essay", due: "2026-11-30 21:00", time: true)
         item.blockStart = d("2026-11-30 14:00")
-        store.pushForward(item, days: 1, today: d("2026-11-29 12:00"))
-        #expect(item.due == d("2026-12-01 21:00"))
-        #expect(item.blockStart == d("2026-12-01 14:00"))
-        // Overdue or undated: counts from today, not from the old date.
-        let late = addItem(store, "late", due: "2026-11-20")
         let undated = addItem(store, "someday", due: nil)
-        store.pushForward(late, days: 1, today: d("2026-11-29 12:00"))
-        store.pushForward(undated, days: 7, today: d("2026-11-29 12:00"))
-        #expect(late.due == d("2026-11-30"))
+        store.moveToDay([item, undated], day: d("2026-12-06"))
+        #expect(item.due == d("2026-12-06 21:00"))
+        #expect(item.blockStart == d("2026-12-06 14:00"))
         #expect(undated.due == d("2026-12-06"))
     }
 

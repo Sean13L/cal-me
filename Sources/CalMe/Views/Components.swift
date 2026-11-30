@@ -17,7 +17,7 @@ struct CheckRow: View {
     var body: some View {
         let graded = item.kind.isGraded
         let parts = splitDetail ? item.title.components(separatedBy: " · ") : [item.title]
-        let selected = model.inspecting == item
+        let selected = model.inspecting == item || model.picked.contains(item)
         HStack(alignment: .top, spacing: 4) {
             Button {
                 if !item.isDone { Haptics.tick() }
@@ -50,7 +50,7 @@ struct CheckRow: View {
             .frame(maxWidth: .infinity, minHeight: 24, alignment: .topLeading)
             .contentShape(Rectangle())
             .help(item.title)
-            .onTapGesture { model.inspecting = item }
+            .onTapGesture { click() }
             .draggable(item.id.uuidString)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
@@ -61,14 +61,49 @@ struct CheckRow: View {
         .hoverHighlight()
         .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Ink.accent.opacity(0.14) : .clear))
         .contextMenu {
-            Button("Details") { model.inspecting = item }
-            if !item.isDone && item.kind != .section {
-                Button("Move to Next Day") { model.store.pushForward(item, days: 1, today: .now); model.changed() }
-                Button("Move a Week Later") { model.store.pushForward(item, days: 7, today: .now); model.changed() }
+            let targets = model.targets(for: item)
+            let movable = targets.filter { !$0.isDone && $0.kind != .section }
+            if targets.count == 1 { Button("Details") { model.inspecting = item } }
+            if !movable.isEmpty {
+                Menu(targets.count > 1 ? "Move \(movable.count) Tasks To" : "Move To") {
+                    ForEach(Self.moveChoices(from: .now), id: \.day) { choice in
+                        Button(choice.label) { move(movable, to: choice.day) }
+                    }
+                }
             }
-            if item.blockStart != nil { Button("Remove time block") { model.store.unschedule(id: item.id); model.changed() } }
-            Button("Delete", role: .destructive) { model.delete(item) }
+            if targets.count == 1, item.blockStart != nil { Button("Remove time block") { model.store.unschedule(id: item.id); model.changed() } }
+            Button(targets.count > 1 ? "Delete \(targets.count) Tasks" : "Delete", role: .destructive) {
+                targets.forEach(model.delete)
+            }
         }
+    }
+
+    /// Shift- or ⌘-click adds or removes a task from the picked set; a plain click picks just this one.
+    /// shortcut: shift toggles rather than selecting a range, since a row doesn't know its list's order.
+    private func click() {
+        guard NSEvent.modifierFlags.contains(.shift) || NSEvent.modifierFlags.contains(.command) else {
+            model.picked = []
+            model.inspecting = item
+            return
+        }
+        if model.picked.isEmpty, let current = model.inspecting { model.picked.insert(current) }
+        if model.picked.remove(item) == nil { model.picked.insert(item) }
+    }
+
+    private func move(_ items: [Item], to day: Date) {
+        model.store.moveToDay(items, day: day)
+        model.picked = []
+        model.changed()
+    }
+
+    /// Tomorrow, each day of the coming week by name, next week and the week after.
+    static func moveChoices(from now: Date, cal: Calendar = .current) -> [(label: String, day: Date)] {
+        let today = cal.startOfDay(for: now)
+        let day = { (n: Int) in cal.date(byAdding: .day, value: n, to: today)! }
+        return [("Tomorrow", day(1))]
+            + (2...6).map { (TimeCopy.format(day($0), "EEEE, MMM d"), day($0)) }
+            + [("In 1 Week · \(TimeCopy.format(day(7), "MMM d"))", day(7)),
+               ("In 2 Weeks · \(TimeCopy.format(day(14), "MMM d"))", day(14))]
     }
 }
 

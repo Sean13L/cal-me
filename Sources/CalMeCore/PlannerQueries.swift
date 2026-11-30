@@ -61,12 +61,6 @@ extension PlannerStore {
         }
     }
 
-    /// Pushes an item `days` later than its date (or than `today`, if it has none or it's already overdue).
-    public func pushForward(_ item: Item, days: Int, today: Date) {
-        let from = max(cal.startOfDay(for: item.due ?? today), cal.startOfDay(for: today))
-        moveToDay([item], day: cal.date(byAdding: .day, value: days, to: from)!)
-    }
-
     public func progress(day: Date) -> (done: Int, total: Int) {
         let list = dayList(day)
         return (list.filter(\.isDone).count, list.count)

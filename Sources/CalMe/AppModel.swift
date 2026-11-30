@@ -57,6 +57,10 @@ import CalMeCore
     /// Bumped by ⌘N and the top bar's +; Today opens a new to-do line when it changes.
     var newTodoRequest = 0
     var inspecting: Item?
+    /// Tasks shift-clicked together; the row menu then acts on all of them.
+    var picked: Set<Item> = []
+    /// The tasks a row's menu should act on: every picked task if this one is among them, else just this one.
+    func targets(for item: Item) -> [Item] { picked.contains(item) ? Array(picked) : [item] }
     /// The course or folder whose page is showing.
     var openCourse: Lane? {
         didSet { page = openCourse == nil ? (page == .folder ? .today : page) : .folder }
@@ -369,7 +373,8 @@ import CalMeCore
     /// Delete / ⌘⌫: removes the selected calendar event or time block, else the selected item (⌘Z brings it back).
     func deleteSelection() {
         guard let sel = selectedEventID else {
-            if let item = inspecting { delete(item) }
+            if !picked.isEmpty { Array(picked).forEach(delete); picked = [] }
+            else if let item = inspecting { delete(item) }
             return
         }
         if sel.hasPrefix("ev:") {
@@ -387,6 +392,7 @@ import CalMeCore
     /// Deletes an item (and its subtasks); ⌘Z brings it back.
     func delete(_ item: Item) {
         if inspecting == item { inspecting = nil }
+        picked.remove(item)
         store.context.delete(item)
         changed()
     }
