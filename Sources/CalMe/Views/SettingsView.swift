@@ -210,8 +210,16 @@ private struct GeneralSettings: View {
 private struct CalendarSettings: View {
     @Environment(AppModel.self) private var model
     @State private var enabled: Set<String> = []
+    @AppStorage("remindersSync") private var remindersSync = false
     var body: some View {
         Form {
+            Section("Apple Reminders") {
+                Toggle("Sync to-dos with a “CalMe” list in Reminders", isOn: $remindersSync)
+                    .onChange(of: remindersSync) { if remindersSync { Task { await model.syncReminders() } } }
+                Text("Open to-dos and graded work go to the list; edits, ticks and new reminders there come back. Deleting one on either side moves it to the Trash.")
+                    .font(.callout).foregroundStyle(.secondary)
+                if remindersSync, let err = model.reminders.lastError { Text(err).font(.callout).foregroundStyle(Ink.red) }
+            }
             Text("Events from the ticked calendars show in CalMe. Events you add or move in CalMe are saved to Apple Calendar.").font(.callout).foregroundStyle(.secondary)
             ForEach(model.classes.calendarTitles(), id: \.self) { title in
                 Toggle(title, isOn: Binding(

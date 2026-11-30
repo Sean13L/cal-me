@@ -12,6 +12,7 @@
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSRemindersFullAccessUsageDescription</key><string>CalMe keeps your to-dos in a “CalMe” list in Reminders, so they're on your iPhone too. It only changes that list.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key><string>CalMe shows your classes and events next to your tasks. It only reads your calendars.</string>
 </dict>
 </plist>

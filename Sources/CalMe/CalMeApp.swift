@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import EventKit
 import CalMeCore
 
 @main
@@ -23,7 +24,14 @@ struct CalMeApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in model.dayChanged() }
                 // Belt and braces: a Mac asleep through midnight, or CalMe in the background, catches up here.
                 .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in model.dayChanged() }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.dayChanged() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    model.dayChanged()
+                    Task { await model.syncReminders() }
+                }
+                // Edited in Reminders (or on the iPhone): pull it in shortly after.
+                .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
+                    model.reminders.schedule(after: 1) { await model.syncReminders() }
+                }
         }
         .defaultSize(width: 1440, height: 900)
         .windowStyle(.hiddenTitleBar)

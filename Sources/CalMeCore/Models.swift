@@ -96,6 +96,8 @@ public struct GradePart: Codable, Hashable, Sendable {
     public var deletedAt: Date? = nil
     /// When it was last ticked, for the monthly review.
     public var completedAt: Date? = nil
+    /// The matching reminder in Apple Reminders' "CalMe" list, when Reminders sync is on.
+    public var reminderId: String? = nil
 
     public init(kind: ItemKind = .task, lane: Lane? = nil, title: String, code: String = "", weight: String = "",
                 coverage: String = "", due: Date? = nil, dueHasTime: Bool = false, scope: Scope = .day,

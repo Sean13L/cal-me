@@ -451,6 +451,16 @@ import CalMeCore
     func changed() {
         try? store.save()
         revision += 1
+        reminders.schedule(after: 2) { await self.syncReminders() }
+    }
+
+    let reminders = RemindersSync()
+    /// One Reminders pass; redraws only if it brought something in (so it doesn't schedule itself again).
+    func syncReminders() async {
+        if await reminders.sync(store) {
+            try? store.save()
+            revision += 1
+        }
     }
 }
 
