@@ -10,6 +10,8 @@ struct HourGrid: View {
     @Environment(AppModel.self) private var model
     @State private var dropTargeted = false
     @State private var creating: (from: CGFloat, to: CGFloat)?
+    /// Pointer height over empty time; draws the skeleton of the event a double-click there would make.
+    @State private var hoverY: CGFloat?
     let day: Date
     let blocks: [BoardBlock]
     var hourHeight: CGFloat = 46
@@ -21,6 +23,18 @@ struct HourGrid: View {
                 background
                 // One shape for all hour lines (not a view per line): cheap to re-lay out on every resize frame.
                 HourLines(hours: Self.hours, hourHeight: hourHeight).fill(Ink.line).allowsHitTesting(false)
+                if let hoverY, creating == nil, model.eventDraft == nil, !dropTargeted {
+                    // Same range as a double-click at this height, so the skeleton is exactly what you'd get.
+                    let r = DragMath.range(day: day, fromY: hoverY, toY: hoverY, hourHeight: hourHeight)
+                    Text("New Event · \(TimeCopy.time(r.start))").font(.body(11, bold: true)).foregroundStyle(Ink.muted)
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .frame(width: geo.size.width - 3, height: max(18, height(r.start, r.end)), alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(Ink.fg.opacity(0.04)))
+                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Ink.muted.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [5, 3])))
+                        .offset(x: 1, y: y(of: r.start))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)  // a pointer hint; the grid's own action makes events for VoiceOver
+                }
                 ForEach(blocks) { block in
                     BlockView(block: block, hourHeight: hourHeight, columnWidth: geo.size.width, color: model.color(for: block))
                         .frame(width: geo.size.width / CGFloat(block.columns) - 3, height: max(18, height(block.start, block.end)))
@@ -55,6 +69,14 @@ struct HourGrid: View {
     /// Empty time: click deselects, double-click adds an hour, drag adds exactly the span dragged.
     private var background: some View {
         Color.clear.contentShape(Rectangle())
+            // Only empty time gets hover: events sit above this layer, so the skeleton steps aside for them.
+            .onContinuousHover { phase in
+                switch phase {
+                // Snapped to the half hour a double-click would use, so the grid redraws once per slot, not per pixel.
+                case .active(let p): hoverY = (p.y / (hourHeight / 2)).rounded(.down) * (hourHeight / 2)
+                case .ended: hoverY = nil
+                }
+            }
             .onTapGesture(count: 2) { location in newEvent(fromY: location.y, toY: location.y) }
             .onTapGesture { model.selectedEventID = nil; model.eventDraft = nil }
             .gesture(DragGesture(minimumDistance: 6)
