@@ -18,6 +18,8 @@ struct TodayPage: View {
         let note = model.store.dayNote(now)
 
         ScrollView {
+          VStack(alignment: .leading, spacing: 16) {
+            HabitStrip(day: now)
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 18) {
                     SetupSteps()
@@ -97,10 +99,6 @@ struct TodayPage: View {
                             .accessibilityHint("Opens the calendar")
                         }
                     }
-                    RailCard(title: "Habits") {
-                        ForEach(model.store.allHabits()) { HabitRow(habit: $0, day: now) }
-                        InlineAdd(prompt: "Add a habit") { model.store.addHabit(title: $0, weekdays: Array(1...7)); model.changed() }
-                    }
                     RailCard(title: "Coming up", open: { model.tasksFilter = ""; model.page = .tasks }) {
                         let coming = model.store.comingUp(from: now, limit: 5)
                         if coming.isEmpty { Text("No graded work coming up. Add assessments on a course page.").font(.body(13)).foregroundStyle(Ink.muted) }
@@ -109,6 +107,7 @@ struct TodayPage: View {
                 }
                 .frame(width: 340)
             }
+          }
             .padding(20)
         }
     }
@@ -263,28 +262,78 @@ private struct TaskGroup: View {
     }
 }
 
-/// One habit: tick today, rename in place, see the streak. Right-click to change its days or remove it.
-struct HabitRow: View {
+/// Today's habits, across the top of the Today page: one tile each, ticked ones fill with colour.
+struct HabitStrip: View {
     @Environment(AppModel.self) private var model
+    let day: Date
+    var body: some View {
+        let habits = model.store.allHabits()
+        let done = habits.filter { model.store.isDone($0, on: day) }.count
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Habits").font(.title(20))
+                if !habits.isEmpty {
+                    Text("\(done) of \(habits.count) today").font(.body(13, bold: true))
+                        .foregroundStyle(done == habits.count ? Ink.accent : Ink.muted)
+                        .contentTransition(.numericText())
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], alignment: .leading, spacing: 10) {
+                ForEach(habits) { HabitTile(habit: $0, day: day) }
+                InlineAdd(prompt: "Add a habit") { model.store.addHabit(title: $0, weekdays: Array(1...7)); model.changed() }
+                    .padding(.horizontal, 10).frame(minHeight: 58)
+                    .background(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            }
+        }
+    }
+}
+
+/// One habit: the round tick marks today, click the name to rename it, the flame counts the streak.
+/// Right-click to change its days or remove it.
+struct HabitTile: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let habit: Habit
     let day: Date
+    private static let flame = Color(light: "#E8590C", dark: "#FF9F0A")
+
     var body: some View {
         let cal = Calendar.current
         let done = model.store.isDone(habit, on: day)
         let streak = model.store.streak(habit, upTo: day)
-        HStack(spacing: 8) {
-            Button { model.store.toggle(habit, on: day); model.changed() } label: {
-                CheckBox(on: done, ink: Ink.accent).frame(width: 16, height: 16).contentShape(Rectangle())
+        HStack(spacing: 10) {
+            Button {
+                if !done { Haptics.tick() }
+                withAnimation(Motion.or(Motion.tick, reduce: reduceMotion)) { model.store.toggle(habit, on: day); model.changed() }
+            } label: {
+                ZStack {
+                    Circle().strokeBorder(done ? Ink.accent : Ink.muted, lineWidth: 2)
+                    Circle().fill(Ink.accent).scaleEffect(done ? 1 : 0.5).opacity(done ? 1 : 0)
+                    Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(Ink.onAccent)
+                        .scaleEffect(done || reduceMotion ? 1 : 0.6).opacity(done ? 1 : 0)
+                }
+                .frame(width: 26, height: 26).contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(done ? "Mark \(habit.title) not done" : "Mark \(habit.title) done")
             // Click the name to rename it in place; an emptied name is ignored.
             TextField("Habit", text: Binding(get: { habit.title }, set: { if !$0.trimmingCharacters(in: .whitespaces).isEmpty { habit.title = $0; model.changed() } }))
-                .textFieldStyle(.plain).font(.body(14)).strikethrough(done).foregroundStyle(done ? Ink.muted : Ink.fg)
+                .textFieldStyle(.plain).font(.body(15, bold: true)).foregroundStyle(Ink.fg)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Label("\(streak)", systemImage: "flame").font(.body(12, bold: true)).foregroundStyle(streak > 0 ? Ink.accent : Ink.muted)
-                .accessibilityLabel("\(streak) day streak")
+            HStack(spacing: 3) {
+                Image(systemName: streak > 0 ? "flame.fill" : "flame")
+                Text("\(streak)").contentTransition(.numericText())
+            }
+            .font(.body(13, bold: true))
+            .foregroundStyle(streak > 0 ? Self.flame : Ink.muted)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(Capsule().fill(streak > 0 ? Self.flame.opacity(0.15) : Ink.surface2))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(streak) day streak")
         }
+        .padding(.horizontal, 14).frame(minHeight: 58)
+        .background(RoundedRectangle(cornerRadius: 12).fill(done ? Ink.accent.opacity(0.16) : Ink.surface))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(done ? Ink.accent.opacity(0.6) : Ink.line))
         .contextMenu {
             ForEach(1...7, id: \.self) { wd in
                 Toggle(cal.weekdaySymbols[wd - 1], isOn: Binding(
