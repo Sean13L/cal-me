@@ -17,6 +17,7 @@ struct CalMeApp: App {
         WindowGroup("CalMe") {
             ThemedRoot()
                 .environment(model)
+                .disclosureGroupStyle(FoldStyle())
                 .frame(minWidth: 1200, minHeight: 760)
                 .onAppear { model.applyAutoMove() }
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in model.dayChanged() }

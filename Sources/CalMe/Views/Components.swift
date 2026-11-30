@@ -314,6 +314,29 @@ struct LinkHeading: View {
     }
 }
 
+/// Every fold in the app: the arrow and the name both open and close it (macOS's own only answers the arrow).
+struct FoldStyle: DisclosureGroupStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { withAnimation(Motion.or(Motion.quick, reduce: reduceMotion)) { configuration.isExpanded.toggle() } } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                    configuration.label
+                }
+                .padding(.horizontal, 4).padding(.vertical, 2)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(RowPressStyle(cornerRadius: 5))
+            .hoverHighlight(5)
+            .padding(.horizontal, -4)
+            .accessibilityValue(configuration.isExpanded ? "expanded" : "collapsed")
+            if configuration.isExpanded { configuration.content }
+        }
+    }
+}
+
 /// Amber primary and plain secondary buttons for the rail.
 struct InkButtonStyle: ButtonStyle {
     var primary = false
