@@ -6,7 +6,10 @@ struct ItemInspector: View {
     @Environment(AppModel.self) private var model
     @Bindable var item: Item
     @State private var newSubtask = ""
-    @State private var blockMessage = ""
+    @State private var choosing = false
+    /// Notes save once typing pauses, not per keystroke (each save redraws the calendar and restarts syncs).
+    @State private var notesSave: Task<Void, Never>?
+    @FocusState private var subtaskFocused: Bool
 
     var body: some View {
         let _ = model.revision
@@ -37,9 +40,7 @@ struct ItemInspector: View {
                     Picker("List", selection: Binding(get: { item.scope }, set: { item.scope = $0; model.changed() })) {
                         Text("Day").tag(Scope.day); Text("Week").tag(Scope.week); Text("Month").tag(Scope.month)
                     }
-                    Toggle("Has a time", isOn: Binding(get: { item.dueHasTime }, set: { item.dueHasTime = $0; model.changed() }))
-                    DatePicker("Due", selection: Binding(get: { item.due ?? Date() }, set: { item.due = $0; model.changed() }),
-                               displayedComponents: item.dueHasTime ? [.date, .hourAndMinute] : [.date])
+                    LabeledContent("Due") { DueFields(item: item) { model.changed() } }
                     if !item.coverage.isEmpty { LabeledContent("Covers", value: item.coverage) }
                 }
                 .formStyle(.columns)
@@ -57,29 +58,55 @@ struct ItemInspector: View {
                     TextField("Add a subtask, then Return", text: $newSubtask)
                         .textFieldStyle(.roundedBorder).font(.body(13))
                         .onSubmit(addSubtask)
+                        .focused($subtaskFocused)
+                        // A frame later, so the field exists in a panel that is only now opening.
+                        .onChange(of: model.focusSubtasks, initial: true) {
+                            guard model.focusSubtasks else { return }
+                            model.focusSubtasks = false
+                            Task { @MainActor in subtaskFocused = true }
+                        }
                 }
-                HStack {
-                    Button(item.blockStart == nil ? "Block time today" : "Move block to next free hour", action: blockTime)
-                        .buttonStyle(InkButtonStyle(primary: true))
-                    if item.blockStart != nil {
-                        Button("Remove block") { model.store.unschedule(id: item.id); model.changed() }.buttonStyle(InkButtonStyle())
+                // Every block of this task, each removable on its own (Duplicate on the calendar adds more).
+                ForEach(Array(item.allBlocks.enumerated()), id: \.offset) { k, b in
+                    HStack(spacing: 6) {
+                        Label("\(TimeCopy.format(b.start, "EEE, MMM d")), \(TimeCopy.time(b.start)) to \(TimeCopy.time(b.end))",
+                              systemImage: "calendar.badge.clock")
+                            .font(.body(13)).foregroundStyle(Ink.fg)
+                        Spacer(minLength: 0)
+                        Button { model.store.unschedule(id: item.id, block: k); model.changed() } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).foregroundStyle(Ink.muted)
+                            .help("Remove this block").accessibilityLabel("Remove block \(TimeCopy.format(b.start, "EEEE")) \(TimeCopy.time(b.start))")
                     }
                 }
-                if !blockMessage.isEmpty { Text(blockMessage).font(.body(12)).foregroundStyle(Ink.muted) }
+                HStack {
+                    Button(item.blockStart == nil ? "Block time…" : "Change block…") { choosing = true }
+                        .buttonStyle(InkButtonStyle(primary: true))
+                        .popover(isPresented: $choosing, arrowEdge: .bottom) { BlockTimePicker(items: [item]) { choosing = false }.environment(model) }
+                    if item.blockStart != nil {
+                        Button(item.extraBlocks.isEmpty ? "Remove block" : "Remove all") {
+                            item.extraBlocks = []; model.store.unschedule(id: item.id); model.changed()
+                        }
+                        .buttonStyle(InkButtonStyle())
+                    }
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Notes").font(.body(13, bold: true))
                     TextEditor(text: $item.notes)
                         .font(.body(13)).scrollContentBackground(.hidden)
                         .frame(minHeight: 120)
                         .padding(6).background(RoundedRectangle(cornerRadius: 8).fill(Ink.surface2))
-                        .onChange(of: item.notes) { model.changed() }
+                        .onChange(of: item.notes) {
+                            notesSave?.cancel()
+                            notesSave = Task { try? await Task.sleep(for: .milliseconds(600)); if !Task.isCancelled { model.changed() } }
+                        }
                 }
                 Button("Delete", role: .destructive) { model.delete(item) }
             }
             .padding(18)
         }
-        .background(Ink.surface)
+        .surface()
         .foregroundStyle(Ink.fg)
+        .onDisappear { if let pending = notesSave, !pending.isCancelled { pending.cancel(); model.changed() } }
     }
 
     private func addSubtask() {
@@ -93,16 +120,6 @@ struct ItemInspector: View {
         model.changed()
     }
 
-    private func blockTime() {
-        let now = Date()
-        if let start = model.store.firstFreeStart(day: now, events: model.events, minutes: max(item.blockMinutes, 60), after: now) {
-            model.store.schedule(id: item.id, start: start)
-            blockMessage = "Blocked at \(TimeCopy.time(start))."
-            model.changed()
-        } else {
-            blockMessage = "No free hour left today. Drag it onto another day's hours."
-        }
-    }
 }
 
 /// "+ Add a to-do": like a new event in Apple Calendar, clicking it makes the task and opens its details popover
@@ -161,13 +178,12 @@ struct QuickDetails: View {
     let done: () -> Void
     @FocusState private var titleFocused: Bool
     @State private var typedDate = ""
+    @State private var choosingBlock = false
 
     var body: some View {
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }
             .sorted { ($0.kind == .course ? 0 : 1, $0.code) < ($1.kind == .course ? 0 : 1, $1.code) }
-        let cal = Calendar.current
         let graded = item.kind.isGraded
-        let due = Binding(get: { item.due ?? Date() }, set: { item.due = $0 })
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 2).fill(graded ? Ink.red : Ink.lane(item.lane?.colorHex)).frame(width: 4)
@@ -183,24 +199,10 @@ struct QuickDetails: View {
                         TextField("Date", text: $typedDate, prompt: Text("Type a date, like fri 3pm"))
                             .textFieldStyle(.plain)
                             .onSubmit(applyTypedDate)
-                        if item.due != nil {
-                            HStack(spacing: 6) {
-                                DatePicker("Due", selection: due, displayedComponents: .date).labelsHidden()
-                                if item.dueHasTime { DatePicker("Time", selection: due, displayedComponents: .hourAndMinute).labelsHidden() }
-                            }
-                            .datePickerStyle(.field)
-                            HStack {
-                                Toggle("At a time", isOn: Binding(get: { item.dueHasTime }, set: { on in
-                                    item.dueHasTime = on
-                                    if let d = item.due { item.due = on ? cal.date(bySettingHour: 9, minute: 0, second: 0, of: d) : cal.startOfDay(for: d) }
-                                }))
-                                .toggleStyle(.checkbox)
-                                Spacer()
-                                Button("No date") { item.due = nil; item.dueHasTime = false }.buttonStyle(.link)
-                            }
-                        } else {
-                            Button("Add a Due Date") { item.due = cal.startOfDay(for: Date()) }
-                                .buttonStyle(.plain).foregroundStyle(Ink.muted)
+                        HStack {
+                            DueFields(item: item)
+                            Spacer()
+                            if item.due != nil { Button("No date") { item.due = nil; item.dueHasTime = false }.buttonStyle(.link) }
                         }
                     }
                 }
@@ -233,9 +235,10 @@ struct QuickDetails: View {
                     }
                     .fixedSize()
                     Spacer()
-                    Button(item.blockStart == nil ? "Block Time" : "Re-block") { Task { await model.autoBlock([item]) } }
+                    Button(item.blockStart == nil ? "Block Time…" : "Change Block…") { choosingBlock = true }
                         .buttonStyle(.link)
-                        .help("Finds the first free stretch that day, around your classes and events")
+                        .help("Pick when; it starts at the first free stretch, around your classes and events")
+                        .popover(isPresented: $choosingBlock, arrowEdge: .bottom) { BlockTimePicker(items: [item]) { choosingBlock = false }.environment(model) }
                 }
                 if let start = item.blockStart {
                     Text("Blocked \(TimeCopy.format(start, "EEE MMM d")), \(TimeCopy.time(start))").font(.body(12)).foregroundStyle(Ink.muted)

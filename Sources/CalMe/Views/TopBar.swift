@@ -4,6 +4,10 @@ import CalMeCore
 /// Toolbar row (in the window-button row): + New, search, Ask AI, Settings.
 struct TopBar: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("glass") private var glass = false
+    @Environment(\.colorScheme) private var scheme
+    /// Light mode with glass: floating panes over the desktop. Dark mode keeps the first look (glass cards, glass bar).
+    private var lightGlass: Bool { glass && scheme != .dark }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -23,7 +27,8 @@ struct TopBar: View {
                 }
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .frame(width: 300)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Ink.surface2))
+                .background { if !lightGlass { RoundedRectangle(cornerRadius: 8).fill(Ink.surface2) } }
+                .glassEffect(lightGlass ? .regular.interactive() : .identity, in: Capsule())
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -36,8 +41,9 @@ struct TopBar: View {
         }
         .padding(.leading, 84) // clears the window buttons: the bar sits in the title bar row
         .padding(.trailing, 16).padding(.top, 6).padding(.bottom, 8)
-        .background(Ink.surface)
-        .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+        // With light glass the bar has no slab of its own: its controls float on the window, as in macOS 26's toolbars.
+        .background { if !lightGlass { Color.clear.surface() } }
+        .overlay(alignment: .bottom) { if !lightGlass { Rectangle().fill(Ink.line).frame(height: 1) } }
     }
 }
 
@@ -95,7 +101,7 @@ struct PeriodHeader: View {
     }
 
     @ViewBuilder private var title: some View {
-        let d = model.anchorDate
+        let d = model.selectedTab == .month ? model.anchorDate : model.scrolledDay ?? model.anchorDate
         switch model.page == .calendar ? model.selectedTab.rawValue : model.page.rawValue {
         case AppModel.Tab.day.rawValue:
             HStack(alignment: .firstTextBaseline, spacing: 10) {

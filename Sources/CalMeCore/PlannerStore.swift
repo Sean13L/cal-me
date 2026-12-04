@@ -56,8 +56,9 @@ import SwiftData
     }
 
     public func items(blockedIn interval: DateInterval) -> [Item] {
-        allItems().filter { i in i.blockStart.map { $0 >= interval.start && $0 < interval.end } ?? false }
-            .sorted { $0.blockStart! < $1.blockStart! }
+        // Any of its blocks in the interval; ordered by the first of those.
+        let first = { (i: Item) in i.allBlocks.map(\.start).filter(interval.contains).min() }
+        return allItems().compactMap { i in first(i).map { (i, $0) } }.sorted { $0.1 < $1.1 }.map(\.0)
     }
 
     public func sections(term: Term, week: Int) -> [Item] {

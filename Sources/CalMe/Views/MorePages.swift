@@ -73,7 +73,7 @@ struct UpcomingPage: View {
         content()
             .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface))
+            .surface(10)
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line))
     }
 }
@@ -197,7 +197,7 @@ struct ReviewPage: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+        .surface(12)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line))
         .accessibilityElement(children: .combine)
     }

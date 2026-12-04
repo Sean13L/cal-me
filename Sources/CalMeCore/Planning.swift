@@ -34,7 +34,7 @@ extension PlannerStore {
 
     /// No date, no pressure: off every dated list until you give it a day.
     public func moveToSomeday(_ items: [Item]) {
-        for item in items { item.due = nil; item.dueHasTime = false; item.scope = .someday; item.blockStart = nil; item.waitUntil = nil }
+        for item in items { item.due = nil; item.dueHasTime = false; item.scope = .someday; item.blockStart = nil; item.extraBlocks = []; item.waitUntil = nil }
     }
 
     /// Hidden everywhere until `day`, then it shows up on that day's list.
@@ -78,7 +78,7 @@ extension PlannerStore {
         let done = items.filter { i in i.isDone && (i.completedAt ?? i.due).map { month.contains($0) } == true }
         s.completed = done.count
         s.gradedDone = done.filter { $0.kind.isGraded }.count
-        s.blockedMinutes = items.filter { $0.blockStart.map { $0 >= month.start && $0 < end } == true }.reduce(0) { $0 + $1.blockMinutes }
+        s.blockedMinutes = items.flatMap(\.allBlocks).filter { $0.start >= month.start && $0.start < end }.reduce(0) { $0 + $1.minutes }
         var day = month.start
         while day < end {
             let wd = cal.component(.weekday, from: day)

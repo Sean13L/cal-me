@@ -111,6 +111,18 @@ public enum QuickAddParser {
         return result
     }
 
+    /// A typed time on its own: "4:30p", "4pm", "16:30", "noon" → (16, 30). Nil when it isn't just a time.
+    public static func timeOfDay(_ text: String, calendar cal: Calendar = .current) -> (hour: Int, minute: Int)? {
+        var t = text.trimmingCharacters(in: .whitespaces).lowercased()
+        if t == "noon" { return (12, 0) }
+        if t == "midnight" { return (0, 0) }
+        if t.hasSuffix("a") || t.hasSuffix("p") { t += "m" } // "4:30p" is how people type it
+        let r = parse(t, now: Date(), knownLanes: [], calendar: cal)
+        guard r.dueHasTime, r.title.isEmpty, let d = r.due else { return nil }
+        let c = cal.dateComponents([.hour, .minute], from: d)
+        return (c.hour ?? 0, c.minute ?? 0)
+    }
+
     /// First whitespace-delimited word in `text` that names a weekday.
     private static func weekdayToken(in text: String) -> (weekday: Int, range: Range<String.Index>)? {
         for m in text.matches(of: /\s([A-Za-z]+)(?=\s)/) {

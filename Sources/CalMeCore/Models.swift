@@ -11,6 +11,16 @@ public enum ItemKind: String, Codable, CaseIterable, Sendable {
 
 public enum Scope: String, Codable, CaseIterable, Sendable { case day, week, month, someday }
 
+/// One more stretch of calendar time for a task, past its first block (`Item.blockStart`).
+public struct TimeBlock: Codable, Hashable, Sendable {
+    public var start: Date
+    public var minutes: Int
+    /// The "[Task] …" event in Apple Calendar mirroring this block.
+    public var eventId: String?
+    public init(start: Date, minutes: Int, eventId: String? = nil) { self.start = start; self.minutes = minutes; self.eventId = eventId }
+    public var end: Date { start.addingTimeInterval(TimeInterval(max(minutes, 15) * 60)) }
+}
+
 public enum Status: String, Codable, CaseIterable, Sendable { case todo, doing, done }
 
 public struct GradePart: Codable, Hashable, Sendable {
@@ -98,6 +108,15 @@ public struct GradePart: Codable, Hashable, Sendable {
     public var completedAt: Date? = nil
     /// The matching reminder in Apple Reminders' "CalMe" list, when Reminders sync is on.
     public var reminderId: String? = nil
+    /// The "[Task] …" event in Apple Calendar mirroring this item's time block.
+    public var blockEventId: String? = nil
+    /// A task's other time blocks (Duplicate on the calendar adds one): the same task, worked on more than once.
+    public var extraBlocks: [TimeBlock] = []
+
+    /// Every block, the first (`blockStart`) at index 0, then `extraBlocks`; BoardBlock.blockIndex counts the same way.
+    public var allBlocks: [TimeBlock] {
+        (blockStart.map { [TimeBlock(start: $0, minutes: blockMinutes, eventId: blockEventId)] } ?? []) + extraBlocks
+    }
 
     public init(kind: ItemKind = .task, lane: Lane? = nil, title: String, code: String = "", weight: String = "",
                 coverage: String = "", due: Date? = nil, dueHasTime: Bool = false, scope: Scope = .day,

@@ -41,7 +41,7 @@ struct SettingsView: View {
             content()
                 .padding(4)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface))
+                .surface(10)
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line))
         }
     }
@@ -49,7 +49,11 @@ struct SettingsView: View {
 
 /// Mode, accent, graded-work colour, background tone and text size. Changes apply at once.
 private struct AppearanceSettings: View {
+    @Environment(AppModel.self) private var model
+    /// Read-only here: picking goes through model.usePalette, which needs the old palette to recolour from.
+    @AppStorage("lanePalette") private var palette = LanePalette.defaultID
     @AppStorage("appearance") private var appearance = "system"
+    @AppStorage("glass") private var glass = false
     @AppStorage("accent") private var accent = "blue"
     @AppStorage("accentHex") private var accentHex = ""
     @AppStorage("graded") private var graded = "red"
@@ -64,12 +68,34 @@ private struct AppearanceSettings: View {
                 Text("Match the system").tag("system"); Text("Light").tag("light"); Text("Dark").tag("dark")
             }
             .pickerStyle(.segmented).fixedSize()
+            Picker("Material", selection: $glass) { Text("Solid").tag(false); Text("Liquid Glass").tag(true) }
+                .pickerStyle(.segmented).fixedSize()
+                .help("Liquid Glass shows your desktop through the window and turns panels and cards into glass")
             LabeledContent("Accent") {
                 HStack(spacing: 4) {
                     ForEach(Theme.accents) { s in swatch(s, selected: accentHex.isEmpty && accent == s.id) { accent = s.id; accentHex = "" } }
                     ColorPicker("Custom accent", selection: $custom, supportsOpacity: false).labelsHidden()
                         .help("Pick any accent colour")
                         .onChange(of: custom) { accentHex = custom.hex }
+                }
+            }
+            LabeledContent("Course colours") {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(LanePalette.all) { p in
+                        Button { model.usePalette(p.id) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: p.id == palette ? "checkmark" : "").frame(width: 12).font(.body(11, bold: true))
+                                HStack(spacing: 3) { ForEach(p.colors, id: \.self) { Circle().fill(Color(hex: $0)).frame(width: 14, height: 14) } }
+                                Text(p.name).font(.body(13))
+                            }
+                            .padding(.vertical, 3).padding(.horizontal, 4).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(p.name) palette")
+                        .accessibilityAddTraits(p.id == palette ? .isSelected : [])
+                    }
+                    Text("Courses and folders switch to the new palette. Colours you picked yourself on a course page stay.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             LabeledContent("Graded work") {
@@ -83,7 +109,7 @@ private struct AppearanceSettings: View {
                 ForEach(Theme.sizes, id: \.id) { Text($0.name).tag($0.id) }
             }
             .pickerStyle(.segmented).fixedSize()
-            Button("Reset to default") { appearance = "system"; accent = "blue"; accentHex = ""; graded = "red"; tone = "neutral"; textSize = "default" }
+            Button("Reset to default") { appearance = "system"; glass = false; accent = "blue"; accentHex = ""; graded = "red"; tone = "neutral"; textSize = "default" }
                 .buttonStyle(.link)
         }
         .padding()
@@ -111,13 +137,23 @@ private struct AppearanceSettings: View {
 /// The AI tools on this Mac, ListeNote-style: installed, signed in, sign in, model and effort.
 /// CalMe holds no API keys; each tool runs with its own login.
 private struct AIAppsSettings: View {
+    @Environment(AppModel.self) private var model
     @State private var statuses: [CLIProvider.Kind: CLIProvider.Status] = [:]
     @State private var checking = false
+    /// The AI Ask AI and the syllabus import start with; their own pickers save here too.
+    @AppStorage("ai.provider") private var provider = ""
+    @State private var installed: [String] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("CalMe uses the AI tools you already have, with your own sign-in. Claude Code, Codex and Apple Intelligence can read your planner and Apple Calendar and propose changes for you to approve; Gemini and Ollama read a two-week snapshot.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if !installed.isEmpty {
+                Picker("Use for Ask AI", selection: $provider) {
+                    ForEach(installed, id: \.self) { Text($0).tag($0) }
+                }
+                .fixedSize()
+            }
             row(name: "Apple Intelligence", detail: AppleIntelligenceProvider.isAvailable ? "Ready, on this Mac" : "Off. Turn it on in System Settings › Apple Intelligence.",
                 ok: AppleIntelligenceProvider.isAvailable) { EmptyView() }
             ForEach(CLIProvider.Kind.allCases) { kind in
@@ -142,6 +178,10 @@ private struct AIAppsSettings: View {
 
     private func check() async {
         checking = true
+        // Fixed order (available() moves the current pick to the front, which would make this list jump).
+        let found = Set(AIProviders.available(model: model).map(\.name))
+        installed = (["Apple Intelligence"] + CLIProvider.Kind.allCases.map(\.label)).filter(found.contains)
+        if !installed.contains(provider) { provider = installed.first ?? "" }
         for kind in CLIProvider.Kind.allCases { statuses[kind] = await CLIProvider.status(kind) }
         checking = false
     }
@@ -184,7 +224,8 @@ private struct ModelChoice: View {
             if !kind.efforts.isEmpty {
                 Text("Effort").font(.body(12)).foregroundStyle(Ink.muted)
                 Picker("Effort", selection: $effort) {
-                    ForEach(kind.efforts, id: \.self) { Text($0.isEmpty ? "Default" : $0.capitalized).tag($0) }
+                    // A level saved earlier that this model doesn't list stays visible rather than leaving the picker blank.
+                    ForEach(kind.efforts + (kind.efforts.contains(effort) ? [] : [effort]), id: \.self) { Text($0.isEmpty ? "Default" : $0.capitalized).tag($0) }
                 }
                 .labelsHidden().fixedSize()
             }

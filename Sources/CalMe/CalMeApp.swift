@@ -32,6 +32,7 @@ struct CalMeApp: App {
                 // Edited in Reminders (or on the iPhone): pull it in shortly after.
                 .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
                     model.reminders.schedule(after: 1) { await model.syncReminders() }
+                    model.scheduleBlockSync(forgetting: true)
                 }
         }
         .defaultSize(width: 1440, height: 900)

@@ -69,6 +69,8 @@ struct Theme {
     }
     /// Text on solid course fills (light theme); tinted fills (dark) use fg.
     static let onFill = Color(hex: "#111418")
+    /// Dark-mode Liquid Glass for things that sit in front (cards, the content panel): darker than the glass behind.
+    static let frontGlassTint = Color.black.opacity(0.35)
     // Kept names from the first look, remapped to the new roles.
     static var blue: Color { fg }
     static var green: Color { fg }
@@ -110,9 +112,59 @@ extension Font {
     @MainActor static func title(_ size: CGFloat) -> Font { .system(size: size * Theme.current.scale, weight: .bold) }
 }
 
-/// Plain window ground (the whiteboard grid is gone in the new look).
+/// Window ground: the plain tone, or with Liquid Glass on, the desktop blurred through the window so glass has
+/// something to refract. Reduce Transparency turns both back to solid by itself.
 struct WhiteboardBackground: View {
-    var body: some View { Ink.ground.ignoresSafeArea() }
+    @AppStorage("glass") private var glass = false
+    var body: some View {
+        if glass { BehindWindowBlur().ignoresSafeArea() } else { Ink.ground.ignoresSafeArea() }
+    }
+}
+
+private struct BehindWindowBlur: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.blendingMode = .behindWindow
+        v.material = .underWindowBackground
+        v.state = .followsWindowActiveState
+        return v
+    }
+    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
+}
+
+/// A panel or card's background: the solid surface, or in dark mode with Liquid Glass on, glass
+/// (light mode keeps cards solid; it reads better there, with glass only on the floating panes).
+private struct SurfaceBackground: ViewModifier {
+    @AppStorage("glass") private var glass = false
+    @Environment(\.colorScheme) private var scheme
+    let radius: CGFloat
+    let fill: Color?
+    let tint: Color?
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        if glass && scheme == .dark {
+            // Rounded cards are darker glass, so they stand off the glass behind them and their text reads;
+            // full-bleed strips (radius 0: top bar, inspector) are that background glass and stay plain.
+            let card = tint ?? (radius > 0 ? Ink.frontGlassTint : nil)
+            content.glassEffect(card.map { Glass.regular.tint($0) } ?? .regular, in: shape)
+        } else {
+            content.background(shape.fill(fill ?? Ink.surface))
+        }
+    }
+}
+
+extension View {
+    /// `fill` is the solid colour (default: the surface tone); `tint` colours the glass (for highlighted cards).
+    func surface(_ radius: CGFloat = 0, fill: Color? = nil, tint: Color? = nil) -> some View {
+        modifier(SurfaceBackground(radius: radius, fill: fill, tint: tint))
+    }
+
+    /// Liquid Glass for chrome only (sidebar, side panel), as macOS 26's own apps do: a rounded pane floating inset
+    /// in the window. Content stays solid; Apple's guidance is no glass on content and no glass on glass.
+    @ViewBuilder func glassPane(_ on: Bool, radius: CGFloat = 16) -> some View {
+        // Tinted with the ground colour: frostier and calmer, so text on the pane reads in light and dark.
+        if on { glassEffect(.regular.tint(Ink.ground.opacity(0.6)), in: RoundedRectangle(cornerRadius: radius)).padding(8) } else { self }
+    }
 }
 
 /// Motion, after Apple's fluid-interface springs: critically damped (no overshoot) unless momentum earned a bounce.
@@ -181,6 +233,15 @@ struct RowPressStyle: ButtonStyle {
         configuration.label
             .overlay(RoundedRectangle(cornerRadius: cornerRadius).fill(Ink.fg.opacity(configuration.isPressed ? 0.1 : 0)).allowsHitTesting(false))
             .contentShape(Rectangle())
+    }
+}
+
+/// Pills and chips: they shrink a touch on press-down, like InkButtonStyle, without its padding and fill.
+struct PillPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(Motion.quick, value: configuration.isPressed)
     }
 }
 

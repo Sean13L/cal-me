@@ -8,6 +8,27 @@ import CalMeCore
 /// so they also show in Apple Calendar and on his iPhone.
 final class CalendarSource: ClassProvider, @unchecked Sendable {
     static let defaultExcluded: Set<String> = ["Birthdays", "Siri Suggestions"]
+    /// Title prefix of the events CalMe writes for task blocks; they're hidden on read (the block already shows).
+    static let taskMarker = "[Task] "
+    /// Task blocks get a calendar of their own: their own colour in Calendar.app, and one click hides them all.
+    static let taskCalendarTitle = "CalMe Tasks"
+    /// The events CalMe wrote for task blocks (set by each sync), hidden on read even when they had to go in
+    /// another calendar. By id, so the user's own events are never hidden for their title.
+    let mirrorIDs = Mutex<Set<String>>([])
+
+    /// The task-block calendar's title, making it on first use in the default calendar's account.
+    /// Falls back to the default calendar if that account won't take a new one.
+    func taskCalendar() -> String {
+        let store = self.store
+        if store.calendars(for: .event).contains(where: { $0.title == Self.taskCalendarTitle && $0.allowsContentModifications }) {
+            return Self.taskCalendarTitle
+        }
+        guard let source = store.defaultCalendarForNewEvents?.source else { return defaultCalendarTitle }
+        let c = EKCalendar(for: .event, eventStore: store)
+        c.title = Self.taskCalendarTitle
+        c.source = source
+        return (try? store.saveCalendar(c, commit: true)) != nil ? Self.taskCalendarTitle : defaultCalendarTitle
+    }
     // Locked: requestAccess() swaps the store while launch-time tasks are still reading it,
     // and an unguarded swap freed the old store mid-call (EXC_BAD_ACCESS in EventKit).
     private let storeLock = NSLock()
@@ -40,6 +61,13 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
     /// Calendars CalMe may add events to.
     func writableCalendarTitles() -> [String] {
         store.calendars(for: .event).filter(\.allowsContentModifications).map(\.title).sorted()
+    }
+
+    /// Writable calendars with their colours, in one pass over the store (the event editor's picker).
+    func writableCalendars() -> [(title: String, hex: String?)] {
+        store.calendars(for: .event).filter(\.allowsContentModifications)
+            .map { ($0.title, Self.hex($0.cgColor)) }
+            .sorted { $0.title < $1.title }
     }
 
     /// Where new events go unless Sean picks another: "Calendar" if it exists, else the system default.
@@ -98,8 +126,11 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
 
     /// Calendar colours as hex, for events that aren't a course.
     func colorHex(calendarTitle: String) -> String? {
-        guard let cg = store.calendars(for: .event).first(where: { $0.title == calendarTitle })?.cgColor,
-              let c = NSColor(cgColor: cg)?.usingColorSpace(.sRGB) else { return nil }
+        Self.hex(store.calendars(for: .event).first(where: { $0.title == calendarTitle })?.cgColor)
+    }
+
+    private static func hex(_ cg: CGColor?) -> String? {
+        guard let cg, let c = NSColor(cgColor: cg)?.usingColorSpace(.sRGB) else { return nil }
         return String(format: "#%02X%02X%02X", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
     }
 
@@ -129,10 +160,11 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
         guard !calendars.isEmpty else { return [] }
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: calendars)
         let events = store.events(matching: predicate)
+            .filter { e in e.calendar.title != Self.taskCalendarTitle && !mirrorIDs.withLock { $0.contains(e.eventIdentifier ?? "") } }
             .sorted { $0.startDate < $1.startDate }
             .map { CalEvent(id: $0.eventIdentifier ?? UUID().uuidString, title: $0.title ?? "",
                             start: $0.startDate, end: $0.endDate, isAllDay: $0.isAllDay,
-                            calendarName: $0.calendar.title) }
+                            calendarName: $0.calendar.title, notes: $0.notes ?? "") }
         return EventDeduper.dedupe(events)
     }
 }

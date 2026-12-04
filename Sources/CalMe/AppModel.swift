@@ -40,6 +40,8 @@ import CalMeCore
     var showingPalette = UserDefaults.standard.bool(forKey: "showPalette")
     var selectedNote: Note?
     var anchorDate = Date()
+    /// The first day in view while the Week or Day strip scrolls (the title follows it); nil off the calendar.
+    var scrolledDay: Date?
     var railFolded = false
     /// Set by keyboard navigation (⌘[ ⌘] ⌘T): the calendar jumps instead of gliding.
     @ObservationIgnored var instantNav = false
@@ -52,9 +54,31 @@ import CalMeCore
     /// The day the Today page plans (the strip and ‹ › change it); follows the clock past midnight.
     var todayDay = Date()
     /// An Apple Calendar event being added or edited.
-    var eventDraft: EventDraft?
+    var eventDraft: EventDraft? { didSet { if oldValue?.id != eventDraft?.id { draftMarks.show(eventDraft?.id) } } }
+    /// Which existing event's popover is open, per event: a block watches only its own (see Marks).
+    let draftMarks = Marks()
+    /// What ⌘C / ⌘X (or the right-click menu) took from the grid: an event's details or a task's block.
+    struct Clip { var event: EventDraft?; var taskID: UUID?; var start: Date; var minutes: Int; var cut = false }
+    var clipboard: Clip?
+    /// Set to open a task's details with the subtask field ready to type in ("Add Subtasks…").
+    var focusSubtasks = false
+    /// The tasks whose "Block Time…" chooser is open, shown beside the row it was asked from.
+    var blocking: [Item] = []
+    /// The task row being dragged, so the calendar can draw where it would land (its title and length).
+    @ObservationIgnored var dragging: Item?
+
+    /// Breaks a task down: its details open on the subtask field.
+    func addSubtasks(to item: Item) {
+        inspecting = item
+        focusSubtasks = true
+    }
+    /// The selected block's own times: a repeating event's stored dates are its first occurrence, not this one.
+    @ObservationIgnored var selectedTimes: (start: Date, end: Date)?
+    /// The half hour the pointer last rested on in the grid: where Paste puts things.
+    @ObservationIgnored var pasteSpot: Date?
     /// The selected block on the grid ("ev:<id>" or "block:<uuid>"); Delete removes it.
-    var selectedEventID: String?
+    var selectedEventID: String? { didSet { if oldValue != selectedEventID { selectedMarks.show(selectedEventID) } } }
+    let selectedMarks = Marks()
     /// Something that went wrong, shown in the header until dismissed.
     var lastError: String?
     /// A newer CalMe on GitHub, shown as a banner until downloaded, skipped or dismissed.
@@ -92,9 +116,12 @@ import CalMeCore
     }
     /// Bumped by ⌘N and the top bar's +; Today opens a new to-do line when it changes.
     var newTodoRequest = 0
-    var inspecting: Item?
+    var inspecting: Item? { didSet { if oldValue != inspecting { markRows() } } }
     /// Tasks shift-clicked together; the row menu then acts on all of them.
-    var picked: Set<Item> = []
+    var picked: Set<Item> = [] { didSet { if oldValue != picked { markRows() } } }
+    /// Rows drawn highlighted (inspected or picked), per row.
+    let rowMarks = Marks()
+    private func markRows() { rowMarks.show(Set(picked.map(\.id.uuidString) + [inspecting?.id.uuidString].compactMap { $0 })) }
     /// The tasks a row's menu should act on: every picked task if this one is among them, else just this one.
     func targets(for item: Item) -> [Item] { picked.contains(item) ? Array(picked) : [item] }
     /// The course or folder whose page is showing.
@@ -121,6 +148,11 @@ import CalMeCore
         self.tools = AssistantTools(store: store, classes: classes)
         // A fresh install starts empty (Today shows setup); the sample term is in Settings › Data.
         store.ensureDefaultLanes()
+        // Before palettes every colour came from the pastels (now "Soft"); move them to the saturated default once.
+        if UserDefaults.standard.string(forKey: "lanePalette") == nil {
+            for lane in store.allLanes() where lane.colorHex == "#B8C4D6" { lane.colorHex = "#3D8BFF" } // the old Personal default
+            recolorLanes(from: .named("soft"), to: .named(LanePalette.defaultID))
+        }
         try? store.save()
         let host = SocketHost { [unowned self] in
             MCPHandler(tools: self.tools, mode: .apply,
@@ -167,7 +199,7 @@ import CalMeCore
     func reloadClasses() async {
         isLoadingClasses = true
         defer { isLoadingClasses = false }
-        if calendarAccess != .granted { calendarAccess = await classes.requestAccess() }
+        if calendarAccess != .granted { calendarAccess = await classes.requestAccess(); syncBlocks() } // once at launch
         let week = store.weekInterval(of: anchorDate)
         let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
         // A week either side too, so the page sliding in during a swipe already has its events.
@@ -357,7 +389,21 @@ import CalMeCore
         return "Found \(found) course\(found == 1 ? "" : "s") (\(added) new)" + (todos > 0 ? ", and \(todos) all-day course events as to-dos." : ".")
     }
 
-    static let palette = ["#7FB7A4", "#C9A98F", "#A9B4C9", "#D8A7B1", "#B7A6D9", "#9FC5D9", "#F2A65A", "#E6D47A"]
+    /// The colours new courses and folders take, from the palette picked in Settings › Appearance.
+    static var palette: [String] { LanePalette.named(UserDefaults.standard.string(forKey: "lanePalette")).colors }
+
+    /// Switches palettes: lanes on a colour of the old one move to the same slot in the new one.
+    func usePalette(_ id: String) {
+        recolorLanes(from: .named(UserDefaults.standard.string(forKey: "lanePalette")), to: .named(id))
+        changed()
+    }
+
+    private func recolorLanes(from old: LanePalette, to new: LanePalette) {
+        for lane in store.allLanes() {
+            if let hex = LanePalette.remap(lane.colorHex, from: old, to: new) { lane.colorHex = hex }
+        }
+        UserDefaults.standard.set(new.id, forKey: "lanePalette")
+    }
 
     /// A new folder (a list like "Applications" or "Gym"), opened on its page.
     func addFolder(_ name: String) {
@@ -413,8 +459,9 @@ import CalMeCore
         let all = store.allItems()
         let due = Dictionary(grouping: all.filter { $0.due != nil }) { cal.startOfDay(for: $0.due!) }
             .mapValues { $0.sorted { ($0.due!, $0.sortIndex) < ($1.due!, $1.sortIndex) } }
-        let blocked = Dictionary(grouping: all.filter { $0.blockStart != nil }) { cal.startOfDay(for: $0.blockStart!) }
-            .mapValues { $0.sorted { $0.blockStart! < $1.blockStart! } }
+        // A task with blocks on several days is listed under each of them.
+        let blocked = Dictionary(grouping: all.flatMap { i in Set(i.allBlocks.map { cal.startOfDay(for: $0.start) }).map { ($0, i) } }) { $0.0 }
+            .mapValues { $0.map(\.1).sorted { $0.blockStart ?? .distantPast < $1.blockStart ?? .distantPast } }
         dayItems = (revision, due, blocked)
         return (due, blocked)
     }
@@ -440,29 +487,68 @@ import CalMeCore
             guard classes.canEdit(id: id) else { return }
             do { try classes.delete(id: id) } catch { lastError = error.localizedDescription }
             Task { await reloadClasses() }
-        } else if sel.hasPrefix("block:"), let id = UUID(uuidString: String(sel.dropFirst(6))) {
-            store.unschedule(id: id)
+        } else if let (id, block) = Self.blockRef(sel) {
+            store.unschedule(id: id, block: block)
             changed()
         }
         selectedEventID = nil
     }
 
-    /// Blocks each item for its estimate (an hour if none) in the first free stretch of its day, around classes,
-    /// events and other blocks. Undated or overdue items go today, from now on. Returns how many found room.
+    /// An event's details at one occurrence's times, ready to save as a new, non-repeating event.
+    func eventCopy(id: String, start: Date, end: Date) -> EventDraft? {
+        guard var d = classes.draft(id: id) else { return nil }
+        d.id = nil; d.formID = UUID(); d.repeats = .never
+        d.start = start; d.end = end
+        return d
+    }
+
+    func saveEvent(_ d: EventDraft) {
+        do { try classes.save(d) } catch { lastError = "Couldn't save to Apple Calendar: \(error.localizedDescription)" }
+        Task { await reloadClasses() }
+    }
+
+    /// ⌘C / ⌘X on the grid. Cutting an event deletes it; cutting a task takes its block off (Paste puts it back).
+    /// Returns false when no block is selected, so the keys can fall through to text.
     @discardableResult
-    func autoBlock(_ items: [Item]) async -> Int {
+    func copySelection(cut: Bool = false) -> Bool {
+        guard let sel = selectedEventID, let times = selectedTimes else { return false }
+        let minutes = Int(times.end.timeIntervalSince(times.start) / 60)
+        if sel.hasPrefix("ev:") {
+            let id = String(sel.dropFirst(3))
+            guard let d = eventCopy(id: id, start: times.start, end: times.end) else { return false }
+            clipboard = Clip(event: d, start: times.start, minutes: minutes)
+            if cut { deleteSelection() }
+        } else if let (id, _) = Self.blockRef(sel) {
+            clipboard = Clip(taskID: id, start: times.start, minutes: minutes, cut: cut)
+            if cut { deleteSelection() }
+        } else { return false }
+        return true
+    }
+
+    /// ⌘V: the clipboard at `start`, or where the pointer last was on the grid, or its own time on the selected day.
+    /// A task's block, cut or copied, lands there as a block of the same task (never a second copy of the task).
+    func paste(at start: Date? = nil) {
+        guard var clip = clipboard else { return }
         let cal = Calendar.current
-        var placed = 0
-        for item in items {
-            item.blockStart = nil // its old block shouldn't count as busy
-            let day = item.due.map { max($0, Date()) } ?? Date()
-            let interval = cal.dateInterval(of: .day, for: day)!
-            let events = await classes.events(in: interval)
-            if store.autoBlock(item, day: day, events: events, after: cal.isDateInToday(day) ? Date() : interval.start) != nil { placed += 1 }
+        let at = start ?? pasteSpot ?? cal.date(bySettingHour: cal.component(.hour, from: clip.start),
+                                                 minute: cal.component(.minute, from: clip.start), second: 0, of: selectedDay)!
+        if var d = clip.event {
+            d.start = at; d.end = at.addingTimeInterval(TimeInterval(clip.minutes * 60)); d.allDay = false; d.formID = UUID()
+            saveEvent(d)
+        } else if let id = clip.taskID, let original = store.item(id: id) {
+            store.addBlock(to: original, start: at, minutes: clip.minutes)
+            clip.cut = false // pasting again makes copies, as in Calendar
+            clipboard = clip
+            changed()
         }
-        if placed < items.count { lastError = items.count == 1 ? "No free stretch left that day for “\(items[0].title)”." : "\(items.count - placed) of \(items.count) tasks didn't fit; drag them onto the calendar." }
-        changed()
-        return placed
+    }
+
+    /// "block:<task id>" or "block:<task id>#k" (a BoardBlock id): the task and which of its blocks.
+    static func blockRef(_ sel: String) -> (UUID, Int)? {
+        guard sel.hasPrefix("block:") else { return nil }
+        let parts = sel.dropFirst(6).split(separator: "#")
+        guard let id = parts.first.flatMap({ UUID(uuidString: String($0)) }) else { return nil }
+        return (id, parts.count > 1 ? Int(parts[1]) ?? 0 : 0)
     }
 
     /// Moves an item (and its subtasks) to the Trash; restore it from the Trash page, or ⌘Z.
@@ -485,6 +571,63 @@ import CalMeCore
         try? store.save()
         revision += 1
         reminders.schedule(after: 2) { await self.syncReminders() }
+        scheduleBlockSync()
+    }
+
+    func scheduleBlockSync(forgetting: Bool = false) {
+        if forgetting { syncedBlocks = [:] } // something changed in Apple Calendar: check each mirror again
+        blockSync?.cancel()
+        blockSync = Task { try? await Task.sleep(for: .seconds(2)); if !Task.isCancelled { syncBlocks() } }
+    }
+
+    @ObservationIgnored private var blockSync: Task<Void, Never>?
+    /// What each block last looked like when written ("task id#k"), so a pass skips EventKit for blocks that haven't moved.
+    @ObservationIgnored private var syncedBlocks: [String: String] = [:]
+    /// Mirrors each of a task's time blocks into Apple Calendar as a "[Task] …" event; writes only what differs.
+    /// A mirror no task block points at any more (a removed extra block, a trashed task) is deleted.
+    func syncBlocks() {
+        guard calendarAccess == .granted else { return }
+        var touched = false
+        let calendar = classes.taskCalendar()
+        let previous = classes.mirrorIDs.withLock { $0 }
+        var live: Set<String> = []
+        for item in store.everyItem() {
+            guard item.deletedAt == nil, !item.title.isEmpty, item.blockStart != nil else {
+                // Forgotten only once it's gone, so a failed delete is tried again next pass.
+                if let id = item.blockEventId, (try? classes.delete(id: id)) != nil {
+                    item.blockEventId = nil; syncedBlocks["\(item.id)#0"] = nil; touched = true
+                }
+                continue
+            }
+            let title = CalendarSource.taskMarker + item.title
+            for (k, block) in item.allBlocks.enumerated() {
+                let key = "\(item.id)#\(k)"
+                let signature = "\(title)|\(block.start.timeIntervalSince1970)|\(block.end.timeIntervalSince1970)|\(block.eventId ?? "")"
+                var id = block.eventId
+                if syncedBlocks[key] != signature {
+                    let old = block.eventId.flatMap { classes.draft(id: $0) }
+                    if let old, old.title == title, old.start == block.start, old.end == block.end, old.calendarTitle == calendar {
+                        syncedBlocks[key] = signature
+                    } else {
+                        do {
+                            let saved = try classes.save(EventDraft(id: old?.id, title: title, start: block.start, end: block.end, calendarTitle: calendar))
+                            if saved != block.eventId {
+                                if k == 0 { item.blockEventId = saved } else { item.extraBlocks[k - 1].eventId = saved }
+                                touched = true
+                            }
+                            id = saved
+                            syncedBlocks[key] = "\(title)|\(block.start.timeIntervalSince1970)|\(block.end.timeIntervalSince1970)|\(saved)"
+                        } catch { lastError = "Couldn't add a task block to Apple Calendar: \(error.localizedDescription)" }
+                    }
+                }
+                if let id { live.insert(id) }
+            }
+        }
+        // shortcut: only mirrors seen since launch are compared, so one orphaned while the app was closed stays
+        // (hidden in CalMe, in the CalMe Tasks calendar); keep a persisted list if that comes up.
+        for orphan in previous.subtracting(live) { _ = try? classes.delete(id: orphan) }
+        if touched { try? store.save() } // not changed(): that would schedule another pass
+        classes.mirrorIDs.withLock { $0 = live }
     }
 
     let reminders = RemindersSync()
@@ -502,3 +645,4 @@ private extension DateInterval {
         DateInterval(start: min(start, other.start), end: max(end, other.end))
     }
 }
+

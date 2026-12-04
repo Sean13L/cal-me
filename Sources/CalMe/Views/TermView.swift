@@ -156,7 +156,7 @@ private struct TermLine: View {
                     if graded { CheckBox(on: item.isDone, ink: Ink.red).scaleEffect(0.85) }
                     else {
                         Circle().strokeBorder(item.isDone ? Ink.accent : Ink.muted, lineWidth: 1.2)
-                            .background(Circle().fill(item.isDone ? Ink.accent : .clear).scaleEffect(item.isDone || reduceMotion ? 1 : 0.3))
+                            .background(Circle().fill(item.isDone ? Ink.accent : .clear).scaleEffect(item.isDone || reduceMotion ? 1 : 0.8))
                             .frame(width: 11, height: 11)
                             .animation(Motion.or(Motion.tick, reduce: reduceMotion), value: item.isDone)
                     }

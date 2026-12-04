@@ -16,6 +16,10 @@ public struct BoardBlock: Identifiable, Equatable, Sendable {
     public let start: Date
     public let end: Date
     public let itemID: UUID?
+    /// Which of the task's blocks this is (Item.allBlocks): 0 is the first.
+    public var blockIndex = 0
+    /// The event's or task's notes, shown under the title when the block is tall enough.
+    public var notes = ""
     /// Side-by-side placement inside a group of overlapping blocks.
     public var column = 0
     public var columns = 1
@@ -40,7 +44,7 @@ public enum BoardLayout {
             if !isClass, let code, graded.contains(where: { $0.lane?.code == code && abs($0.due!.timeIntervalSince(e.start)) < 1800 }) { continue }
             blocks.append(BoardBlock(id: "ev:\(e.id)", kind: isClass ? .classSession : .calendarBlock,
                                      title: e.displayTitle, subtitle: "", laneCode: code,
-                                     start: e.start, end: e.end, itemID: nil))
+                                     start: e.start, end: e.end, itemID: nil, notes: e.notes))
         }
 
         for item in graded {
@@ -56,15 +60,19 @@ public enum BoardLayout {
             blocks.append(BoardBlock(id: "item:\(item.id)", kind: .graded,
                                      title: [compact, item.shortTitle].filter { !$0.isEmpty }.joined(separator: " "),
                                      subtitle: item.coverage, laneCode: item.lane?.code,
-                                     start: start, end: end, itemID: item.id))
+                                     start: start, end: end, itemID: item.id, notes: item.notes))
         }
 
-        for item in items where item.blockStart.map(inDay) ?? false {
-            let start = item.blockStart!
-            blocks.append(BoardBlock(id: "block:\(item.id)", kind: .placed, title: item.title, subtitle: "",
-                                     laneCode: item.lane?.code, start: start,
-                                     end: start.addingTimeInterval(TimeInterval(max(item.blockMinutes, 15) * 60)),
-                                     itemID: item.id))
+        for item in items {
+            // A subtask says whose it is: "CS135 A09 · Q1".
+            let title = item.parent.map { "\($0.title) · \(item.title)" } ?? item.title
+            for (k, b) in item.allBlocks.enumerated() where inDay(b.start) {
+                var block = BoardBlock(id: k == 0 ? "block:\(item.id)" : "block:\(item.id)#\(k)", kind: .placed, title: title,
+                                       subtitle: "", laneCode: item.lane?.code, start: b.start, end: b.end,
+                                       itemID: item.id, notes: item.notes)
+                block.blockIndex = k
+                blocks.append(block)
+            }
         }
 
         return assignColumns(blocks.sorted { ($0.start, $0.end) < ($1.start, $1.end) })
@@ -75,12 +83,12 @@ public enum BoardLayout {
         let interval = cal.dateInterval(of: .day, for: day)!
         let evs = events.filter { $0.isAllDay && $0.start < interval.end && $0.end > interval.start }.map {
             BoardBlock(id: "ev:\($0.id)", kind: .calendarBlock, title: $0.displayTitle, subtitle: "",
-                       laneCode: $0.courseCode, start: $0.start, end: $0.end, itemID: nil)
+                       laneCode: $0.courseCode, start: $0.start, end: $0.end, itemID: nil, notes: $0.notes)
         }
         let graded = items.filter { $0.kind.isGraded && !$0.dueHasTime && ($0.due.map(interval.contains) ?? false) }.map {
             BoardBlock(id: "item:\($0.id)", kind: .graded,
                        title: [$0.lane?.code.replacingOccurrences(of: " ", with: ""), $0.shortTitle].compactMap { $0 }.joined(separator: " "),
-                       subtitle: $0.weight, laneCode: $0.lane?.code, start: $0.due!, end: $0.due!, itemID: $0.id)
+                       subtitle: $0.weight, laneCode: $0.lane?.code, start: $0.due!, end: $0.due!, itemID: $0.id, notes: $0.notes)
         }
         return evs + graded
     }
@@ -112,8 +120,15 @@ public enum BoardLayout {
 extension PlannerStore {
     /// Blocks an item at `start` (snapped to 15 min). Without `minutes` it keeps its length, or takes 1 h.
     /// A task moves to the day it was blocked on; graded work keeps its due date.
-    public func schedule(id: UUID, start: Date, minutes: Int? = nil) {
+    /// `block` > 0 moves that one of the task's extra blocks instead, and leaves the task's day alone.
+    public func schedule(id: UUID, start: Date, minutes: Int? = nil, block: Int = 0) {
         guard let item = item(id: id) else { return }
+        if block > 0 {
+            guard item.extraBlocks.indices.contains(block - 1) else { return }
+            item.extraBlocks[block - 1].start = Self.snap(start)
+            if let minutes { item.extraBlocks[block - 1].minutes = Self.snapMinutes(minutes) }
+            return
+        }
         item.blockStart = Self.snap(start)
         item.blockMinutes = Self.snapMinutes(minutes ?? (item.blockMinutes > 0 ? item.blockMinutes : 60))
         if !item.kind.isGraded {
@@ -121,14 +136,33 @@ extension PlannerStore {
         }
     }
 
+    /// One more block for the same task (Duplicate, paste): its first block if it has none yet, else an extra.
+    public func addBlock(to item: Item, start: Date, minutes: Int) {
+        guard item.blockStart != nil else { return schedule(id: item.id, start: start, minutes: minutes) }
+        item.extraBlocks.append(TimeBlock(start: Self.snap(start), minutes: Self.snapMinutes(minutes)))
+    }
+
     public func resize(id: UUID, minutes: Int) {
         item(id: id)?.blockMinutes = Self.snapMinutes(minutes)
     }
 
-    public func unschedule(id: UUID) {
+    /// Takes one block off the calendar (`block` as in Item.allBlocks). Removing the first moves the next one up.
+    /// A dropped block's Apple Calendar copy is deleted by the next block sync (its id is no longer referenced).
+    public func unschedule(id: UUID, block: Int = 0) {
         guard let item = item(id: id) else { return }
-        item.blockStart = nil
-        item.blockMinutes = 0
+        if block > 0 {
+            if item.extraBlocks.indices.contains(block - 1) { item.extraBlocks.remove(at: block - 1) }
+            return
+        }
+        if item.extraBlocks.isEmpty {
+            item.blockStart = nil
+            item.blockMinutes = 0
+        } else {
+            let next = item.extraBlocks.removeFirst()
+            item.blockStart = next.start
+            item.blockMinutes = next.minutes
+            item.blockEventId = next.eventId
+        }
     }
 
     static func snap(_ date: Date, calendar cal: Calendar = .current) -> Date {

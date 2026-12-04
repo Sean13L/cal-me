@@ -21,6 +21,8 @@ struct TodayPage: View {
         let todos = model.store.dayList(now)
         let week = model.store.weekList(weekOf: now)
         let note = model.store.dayNote(now)
+        let toDay = { (i: Item) in model.store.moveToDay([i], day: now) }
+        let toWeek = { (i: Item) in model.store.moveToWeek(i, weekOf: now) }
 
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
@@ -56,16 +58,18 @@ struct TodayPage: View {
                         }
                         ForEach(graded) { CheckRow(item: $0) }
                         ForEach(todos) { item in
-                            CheckRow(item: item)
+                            CheckRow(item: item).reorderDrop(item, in: todos, adopt: toDay)
                             ForEach(item.liveChildren) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
                         }
                         AddWithDetails(prompt: "Add a to-do", focusRequest: model.newTodoRequest) { model.add($0, .todo(day: now)) }
                     }
+                    .listDrop(todos, adopt: toDay)
                     VStack(alignment: .leading, spacing: 2) {
                         sectionTitle("This week") { model.openCalendar(.week) }
-                        ForEach(week) { CheckRow(item: $0) }
+                        ForEach(week) { CheckRow(item: $0).reorderDrop($0, in: week, adopt: toWeek) }
                         AddWithDetails(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: now)) }
                     }
+                    .listDrop(week, adopt: toWeek)
                     VStack(alignment: .leading, spacing: 4) {
                         sectionTitle("Notes")
                         TextEditor(text: Binding(get: { note.body }, set: { note.body = $0; note.updated = Date(); model.changed() }))
@@ -82,7 +86,7 @@ struct TodayPage: View {
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+                .surface(12)
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line))
 
                 VStack(spacing: 14) {
@@ -260,7 +264,11 @@ private struct TaskGroup: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(key).font(.body(13, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(items) { ItemLine(item: $0) }
+            ForEach(items) { item in
+                // "This week" mixes days, so it is sorted by date and only takes drops as a whole.
+                if let adopt, key != "This week" { ItemLine(item: item).reorderDrop(item, in: items, adopt: adopt) }
+                else { ItemLine(item: item) }
+            }
             if TasksPage.addable.contains(key) {
                 AddWithDetails(prompt: "New", reveal: hovering) { text in
                     let cal = Calendar.current
@@ -282,6 +290,29 @@ private struct TaskGroup: View {
         }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
+        .modifier(OptionalListDrop(list: items, adopt: adopt))
+    }
+
+    /// Dropping a task on this group gives it the group's date, as "+ New" does.
+    private var adopt: ((Item) -> Void)? {
+        let store = model.store, cal = Calendar.current
+        switch key {
+        case "Today": return { store.moveToDay([$0], day: Date()) }
+        case "Tomorrow": return { store.moveToDay([$0], day: cal.date(byAdding: .day, value: 1, to: Date())!) }
+        case "This week": return { store.moveToWeek($0, weekOf: Date()) }
+        case "No date", "Someday":
+            let scope: Scope = key == "Someday" ? .someday : .day
+            return { $0.due = nil; $0.dueHasTime = false; $0.scope = scope }
+        default: return nil // Overdue, Later and the folded groups are where things land, not where you put them
+        }
+    }
+}
+
+private struct OptionalListDrop: ViewModifier {
+    let list: [Item]
+    let adopt: ((Item) -> Void)?
+    func body(content: Content) -> some View {
+        if let adopt { content.listDrop(list, adopt: adopt) } else { content }
     }
 }
 
@@ -331,7 +362,7 @@ struct HabitTile: View {
             } label: {
                 ZStack {
                     Circle().strokeBorder(done ? Ink.accent : Ink.muted, lineWidth: 2)
-                    Circle().fill(Ink.accent).scaleEffect(done ? 1 : 0.5).opacity(done ? 1 : 0)
+                    Circle().fill(Ink.accent).scaleEffect(done || reduceMotion ? 1 : 0.8).opacity(done ? 1 : 0)
                     Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(Ink.onAccent)
                         .scaleEffect(done || reduceMotion ? 1 : 0.6).opacity(done ? 1 : 0)
                 }
@@ -558,7 +589,7 @@ private struct TermCard: View {
             }
         }
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+        .surface(12)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(current ? Ink.accent.opacity(0.6) : Ink.line))
         .onChange(of: term.readingWeek) { model.changed() }
         .onChange(of: term.examWeek) { model.changed() }

@@ -17,12 +17,34 @@ extension PlannerStore {
     }
 
     /// Day-scope tasks due that day (graded work is shown in red elsewhere; subtasks via `children`).
+    /// In the user's own order (drag to reorder), not by due time.
     public func dayList(_ day: Date) -> [Item] {
         items(dueIn: dayInterval(day)).filter { $0.scope == .day && !$0.kind.isGraded && $0.kind != .section && $0.parent == nil }
+            .sorted { $0.sortIndex < $1.sortIndex }
+    }
+
+    /// Drag-to-reorder: puts `moving` in the gap before `list[gap]` (`list.count` is the end). The list's own
+    /// sortIndex values are handed out again in the new order, because sortIndex doubles as the creation time (monthStats).
+    /// A `moving` from another list joins this one (callers re-file its date first).
+    public func reorder(_ moving: Item, toGap gap: Int, in list: [Item]) {
+        let list = list.contains(moving) ? list : list + [moving]
+        guard let from = list.firstIndex(of: moving), (0...list.count).contains(gap) else { return }
+        var order = list
+        order.remove(at: from)
+        order.insert(moving, at: gap > from ? gap - 1 : gap)
+        for (item, slot) in zip(order, list.map(\.sortIndex).sorted()) { item.sortIndex = slot }
     }
 
     public func weekList(weekOf date: Date) -> [Item] {
         items(dueIn: weekInterval(of: date)).filter { $0.scope == .week && $0.kind != .section && $0.parent == nil }
+            .sorted { $0.sortIndex < $1.sortIndex } // the user's own order, as dayList
+    }
+
+    /// Files `item` under the week of `date` (the "This week" list), with no day or time of its own.
+    public func moveToWeek(_ item: Item, weekOf date: Date) {
+        item.scope = .week
+        item.due = cal.startOfDay(for: date)
+        item.dueHasTime = false
     }
 
     public func monthList(monthOf date: Date) -> [Item] {
@@ -55,8 +77,8 @@ extension PlannerStore {
             return cal.date(bySettingHour: t.hour ?? 0, minute: t.minute ?? 0, second: 0, of: target)
         }
         for item in items {
-            // A Someday item given a day becomes a day item, or dayList would never show it there.
-            if item.scope == .someday { item.scope = .day }
+            // A Someday or weekly item given a day becomes a day item, or dayList would never show it there.
+            if item.scope == .someday || item.scope == .week { item.scope = .day }
             if let block = item.blockStart { item.blockStart = onTarget(block) }
             guard let due = item.due, item.dueHasTime else { item.due = target; continue }
             item.due = onTarget(due)
@@ -97,9 +119,7 @@ extension PlannerStore {
         let interval = cal.dateInterval(of: .day, for: day)!
         var busy = events.filter { !$0.isAllDay && $0.end > interval.start && $0.start < interval.end }
             .map { DateInterval(start: $0.start, end: $0.end) }
-        busy += items(blockedIn: interval).map {
-            DateInterval(start: $0.blockStart!, duration: TimeInterval(max($0.blockMinutes, 15) * 60))
-        }
+        busy += items(blockedIn: interval).flatMap(\.allBlocks).map { DateInterval(start: $0.start, end: $0.end) }
         // Everything before `after` counts as busy, rounded up to the next quarter hour.
         let quarter = (after.timeIntervalSince(interval.start) / 900).rounded(.up) * 900
         let earliest = interval.start.addingTimeInterval(quarter)

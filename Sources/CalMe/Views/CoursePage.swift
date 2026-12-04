@@ -110,7 +110,7 @@ struct CoursePage: View {
             Text(detail).font(.body(13)).foregroundStyle(Ink.muted)
         }
         .padding(12).frame(minWidth: 200, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+        .surface(12)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line))
         .accessibilityElement(children: .combine)
     }
@@ -175,7 +175,7 @@ private struct LaneEditor: View {
         .formStyle(.columns)
         .padding(16)
         .frame(maxWidth: 720, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Ink.surface))
+        .surface(10)
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.line))
         .onAppear { grades = GradePart.format(lane.grades) }
     }
@@ -262,7 +262,7 @@ private struct ColourBox: View {
     }
 }
 
-/// One row of the app's lane colours; the current one is ringed.
+/// One row of the current palette's colours (the current one ringed), then any colour from the system picker.
 struct ColourSwatches: View {
     @Environment(AppModel.self) private var model
     let lane: Lane
@@ -278,6 +278,12 @@ struct ColourSwatches: View {
                 .buttonStyle(.plain).accessibilityLabel("Colour \(hex)")
                 .accessibilityAddTraits(lane.colorHex == hex ? .isSelected : [])
             }
+            Divider().frame(height: 18)
+            // Any colour; it stays when you switch palettes. Doesn't close the popover, so you can keep adjusting.
+            ColorPicker("Any colour", selection: Binding(get: { Color(hex: lane.colorHex) },
+                                                          set: { lane.colorHex = $0.hex; model.changed() }),
+                        supportsOpacity: false)
+                .labelsHidden().help("Pick any colour")
         }
     }
 }

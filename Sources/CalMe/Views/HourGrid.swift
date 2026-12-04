@@ -8,7 +8,8 @@ import CalMeCore
 /// Tasks dropped here become time blocks, which move and resize the same way.
 struct HourGrid: View {
     @Environment(AppModel.self) private var model
-    @State private var dropTargeted = false
+    /// Pointer height while a task is dragged over; draws where it would be blocked.
+    @State private var dropY: CGFloat?
     @State private var creating: (from: CGFloat, to: CGFloat)?
     /// Pointer height over empty time; draws the skeleton of the event a double-click there would make.
     @State private var hoverY: CGFloat?
@@ -23,7 +24,8 @@ struct HourGrid: View {
                 background
                 // One shape for all hour lines (not a view per line): cheap to re-lay out on every resize frame.
                 HourLines(hours: Self.hours, hourHeight: hourHeight).fill(Ink.line).allowsHitTesting(false)
-                if let hoverY, creating == nil, model.eventDraft == nil, !dropTargeted {
+                // Draft reads live in DraftGate, so opening an event redraws these two overlays, not every block.
+                if let hoverY, creating == nil, dropY == nil { DraftGate { draft in if draft == nil {
                     // Same range as a double-click at this height, so the skeleton is exactly what you'd get.
                     let r = DragMath.range(day: day, fromY: hoverY, toY: hoverY, hourHeight: hourHeight)
                     Text("New Event · \(TimeCopy.time(r.start))").font(.body(11, bold: true)).foregroundStyle(Ink.muted)
@@ -34,21 +36,41 @@ struct HourGrid: View {
                         .offset(x: 1, y: y(of: r.start))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)  // a pointer hint; the grid's own action makes events for VoiceOver
-                }
+                } } }
                 ForEach(blocks) { block in
                     BlockView(block: block, hourHeight: hourHeight, columnWidth: geo.size.width, color: model.color(for: block))
                         .frame(width: geo.size.width / CGFloat(block.columns) - 3, height: max(18, height(block.start, block.end)))
                         .offset(x: geo.size.width / CGFloat(block.columns) * CGFloat(block.column) + 1, y: y(of: block.start))
+                }
+                if let dropY {
+                    // The same start the drop will use, and the task's own length (an hour without an estimate).
+                    let start = DragMath.range(day: day, fromY: dropY, toY: dropY, hourHeight: hourHeight).start
+                    let task = model.dragging
+                    let end = start.addingTimeInterval(TimeInterval((task.map { $0.blockMinutes > 0 ? $0.blockMinutes : 60 } ?? 60) * 60))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(task?.title ?? "Task").font(.body(11, bold: true)).lineLimit(1)
+                        Text("\(TimeCopy.time(start)) to \(TimeCopy.time(end))").font(.body(11))
+                    }
+                    .foregroundStyle(Ink.fg)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .frame(width: geo.size.width - 3, height: max(18, height(start, end)), alignment: .topLeading)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Ink.accent.opacity(0.18)))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Ink.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3])))
+                    .offset(x: 1, y: y(of: start))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
                 if let c = creating {
                     RoundedRectangle(cornerRadius: 5).fill(Ink.now.opacity(0.85))
                         .frame(width: geo.size.width - 3, height: max(10, abs(c.to - c.from)))
                         .offset(x: 1, y: min(c.from, c.to)).allowsHitTesting(false)
                 }
-                if let draft = model.eventDraft, draft.isNew, !draft.allDay, Calendar.current.isDate(draft.start, inSameDayAs: day) {
-                    NewEventBlock(draft: draft)
-                        .frame(width: geo.size.width - 3, height: max(18, height(draft.start, draft.end)))
-                        .offset(x: 1, y: y(of: draft.start))
+                DraftGate { draft in
+                    if let draft, draft.isNew, !draft.allDay, Calendar.current.isDate(draft.start, inSameDayAs: day) {
+                        NewEventBlock(draft: draft)
+                            .frame(width: geo.size.width - 3, height: max(18, height(draft.start, draft.end)))
+                            .offset(x: 1, y: y(of: draft.start))
+                    }
                 }
                 if Calendar.current.isDateInToday(day) {
                     Rectangle().fill(Ink.now).frame(height: 2).offset(y: y(of: Date())).allowsHitTesting(false)
@@ -57,13 +79,12 @@ struct HourGrid: View {
             }
         }
         .frame(height: hourHeight * CGFloat(Self.hours))
-        .overlay { if dropTargeted { Rectangle().strokeBorder(Ink.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) } }
-        .dropDestination(for: String.self) { ids, location in
-            guard let id = ids.first.flatMap(UUID.init(uuidString:)) else { return false }
-            model.store.schedule(id: id, start: DragMath.range(day: day, fromY: location.y, toY: location.y, hourHeight: hourHeight).start)
+        .onDrop(of: [.plainText], delegate: GridDrop(y: $dropY) { text, y in
+            guard let id = UUID(uuidString: text) else { return }
+            model.store.schedule(id: id, start: DragMath.range(day: day, fromY: y, toY: y, hourHeight: hourHeight).start)
+            model.dragging = nil
             model.changed()
-            return true
-        } isTargeted: { dropTargeted = $0 }
+        })
     }
 
     /// Empty time: click deselects, double-click adds an hour, drag adds exactly the span dragged.
@@ -73,12 +94,23 @@ struct HourGrid: View {
             .onContinuousHover { phase in
                 switch phase {
                 // Snapped to the half hour a double-click would use, so the grid redraws once per slot, not per pixel.
-                case .active(let p): hoverY = (p.y / (hourHeight / 2)).rounded(.down) * (hourHeight / 2)
+                case .active(let p):
+                    hoverY = (p.y / (hourHeight / 2)).rounded(.down) * (hourHeight / 2)
+                    model.pasteSpot = DragMath.range(day: day, fromY: p.y, toY: p.y, hourHeight: hourHeight).start
                 case .ended: hoverY = nil
                 }
             }
             .onTapGesture(count: 2) { location in newEvent(fromY: location.y, toY: location.y) }
             .onTapGesture { model.selectedEventID = nil; model.eventDraft = nil }
+            // hoverY is where the pointer was when the menu opened (the menu takes no location of its own).
+            // The menu is told no location; pasteSpot is the half hour under the pointer when it opened.
+            .contextMenu {
+                Button("New Event") {
+                    let y = model.pasteSpot.map { CGFloat($0.timeIntervalSince(Calendar.current.startOfDay(for: day)) / 3600) * hourHeight } ?? 9 * hourHeight
+                    newEvent(fromY: y, toY: y)
+                }
+                Button("Paste") { model.paste() }.disabled(model.clipboard == nil)
+            }
             .gesture(DragGesture(minimumDistance: 6)
                 .onChanged { creating = ($0.startLocation.y, $0.location.y) }
                 .onEnded { value in
@@ -104,6 +136,29 @@ struct HourGrid: View {
     private func height(_ start: Date, _ end: Date) -> CGFloat { CGFloat(end.timeIntervalSince(start) / 3600) * hourHeight - 2 }
 }
 
+/// Follows the pointer while a task is dragged over the hours (dropDestination only reports the spot on drop).
+private struct GridDrop: DropDelegate {
+    @Binding var y: CGFloat?
+    let perform: @MainActor (String, CGFloat) -> Void
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        if y != info.location.y { y = info.location.y }
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) { y = nil }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let at = y ?? info.location.y
+        y = nil
+        guard let provider = info.itemProviders(for: [.plainText]).first else { return false }
+        _ = provider.loadTransferable(type: String.self) { result in
+            if case .success(let text) = result { Task { @MainActor in perform(text, at) } }
+        }
+        return true
+    }
+}
+
 /// The red "New Event" block that holds the editor while a new event is being made.
 private struct NewEventBlock: View {
     @Environment(AppModel.self) private var model
@@ -124,8 +179,8 @@ private struct NewEventBlock: View {
     }
 }
 
-/// An event or time block on the grid. Light: solid plate. Dark: tinted card with a leading bar.
-/// Dashed = a task's time block. Selected events fill solid, as in Apple Calendar.
+/// An event or time block on the grid: a tinted card with a leading bar, filled solid when selected, as in Apple Calendar.
+/// Dashed = a task's time block.
 struct BlockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -140,7 +195,7 @@ struct BlockView: View {
 
     private var eventID: String? { block.id.hasPrefix("ev:") ? String(block.id.dropFirst(3)) : nil }
     private var placed: Bool { block.kind == .placed }
-    private var selected: Bool { model.selectedEventID == block.id }
+    private var selected: Bool { model.selectedMarks.isOn(block.id) }
     private var editable: Bool {
         if compact { return false }
         if placed { return true }
@@ -156,18 +211,72 @@ struct BlockView: View {
             .overlay(alignment: .bottom) { if editable { edgeHandle(.bottom) } }
             .contentShape(Rectangle())
             .onTapGesture(count: 2, perform: open)
-            .onTapGesture { model.selectedEventID = block.id }
+            // Simultaneous, so the highlight lands on the first click instead of after the double-click wait.
+            .simultaneousGesture(TapGesture().onEnded { select() })
             .gesture(editable ? moveGesture : nil)
             .zIndex(move == .zero ? 0 : 10)
-            .popover(isPresented: Binding(get: { eventID != nil && model.eventDraft?.id == eventID },
+            .popover(isPresented: Binding(get: { eventID.map(model.draftMarks.isOn) ?? false },
                                           set: { if !$0 { model.eventDraft = nil } }), arrowEdge: .trailing) {
                 if let d = model.eventDraft { EventPopover(draft: d).environment(model) }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("\(block.title), \(TimeCopy.time(block.start)) to \(TimeCopy.time(block.end))"))
+            .accessibilityHint(Text(block.notes))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: "Open") { open() }
+            .contextMenu { if !compact { menu } }
     }
+
+    /// Right-click, as in Apple Calendar. Task blocks get the task's own actions instead.
+    @ViewBuilder private var menu: some View {
+        if let id = block.itemID, let item = model.store.item(id: id) {
+            Button("Get Info", action: open)
+            Button(item.isDone ? "Mark as Not Done" : "Mark as Done") { item.setDone(!item.isDone); model.changed() }
+            if item.parent == nil { Button("Add Subtasks…") { model.addSubtasks(to: item) } }
+            Divider()
+            Button("Cut") { select(); model.copySelection(cut: true) }
+            Button("Copy") { select(); model.copySelection() }
+            // Another block of the same task, at the same time as Calendar's Duplicate does; drag it where it goes.
+            Button("Duplicate") {
+                model.store.addBlock(to: item, start: block.start, minutes: Int(block.end.timeIntervalSince(block.start) / 60))
+                model.changed()
+            }
+            Divider()
+            Button(item.allBlocks.count > 1 ? "Remove This Block" : "Remove from Calendar") {
+                model.store.unschedule(id: id, block: block.blockIndex); model.changed()
+            }
+            Divider()
+            Button("Delete Task", role: .destructive) { model.delete(item) }
+        } else if let id = eventID {
+            Button("Get Info", action: open)
+            if editable {
+                Menu("Calendar") {
+                    let current = model.classes.draft(id: id)?.calendarTitle
+                    ForEach(model.classes.writableCalendarTitles(), id: \.self) { title in
+                        Toggle(title, isOn: Binding(get: { title == current }, set: { _ in setCalendar(title, id: id) }))
+                    }
+                }
+            }
+            Divider()
+            if editable { Button("Delete") { remove(id) } }
+            if editable { Button("Cut") { select(); model.copySelection(cut: true) } }
+            Button("Copy") { select(); model.copySelection() }
+            Button("Duplicate") { if let d = model.eventCopy(id: id, start: block.start, end: block.end) { model.saveEvent(d) } }
+        }
+    }
+
+    private func setCalendar(_ title: String, id: String) {
+        guard var d = model.classes.draft(id: id) else { return }
+        d.calendarTitle = title
+        model.saveEvent(d)
+    }
+
+    private func remove(_ id: String) {
+        do { try model.classes.delete(id: id) } catch { model.lastError = error.localizedDescription }
+        if model.selectedEventID == block.id { model.selectedEventID = nil }
+        Task { await model.reloadClasses() }
+    }
+
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -177,12 +286,16 @@ struct BlockView: View {
             } else if !compact, block.end.timeIntervalSince(block.start) >= 2700 {
                 Text("\(TimeCopy.time(preview.start)) to \(TimeCopy.time(preview.end))").font(.body(11)).opacity(0.85)
             }
+            // Whatever lines fit the block's height; the card clips the rest.
+            if !compact && !block.notes.isEmpty {
+                Text(block.notes).font(.body(10)).opacity(0.75)
+            }
         }
         .foregroundStyle(textColor)
         .padding(.horizontal, 6).padding(.vertical, 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(fill)
-        .overlay(alignment: .leading) { if scheme == .dark && !placed && !selected { Rectangle().fill(color).frame(width: 3) } }
+        .overlay(alignment: .leading) { if !placed && !selected { Rectangle().fill(color).frame(width: 3) } }
         .overlay { if placed { RoundedRectangle(cornerRadius: 5).strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3])) } }
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .shadow(color: .black.opacity(move == .zero ? 0 : 0.25), radius: 6, y: 3)
@@ -191,11 +304,13 @@ struct BlockView: View {
     private var fill: Color {
         if placed { return color.opacity(selected ? 0.3 : 0.12) }
         if selected { return color }
-        return scheme == .dark ? color.opacity(0.3) : color
+        return color.opacity(scheme == .dark ? 0.3 : 0.2)
     }
     private var textColor: Color {
         if placed { return Ink.fg }
-        return scheme == .dark && !selected ? Ink.fg : Ink.onFill
+        guard selected else { return Ink.fg }
+        // Palette colours all suit dark text; a dark colour picked by hand gets white.
+        return Color.luminance(color.hex) > 0.2 ? Ink.onFill : .white
     }
 
     /// Live times while dragging, so the label shows where it will land.
@@ -212,7 +327,7 @@ struct BlockView: View {
 
     private var moveGesture: some Gesture {
         DragGesture(minimumDistance: 4)
-            .onChanged { move = $0.translation; model.selectedEventID = block.id }
+            .onChanged { move = $0.translation; select() }
             .onEnded { _ in
                 let r = DragMath.moved(start: block.start, end: block.end, dy: move.height, dayDelta: dayDelta, hourHeight: hourHeight)
                 move = .zero
@@ -238,14 +353,21 @@ struct BlockView: View {
             do { try model.classes.retime(id: id, start: r.start, end: r.end) } catch { model.lastError = error.localizedDescription }
             Task { await model.reloadClasses() }
         } else if let id = block.itemID {
-            model.store.schedule(id: id, start: r.start, minutes: Int(r.end.timeIntervalSince(r.start) / 60))
+            model.store.schedule(id: id, start: r.start, minutes: Int(r.end.timeIntervalSince(r.start) / 60), block: block.blockIndex)
             model.changed()
         }
     }
 
-    private func open() {
+    /// Selected, with this occurrence's times for ⌘C / ⌘X.
+    private func select() {
         model.selectedEventID = block.id
-        if let id = block.itemID { model.inspecting = model.store.item(id: id); return }
+        model.selectedTimes = (block.start, block.end)
+    }
+
+    private func open() {
+        select()
+        // Double-clicking the task whose details are open closes them.
+        if let id = block.itemID { model.inspecting = model.inspecting?.id == id ? nil : model.store.item(id: id); return }
         if let id = eventID { model.eventDraft = model.classes.draft(id: id) }
     }
 }
@@ -274,4 +396,11 @@ private struct HourLines: Shape {
     func path(in rect: CGRect) -> Path {
         Path { p in for i in 0..<hours { p.addRect(CGRect(x: 0, y: CGFloat(i) * hourHeight, width: rect.width, height: 1)) } }
     }
+}
+
+/// Reads the model's event draft for its content alone, so a draft opening or changing redraws this, not its parent.
+private struct DraftGate<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    @ViewBuilder let content: (EventDraft?) -> Content
+    var body: some View { content(model.eventDraft) }
 }

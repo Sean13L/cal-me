@@ -73,7 +73,7 @@ struct DaySummary: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Ink.surface))
+        .surface(14)
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.line))
         // .contain, not .combine: combining would swallow the pill buttons for VoiceOver.
         .accessibilityElement(children: .contain)

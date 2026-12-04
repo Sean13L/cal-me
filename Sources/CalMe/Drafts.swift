@@ -17,6 +17,10 @@ struct EventDraft: Identifiable, Equatable {
     var alertMinutes: Int?
     var repeats = Repeat.never
     var formID = UUID()
+    /// A new block made as a task's time block instead of a calendar event.
+    var isTask = false
+    /// The existing to-do picked for this block; nil makes a new one from the title.
+    var taskID: UUID?
     var isNew: Bool { id == nil }
 }
 

@@ -8,6 +8,24 @@ private func ev(_ title: String, _ s: String, _ e: String, allDay: Bool = false)
 
 @MainActor
 struct BoardLayoutTests {
+    @Test func duplicateAddsABlockToTheSameTask() throws {
+        let store = try emptyStore()
+        let item = addItem(store, "MATH135 10.4", due: "2026-12-02")
+        store.schedule(id: item.id, start: d("2026-12-02 11:30"), minutes: 90)
+        store.addBlock(to: item, start: d("2026-12-03 14:00"), minutes: 60)
+        #expect(store.allItems().count == 1)
+        #expect(item.allBlocks.map(\.start) == [d("2026-12-02 11:30"), d("2026-12-03 14:00")])
+        // Each day draws its own block, both pointing at the one task.
+        let thu = BoardLayout.blocks(day: d("2026-12-03"), events: [], items: [item])
+        #expect(thu.map(\.blockIndex) == [1] && thu.first?.itemID == item.id)
+        // Moving the extra leaves the task's day; removing the first moves the extra up.
+        store.schedule(id: item.id, start: d("2026-12-03 15:00"), minutes: 30, block: 1)
+        #expect(item.extraBlocks.first?.minutes == 30 && item.due == d("2026-12-02"))
+        store.unschedule(id: item.id)
+        #expect(item.blockStart == d("2026-12-03 15:00") && item.blockMinutes == 30 && item.extraBlocks.isEmpty)
+        #expect(store.firstFreeStart(day: d("2026-12-03"), events: [], minutes: 60, after: d("2026-12-03 15:00")) == d("2026-12-03 15:30"))
+    }
+
     @Test func gradedReplacesSameCourseTutorial() throws {
         let store = try seededStore()
         let day = d("2026-11-30")
@@ -25,6 +43,28 @@ struct BoardLayoutTests {
         let blocks = BoardLayout.blocks(day: day, events: [ev("MATH 137: Quiz 9", "2026-11-30 17:30", "2026-11-30 18:20")],
                                         items: store.items(dueIn: DateInterval(start: day, duration: 86_400)))
         #expect(blocks.map(\.kind) == [.graded])
+    }
+
+    @Test func subtaskBlockNamesItsParent() throws {
+        let store = try emptyStore()
+        let parent = addItem(store, "CS135 A09", due: "2026-12-02")
+        let child = addItem(store, "Q1", due: "2026-12-02")
+        child.parent = parent
+        store.schedule(id: child.id, start: d("2026-12-02 15:00"))
+        store.schedule(id: parent.id, start: d("2026-12-02 17:00"))
+        let titles = BoardLayout.blocks(day: d("2026-12-02"), events: [], items: [child, parent]).map(\.title)
+        #expect(titles == ["CS135 A09 · Q1", "CS135 A09"])
+    }
+
+    @Test func blocksCarryNotes() throws {
+        let store = try emptyStore()
+        let task = addItem(store, "Read ch. 3", due: "2026-12-02")
+        task.notes = "pages 40-60"
+        store.schedule(id: task.id, start: d("2026-12-02 15:00"))
+        var event = ev("Club", "2026-12-02 10:00", "2026-12-02 11:00")
+        event.notes = "Room 2034"
+        let notes = BoardLayout.blocks(day: d("2026-12-02"), events: [event], items: [task]).map(\.notes)
+        #expect(notes == ["Room 2034", "pages 40-60"])
     }
 
     @Test func studyBlockIsCalendarBlock() {

@@ -167,7 +167,7 @@ struct CommandPalette: View {
         let when = TimeCopy.format(e.start, "EEE MMM d") + (e.isAllDay ? "" : ", " + TimeCopy.time(e.start))
         // A repeating event's occurrences share one EventKit id, so the start makes each row unique.
         return Row(id: "\(group):event:\(e.id)@\(e.start.timeIntervalSince1970)", icon: "calendar", title: e.displayTitle, detail: when) {
-            dismiss(); model.openCalendar(.day, at: e.start); model.selectedEventID = "ev:\(e.id)"
+            dismiss(); model.openCalendar(.day, at: e.start); model.selectedEventID = "ev:\(e.id)"; model.selectedTimes = (e.start, e.end)
         }
     }
 

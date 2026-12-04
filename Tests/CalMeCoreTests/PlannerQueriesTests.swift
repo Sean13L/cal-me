@@ -93,6 +93,41 @@ struct GradedSeparationTests {
         #expect(store.rolloverCandidates(today: d("2026-11-29 09:00")).isEmpty)
     }
 
+    @Test func reorderMovesBothWaysAndKeepsSortValues() throws {
+        let store = try emptyStore()
+        let day = "2026-11-30"
+        for t in ["A", "B", "C"] { addItem(store, t, due: day) }
+        let before = Set(store.dayList(d(day)).map(\.sortIndex))
+        var list = store.dayList(d(day))
+        store.reorder(list[0], toGap: 3, in: list) // A below C
+        #expect(store.dayList(d(day)).map(\.title) == ["B", "C", "A"])
+        list = store.dayList(d(day))
+        store.reorder(list[2], toGap: 1, in: list) // A between B and C
+        #expect(store.dayList(d(day)).map(\.title) == ["B", "A", "C"])
+        list = store.dayList(d(day))
+        store.reorder(list[1], toGap: 0, in: list) // A above B
+        #expect(store.dayList(d(day)).map(\.title) == ["A", "B", "C"])
+        list = store.dayList(d(day))
+        store.reorder(list[1], toGap: 2, in: list) // B just below itself: no change
+        #expect(store.dayList(d(day)).map(\.title) == ["A", "B", "C"])
+        #expect(Set(store.dayList(d(day)).map(\.sortIndex)) == before)
+    }
+
+    @Test func dropFromThisWeekIntoTodayAtAGap() throws {
+        let store = try emptyStore()
+        let day = "2026-12-02"
+        for t in ["A", "B"] { addItem(store, t, due: day) }
+        let weekly = addItem(store, "W", due: "2026-11-29", scope: .week)
+        let today = store.dayList(d(day)) // the list as it was when the row was dropped on it
+        store.moveToDay([weekly], day: d(day)) // what the drop's adopt does
+        store.reorder(weekly, toGap: 1, in: today)
+        #expect(store.dayList(d(day)).map(\.title) == ["A", "W", "B"])
+        #expect(store.weekList(weekOf: d(day)).isEmpty)
+        store.moveToWeek(weekly, weekOf: d(day)) // and back
+        #expect(store.weekList(weekOf: d(day)).map(\.title) == ["W"])
+        #expect(store.dayList(d(day)).map(\.title) == ["A", "B"])
+    }
+
     @Test func dayListExcludesGraded() throws {
         let store = try seededStore()
         addItem(store, "MATH135 10.3", due: "2026-11-30")

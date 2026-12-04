@@ -100,3 +100,8 @@ struct Sidebar: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
+
+/// No inputs, so a new copy from the window's body is always the same panel. Without this, its @AppStorage
+/// wrappers make SwiftUI treat every copy as changed and re-run the body (and its store fetches) on each
+/// sidebar, rail or details toggle. What the body reads from the model still redraws it.
+extension Sidebar: Equatable { nonisolated static func == (_: Self, _: Self) -> Bool { true } }

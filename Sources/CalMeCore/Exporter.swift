@@ -24,6 +24,9 @@ public enum Exporter {
             ]
             if let due = i.due { o["due"] = iso.string(from: due) }
             if let b = i.blockStart { o["blockStart"] = iso.string(from: b) }
+            if !i.extraBlocks.isEmpty {
+                o["extraBlocks"] = i.extraBlocks.map { ["start": iso.string(from: $0.start), "minutes": $0.minutes] }
+            }
             if let p = i.parent { o["parent"] = p.id.uuidString }
             if let w = i.week { o["week"] = w; o["group"] = i.group }
             return o
@@ -76,7 +79,7 @@ extension PlannerStore {
     /// Lanes beyond courses (spec): clubs, personal, work. They span terms, so they have no term.
     public func ensureDefaultLanes() {
         let existing = Set(allLanes().filter { $0.kind != .course }.map(\.kind))
-        let defaults: [(LaneKind, String, String)] = [(.club, "Clubs", "#A9B4C9"), (.personal, "Personal", "#B8C4D6"), (.work, "Work", "#C9A98F")]
+        let defaults: [(LaneKind, String, String)] = [(.club, "Clubs", "#A66CF0"), (.personal, "Personal", "#3D8BFF"), (.work, "Work", "#F08A24")]
         for (kind, name, color) in defaults where !existing.contains(kind) {
             insert(Lane(kind: kind, code: name, name: name, colorHex: color))
         }

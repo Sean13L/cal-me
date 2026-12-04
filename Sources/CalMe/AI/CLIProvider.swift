@@ -27,13 +27,20 @@ struct CLIProvider: AIProvider {
         var models: [String] {
             switch self {
             case .claude: ["", "opus", "sonnet", "haiku"]
-            case .codex: [""] // Codex model names change often; type one in Settings, or leave your default
+            case .codex: [""] + CodexModels.load().map(\.slug) // Codex's own catalog, so new models show up by themselves
             case .gemini: ["", "gemini-2.5-pro", "gemini-2.5-flash"]
             case .ollama: ["llama3.2", "qwen3", "gemma3"]
             }
         }
         var efforts: [String] {
-            switch self { case .claude: ["", "low", "medium", "high", "xhigh", "max"]; case .codex: ["", "minimal", "low", "medium", "high"]; default: [] }
+            switch self {
+            case .claude: return ["", "low", "medium", "high", "xhigh", "max"]
+            case .codex: // the picked model's levels, else the first model's (they differ per model)
+                let models = CodexModels.load()
+                let levels = (models.first { $0.slug == model } ?? models.first)?.efforts ?? ["low", "medium", "high"]
+                return [""] + levels
+            default: return []
+            }
         }
         /// The tool's own sign-in, opened in Terminal. Fixed per tool; nothing from the app goes into it.
         var signIn: [String]? {

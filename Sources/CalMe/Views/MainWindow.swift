@@ -7,6 +7,11 @@ struct MainWindow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.undoManager) private var undoManager
     @State private var clearedLaunchFocus = false
+    @AppStorage("glass") private var glass = false
+    @Environment(\.colorScheme) private var scheme
+    /// Light mode with glass: floating panes over the desktop. Dark mode keeps the first look (glass cards, glass bar).
+    private var lightGlass: Bool { glass && scheme != .dark }
+    private var darkGlass: Bool { glass && scheme == .dark }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,7 +19,8 @@ struct MainWindow: View {
             HStack(alignment: .top, spacing: 0) {
                 // Always present; only its width animates. Inserting and removing it with a transition let a quick
                 // double-click put two sidebars side by side, widening the window's content and shifting everything left.
-                Sidebar()
+                Sidebar().equatable().glassPane(lightGlass)
+                    .frame(width: 220) // its content keeps its size and is clipped, not re-laid out, as it slides
                     .frame(width: model.sidebarHidden ? 0 : 220, alignment: .trailing)
                     .clipped()
                     .opacity(model.sidebarHidden ? 0 : 1)
@@ -75,11 +81,24 @@ struct MainWindow: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                // With glass, the content sits on its own rounded panel so it reads over the desktop:
+                // solid in light mode, darker glass in dark mode. Glass goes in the background so it doesn't
+                // also apply its foreground effects to the events and text on top.
+                .background {
+                    let panel = RoundedRectangle(cornerRadius: 16)
+                    if lightGlass { panel.fill(Ink.ground) }
+                    if darkGlass { Color.clear.glassEffect(.regular.tint(Ink.frontGlassTint), in: panel) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: glass ? 16 : 0))
+                .padding(.vertical, glass ? 8 : 0)
+                .padding(.leading, darkGlass ? 8 : 0) // light mode's sidebar pane already leaves this gap
                 if model.page == .calendar {
                     let folded = model.railFolded
-                    Rail().padding(.horizontal, 12).frame(width: 340)
-                        .background(Ink.surface)
-                        .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
+                    Rail().equatable().padding(.horizontal, 12)
+                        .background { if !glass { Ink.surface } }
+                        .overlay(alignment: .leading) { if !glass { Rectangle().fill(Ink.line).frame(width: 1) } }
+                        .glassPane(glass)
+                        .frame(width: 340)
                         .frame(width: folded ? 0 : 340, alignment: .leading) // same: width animates, never two copies
                         .clipped()
                         .opacity(folded ? 0 : 1)
@@ -107,7 +126,7 @@ struct MainWindow: View {
                     Color.black.opacity(0.15).ignoresSafeArea().onTapGesture { model.showingPalette = false }
                     CommandPalette()
                         .frame(width: 620, height: 440)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.surface))
+                        .surface(12)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.line))
                         .shadow(color: .black.opacity(0.25), radius: 24, y: 10)

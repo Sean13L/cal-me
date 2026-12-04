@@ -8,10 +8,11 @@ public struct CalEvent: Hashable, Sendable, Identifiable {
     public var end: Date
     public var isAllDay: Bool
     public var calendarName: String
+    public var notes: String
 
-    public init(id: String, title: String, start: Date, end: Date, isAllDay: Bool, calendarName: String) {
+    public init(id: String, title: String, start: Date, end: Date, isAllDay: Bool, calendarName: String, notes: String = "") {
         self.id = id; self.title = title; self.start = start; self.end = end
-        self.isAllDay = isAllDay; self.calendarName = calendarName
+        self.isAllDay = isAllDay; self.calendarName = calendarName; self.notes = notes
     }
 }
 

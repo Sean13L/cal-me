@@ -13,11 +13,12 @@ struct CheckRow: View {
     var showLane = true
     /// "Lec 3–5 · Φ2.1 · truth tables…": the first part as the label, the rest muted underneath.
     var splitDetail = false
+    @State private var hovering = false
 
     var body: some View {
         let graded = item.kind.isGraded
         let parts = splitDetail ? item.title.components(separatedBy: " · ") : [item.title]
-        let selected = model.inspecting == item || model.picked.contains(item)
+        let selected = model.rowMarks.isOn(item.id.uuidString)
         HStack(alignment: .top, spacing: 4) {
             Button {
                 if !item.isDone { Haptics.tick() }
@@ -46,24 +47,50 @@ struct CheckRow: View {
                     }
                 }
                 .padding(.top, 3)
+                Spacer(minLength: 0)
+                // Blocked on the calendar: just a mark (the calendar already shows the time); hover it for when.
+                // Blocked on the calendar: just a mark; hovering the row shows when, at once (a tooltip waits ~1 s).
+                if let start = item.blockStart {
+                    HStack(spacing: 4) {
+                        if hovering {
+                            let more = item.extraBlocks.count
+                            Text(blockTime(start) + (more > 0 ? " +\(more)" : "")).font(.body(size - 3).monospacedDigit()).lineLimit(1).fixedSize()
+                        }
+                        Image(systemName: "calendar.badge.clock").font(.body(size - 2))
+                    }
+                    .foregroundStyle(Ink.muted).padding(.top, 4)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("blocked \(TimeCopy.format(start, "EEEE MMM d")) at \(TimeCopy.time(start))")
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 24, alignment: .topLeading)
             .contentShape(Rectangle())
             .help(item.title)
             .onTapGesture { click() }
-            .draggable(item.id.uuidString)
+            // onDrag, not draggable: the calendar needs to know what's coming to draw where it would land.
+            .onDrag {
+                model.dragging = item
+                return NSItemProvider(object: item.id.uuidString as NSString)
+            }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Shows details")
             .accessibilityAction { model.inspecting = item }
         }
         .padding(.horizontal, 2)
+        .onHover { hovering = $0 }
         .hoverHighlight()
         .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Ink.accent.opacity(0.14) : .clear))
+        // Asked from this row's menu: the chooser opens beside it (the first of several picked rows).
+        .popover(isPresented: Binding(get: { model.blocking.first == item }, set: { if !$0 { model.blocking = [] } }), arrowEdge: .trailing) {
+            BlockTimePicker(items: model.blocking) { model.blocking = [] }.environment(model)
+        }
         .contextMenu {
             let targets = model.targets(for: item)
             let movable = targets.filter { !$0.isDone && $0.kind != .section }
             if targets.count == 1 { Button("Details") { model.inspecting = item } }
+            // One level deep: the lists show a task's subtasks, not theirs.
+            if targets.count == 1, item.parent == nil { Button("Add Subtasks…") { model.addSubtasks(to: item) } }
             if !movable.isEmpty {
                 Menu(targets.count > 1 ? "Move \(movable.count) Tasks To" : "Move To") {
                     ForEach(Self.moveChoices(from: .now), id: \.day) { choice in
@@ -82,13 +109,24 @@ struct CheckRow: View {
                         Button(Self.duration(m)) { movable.forEach { $0.blockMinutes = m }; model.changed() }
                     }
                 }
-                Button("Block Time") { Task { await model.autoBlock(movable) } }
+                Button(movable.count == 1 && item.blockStart != nil ? "Change Time Block…" : "Block Time…") { model.blocking = movable }
             }
-            if targets.count == 1, item.blockStart != nil { Button("Remove time block") { model.store.unschedule(id: item.id); model.changed() } }
+            if targets.count == 1, item.blockStart != nil {
+                Button(item.extraBlocks.isEmpty ? "Remove Time Block" : "Remove All \(item.allBlocks.count) Time Blocks") {
+                    item.extraBlocks = []; model.store.unschedule(id: item.id); model.changed()
+                }
+            }
             Button(targets.count > 1 ? "Delete \(targets.count) Tasks" : "Delete", role: .destructive) {
                 targets.forEach(model.delete)
             }
         }
+    }
+
+    /// "Thu 4:00 PM–6:00 PM", or just the times when it's blocked today.
+    private func blockTime(_ start: Date) -> String {
+        let end = start.addingTimeInterval(TimeInterval(max(item.blockMinutes, 15) * 60))
+        let day = Calendar.current.isDateInToday(start) ? "" : TimeCopy.format(start, "EEE ")
+        return "\(day)\(TimeCopy.time(start))–\(TimeCopy.time(end))"
     }
 
     /// Shift- or ⌘-click adds or removes a task from the picked set; a plain click picks just this one.
@@ -124,6 +162,119 @@ struct CheckRow: View {
             + (2...6).map { (TimeCopy.format(day($0), "EEEE, MMM d"), day($0)) }
             + [("In 1 Week · \(TimeCopy.format(day(7), "MMM d"))", day(7)),
                ("In 2 Weeks · \(TimeCopy.format(day(14), "MMM d"))", day(14))]
+    }
+}
+
+/// Drag a row over this one: a line shows above it (top half) or below it (bottom half), as in Finder, and
+/// dropping puts the row there. A row from another list is first re-filed by `adopt` (moved to this list's day).
+struct ReorderDrop: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let item: Item
+    let list: [Item]
+    var adopt: ((Item) -> Void)?
+    @State private var height: CGFloat = 0
+    @State private var edge: VerticalEdge?
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .overlay(alignment: edge == .bottom ? .bottom : .top) {
+                if let edge { InsertLine().offset(y: edge == .top ? -4 : 4) } // centred in the 2 pt gap between rows
+            }
+            .onDrop(of: [.plainText], delegate: RowDrop(height: height, edge: $edge, perform: drop))
+            // Drag has no keyboard path, so VoiceOver gets the same move as named actions.
+            .accessibilityAction(named: "Move up") { step(-1) }
+            .accessibilityAction(named: "Move down") { step(2) }
+    }
+
+    private func drop(_ text: String, at edge: VerticalEdge) {
+        guard let moving = model.adoptDrop(text, into: list, adopt), let i = list.firstIndex(of: item) else { return }
+        withAnimation(.easeOut(duration: 0.2)) { model.store.reorder(moving, toGap: edge == .top ? i : i + 1, in: list); model.changed() }
+    }
+
+    /// Up is the gap above the row before; down is the gap below the row after.
+    private func step(_ by: Int) {
+        guard let i = list.firstIndex(of: item), (0...list.count).contains(i + by) else { return }
+        model.store.reorder(item, toGap: i + by, in: list)
+        model.changed()
+    }
+}
+
+/// The insertion marker: a small ring and a line, in the accent colour.
+private struct InsertLine: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Circle().strokeBorder(Ink.accent, lineWidth: 2).frame(width: 8, height: 8)
+            Rectangle().fill(Ink.accent).frame(height: 2)
+        }
+        .frame(height: 8)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Tracks which half of the row the pointer is over; dropDestination only reports the spot on drop.
+private struct RowDrop: DropDelegate {
+    let height: CGFloat
+    @Binding var edge: VerticalEdge?
+    let perform: @MainActor (String, VerticalEdge) -> Void
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let next: VerticalEdge = info.location.y < height / 2 ? .top : .bottom
+        if next != edge { edge = next }
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) { edge = nil }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let at = edge ?? .top
+        edge = nil
+        guard let provider = info.itemProviders(for: [.plainText]).first else { return false }
+        _ = provider.loadTransferable(type: String.self) { result in
+            if case .success(let text) = result { Task { @MainActor in perform(text, at) } }
+        }
+        return true
+    }
+}
+
+extension View {
+    func reorderDrop(_ item: Item, in list: [Item], adopt: ((Item) -> Void)? = nil) -> some View {
+        modifier(ReorderDrop(item: item, list: list, adopt: adopt))
+    }
+
+    /// A whole list as a drop target (its heading, an empty list, the add row): a row from elsewhere joins at the end.
+    func listDrop(_ list: [Item], adopt: @escaping (Item) -> Void) -> some View {
+        modifier(ListDrop(list: list, adopt: adopt))
+    }
+}
+
+private struct ListDrop: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let list: [Item]
+    let adopt: (Item) -> Void
+    @State private var targeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: 6).fill(Ink.accent.opacity(targeted ? 0.08 : 0)).padding(-4))
+            .dropDestination(for: String.self) { texts, _ in
+                guard let text = texts.first, let moving = model.adoptDrop(text, into: list, adopt) else { return false }
+                withAnimation(.easeOut(duration: 0.2)) { model.store.reorder(moving, toGap: list.count, in: list); model.changed() }
+                return true
+            } isTargeted: { targeted = $0 }
+    }
+}
+
+extension AppModel {
+    /// The dragged item, re-filed into `list` by `adopt` if it came from elsewhere. Nil if it can't join:
+    /// graded work keeps its deadline and a subtask stays with its parent, so neither is re-filed by a drop.
+    func adoptDrop(_ text: String, into list: [Item], _ adopt: ((Item) -> Void)?) -> Item? {
+        guard let id = UUID(uuidString: text), let moving = store.item(id: id) else { return nil }
+        if list.contains(moving) { return moving }
+        guard let adopt, !moving.kind.isGraded, moving.parent == nil else { return nil }
+        adopt(moving)
+        return moving
     }
 }
 
@@ -306,7 +457,7 @@ struct RailCard<Content: View>: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(amber ? Ink.amberSoft : Ink.surface))
+        .surface(10, fill: amber ? Ink.amberSoft : nil) // on glass, its accent border marks it: an accent tint hid its accent-coloured text
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(amber ? Ink.accent.opacity(0.5) : Ink.line))
     }
 }

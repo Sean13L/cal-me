@@ -49,4 +49,13 @@ struct QuickAddParserTests {
         #expect(r.blockMinutes == 90)
         #expect(r.due == d("2026-12-04"))
     }
+
+    @Test func timeOfDayReadsShortForms() {
+        for (text, h, m) in [("4:30p", 16, 30), ("4pm", 16, 0), ("16:30", 16, 30), ("12am", 0, 0), ("noon", 12, 0), ("9:05 AM", 9, 5)] {
+            let t = QuickAddParser.timeOfDay(text)
+            #expect(t?.hour == h && t?.minute == m, "\(text)")
+        }
+        #expect(QuickAddParser.timeOfDay("fri") == nil)
+        #expect(QuickAddParser.timeOfDay("call mom 4pm") == nil)
+    }
 }

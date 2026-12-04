@@ -61,15 +61,17 @@ struct Rail: View {
                          open: Calendar.current.isDateInToday(day) ? { model.page = .today } : { model.openCalendar(.day, at: day) }) {
                     ForEach(gradedDay) { CheckRow(item: $0, ink: Ink.red) }
                     ForEach(dayItems) { item in
-                        CheckRow(item: item)
+                        CheckRow(item: item).reorderDrop(item, in: dayItems) { model.store.moveToDay([$0], day: day) }
                         ForEach(item.liveChildren) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
                     }
                     AddWithDetails(prompt: "Add a to-do") { model.add($0, .todo(day: day)) }
                 }
+                .listDrop(dayItems) { model.store.moveToDay([$0], day: day) }
                 RailCard(title: "This week", open: { model.tasksFilter = ""; model.page = .tasks }) {
-                    ForEach(week) { CheckRow(item: $0) }
+                    ForEach(week) { CheckRow(item: $0).reorderDrop($0, in: week) { model.store.moveToWeek($0, weekOf: day) } }
                     AddWithDetails(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: day)) }
                 }
+                .listDrop(week) { model.store.moveToWeek($0, weekOf: day) }
                 RailCard(title: "Coming up", open: { model.tasksFilter = ""; model.page = .tasks }) {
                     VStack(spacing: 6) {
                         ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) }
@@ -87,3 +89,8 @@ struct Rail: View {
         model.changed()
     }
 }
+
+/// No inputs, so a new copy from the window's body is always the same panel. Without this, its @AppStorage
+/// wrappers make SwiftUI treat every copy as changed and re-run the body (and its store fetches) on each
+/// sidebar, rail or details toggle. What the body reads from the model still redraws it.
+extension Rail: Equatable { nonisolated static func == (_: Self, _: Self) -> Bool { true } }

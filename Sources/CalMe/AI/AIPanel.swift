@@ -69,7 +69,7 @@ struct AIPanel: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(WhiteboardBackground())
+        .background(Ink.ground)
         .foregroundStyle(Ink.fg)
         .onAppear { providers = AIProviders.available(model: model); takePendingAsk() }
         .onChange(of: model.pendingAsk) { takePendingAsk() }

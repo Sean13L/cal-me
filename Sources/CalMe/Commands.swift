@@ -17,6 +17,15 @@ struct CalMeCommands: Commands {
                 model.eventDraft = EventDraft(start: start, end: start.addingTimeInterval(3600), calendarTitle: model.classes.defaultCalendarTitle)
             }.keyboardShortcut("n", modifiers: [.command, .shift])
         }
+        // ⌘X / ⌘C / ⌘V cut, copy and paste the selected calendar block; in a text field they edit text as usual.
+        CommandGroup(replacing: .pasteboard) {
+            Button("Cut") { if !inText(#selector(NSText.cut(_:))), !model.copySelection(cut: true) { NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil) } }.keyboardShortcut("x")
+            Button("Copy") { if !inText(#selector(NSText.copy(_:))), !model.copySelection() { NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil) } }.keyboardShortcut("c")
+            Button("Paste") {
+                if !inText(#selector(NSText.paste(_:))), model.page == .calendar { model.paste() }
+            }.keyboardShortcut("v")
+            Button("Select All") { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }.keyboardShortcut("a")
+        }
         // Delete and ⌘⌫ remove the selected item. In a text field they edit text as usual.
         CommandGroup(after: .pasteboard) {
             Button("Delete Selected") { deleteOrEdit(#selector(NSText.deleteBackward(_:))) }.keyboardShortcut(.delete, modifiers: [])
@@ -43,6 +52,13 @@ struct CalMeCommands: Commands {
             Button("Ask AI") { model.page = .assistant }.keyboardShortcut("a", modifiers: [.command, .shift])
             Button("Settings") { model.page = .settings }.keyboardShortcut(",")
         }
+    }
+
+    /// Sends a text edit when a text field has focus. Returns whether it did.
+    private func inText(_ action: Selector) -> Bool {
+        guard NSApp.keyWindow?.firstResponder is NSText else { return false }
+        NSApp.sendAction(action, to: nil, from: nil)
+        return true
     }
 
     private func deleteOrEdit(_ textAction: Selector) {
