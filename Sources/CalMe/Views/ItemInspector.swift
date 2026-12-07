@@ -16,6 +16,14 @@ struct ItemInspector: View {
         let lanes = model.store.allLanes().filter { $0.kind != .course || $0.term?.archived == false }.sorted { $0.code < $1.code }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                // A subtask opened from its main task's list leads back to that task.
+                if let parent = item.parent {
+                    Button { model.inspecting = parent } label: {
+                        Label(parent.title.isEmpty ? "Main task" : parent.title, systemImage: "chevron.left").lineLimit(1)
+                    }
+                    .buttonStyle(RowPressStyle(cornerRadius: 5)).hoverHighlight(5).font(.body(13)).foregroundStyle(Ink.muted)
+                    .accessibilityLabel("Back to \(parent.title.isEmpty ? "main task" : parent.title)")
+                }
                 HStack(alignment: .top) {
                     TextField("Title", text: $item.title, axis: .vertical)
                         .font(.title(20)).textFieldStyle(.plain)
@@ -54,7 +62,8 @@ struct ItemInspector: View {
                     }
                 }
                 RailCard(title: "Subtasks") {
-                    ForEach(item.liveChildren) { CheckRow(item: $0, size: 13) }
+                    let subs = item.liveChildren
+                    ForEach(subs) { CheckRow(item: $0, size: 13).reorderDrop($0, in: subs) }
                     TextField("Add a subtask, then Return", text: $newSubtask)
                         .textFieldStyle(.roundedBorder).font(.body(13))
                         .onSubmit(addSubtask)

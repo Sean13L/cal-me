@@ -87,3 +87,14 @@ import SwiftData
 
     public func save() throws { try context.save() }
 }
+
+extension PlannerStore {
+    /// Runs writes that aren't the user's (sync ids) outside ⌘Z, so undo never spends a press on them.
+    public func withoutUndo(_ body: () -> Void) {
+        try? context.save() // first record the user's own pending edits, which stay undoable
+        context.undoManager?.disableUndoRegistration()
+        body()
+        try? context.save() // SwiftData records undo when it saves, so the save must happen while paused
+        context.undoManager?.enableUndoRegistration()
+    }
+}

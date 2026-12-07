@@ -138,7 +138,9 @@ public struct GradePart: Codable, Hashable, Sendable {
     }
 
     /// Subtasks that aren't in the Trash.
-    public var liveChildren: [Item] { children.filter { $0.deletedAt == nil } }
+    /// Subtasks in the order they were added, or as dragged (sortIndex starts as the creation time).
+    /// SwiftData keeps no order for a to-many relationship, so this sorts.
+    public var liveChildren: [Item] { children.filter { $0.deletedAt == nil }.sorted { $0.sortIndex < $1.sortIndex } }
 
     /// "A09" for numbered assignments, otherwise the title ("Quiz 9").
     public var shortTitle: String { kind == .assignment && !code.isEmpty ? code : title }

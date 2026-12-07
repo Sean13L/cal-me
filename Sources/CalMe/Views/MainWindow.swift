@@ -138,6 +138,9 @@ struct MainWindow: View {
         }
         // Every change on the main context (clicks, adds, AI applies) is undoable with ⌘Z.
         .onAppear { model.store.context.undoManager = undoManager }
+        // An undone or redone move is saved and its Apple Calendar copy follows, as after any other change.
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange, object: undoManager)) { _ in model.changed() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange, object: undoManager)) { _ in model.changed() }
         // macOS focuses the window's first text field when the window first becomes key (the sidebar's "Add course"),
         // which may be later than launch if CalMe opened behind another app. Clear it that first time only, so
         // switching apps never drops a half-typed line.

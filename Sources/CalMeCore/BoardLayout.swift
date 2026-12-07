@@ -33,11 +33,13 @@ public enum BoardLayout {
         let dayStart = cal.startOfDay(for: day)
         let dayEnd = cal.date(byAdding: .day, value: 1, to: dayStart)!
         let inDay: (Date) -> Bool = { $0 >= dayStart && $0 < dayEnd }
+        // Anything with a span shows on each day it touches, so one past midnight carries on into the next morning.
+        let touchesDay: (Date, Date) -> Bool = { start, end in start < dayEnd && end > dayStart }
 
         let graded = items.filter { $0.kind.isGraded && $0.dueHasTime && ($0.due.map(inDay) ?? false) }
         var blocks: [BoardBlock] = []
 
-        for e in events where !e.isAllDay && inDay(e.start) {
+        for e in events where !e.isAllDay && touchesDay(e.start, e.end) {
             let code = e.courseCode
             let isClass = e.classKind != .other
             // A calendar copy of a graded item ("MATH 137: Quiz 9") is drawn from the item instead.
@@ -66,7 +68,7 @@ public enum BoardLayout {
         for item in items {
             // A subtask says whose it is: "CS135 A09 · Q1".
             let title = item.parent.map { "\($0.title) · \(item.title)" } ?? item.title
-            for (k, b) in item.allBlocks.enumerated() where inDay(b.start) {
+            for (k, b) in item.allBlocks.enumerated() where touchesDay(b.start, b.end) {
                 var block = BoardBlock(id: k == 0 ? "block:\(item.id)" : "block:\(item.id)#\(k)", kind: .placed, title: title,
                                        subtitle: "", laneCode: item.lane?.code, start: b.start, end: b.end,
                                        itemID: item.id, notes: item.notes)

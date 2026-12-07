@@ -14,6 +14,14 @@ import CalMeCore
     private(set) var lastError: String?
 
     var enabled: Bool { UserDefaults.standard.bool(forKey: "remindersSync") }
+    /// Every reminder ever linked to a CalMe task. One that no task points at any more was removed in CalMe (a new task
+    /// undone, a blank one discarded), so it isn't brought back as a new task. It isn't deleted either: a wiped or
+    /// replaced store would otherwise empty the list on the iPhone too, and Redo can still relink it.
+    /// shortcut: such a reminder stays in the CalMe list until removed there; delete it here if that bothers anyone.
+    private var linked: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "remindersLinked") ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: "remindersLinked") }
+    }
     private var lastSync: Date {
         get { UserDefaults.standard.object(forKey: "remindersLastSync") as? Date ?? .distantPast }
         set { UserDefaults.standard.set(newValue, forKey: "remindersLastSync") }
@@ -51,41 +59,46 @@ import CalMeCore
         var changedCalMe = false
         let cal = Calendar.current
 
-        for item in planner.everyItem() where item.reminderId != nil {
-            let id = item.reminderId!
-            guard let r = byId.removeValue(forKey: id) else {
-                // Deleted in Reminders: send the task to the Trash (it can come back from there).
-                if item.deletedAt == nil { planner.trash([item], now: now); changedCalMe = true }
-                item.reminderId = nil
-                continue
+        // Its writes are the other side catching up, not an edit of the user's: kept out of ⌘Z.
+        planner.withoutUndo {
+            for item in planner.everyItem() where item.reminderId != nil {
+                let id = item.reminderId!
+                guard let r = byId.removeValue(forKey: id) else {
+                    // Deleted in Reminders: send the task to the Trash (it can come back from there).
+                    if item.deletedAt == nil { planner.trash([item], now: now); changedCalMe = true }
+                    item.reminderId = nil
+                    continue
+                }
+                if item.deletedAt != nil { try? store.remove(r, commit: false); item.reminderId = nil; continue }
+                if (r.lastModifiedDate ?? .distantPast) > since {
+                    changedCalMe = pull(r, into: item, cal: cal) || changedCalMe
+                } else {
+                    push(item, to: r, cal: cal)
+                }
             }
-            if item.deletedAt != nil { try? store.remove(r, commit: false); item.reminderId = nil; continue }
-            if (r.lastModifiedDate ?? .distantPast) > since {
-                changedCalMe = pull(r, into: item, cal: cal) || changedCalMe
-            } else {
+            // New in CalMe: open, titled, top-level tasks that aren't waiting, and graded work still ahead
+            // (a graded deadline that has passed is over, not something to do).
+            let today = cal.startOfDay(for: now)
+            for item in planner.allItems(now: now) where item.reminderId == nil && !item.isDone && item.kind != .section
+                && item.parent == nil && !item.title.isEmpty && !(item.kind.isGraded && (item.due ?? .distantFuture) < today) {
+                let r = EKReminder(eventStore: store)
+                r.calendar = list
                 push(item, to: r, cal: cal)
+                if (try? store.save(r, commit: false)) != nil { item.reminderId = r.calendarItemIdentifier; changedCalMe = true }
             }
-        }
-        // New in CalMe: open, titled, top-level tasks that aren't waiting, and graded work still ahead
-        // (a graded deadline that has passed is over, not something to do).
-        let today = cal.startOfDay(for: now)
-        for item in planner.allItems(now: now) where item.reminderId == nil && !item.isDone && item.kind != .section
-            && item.parent == nil && !item.title.isEmpty && !(item.kind.isGraded && (item.due ?? .distantFuture) < today) {
-            let r = EKReminder(eventStore: store)
-            r.calendar = list
-            push(item, to: r, cal: cal)
-            if (try? store.save(r, commit: false)) != nil { item.reminderId = r.calendarItemIdentifier; changedCalMe = true }
-        }
-        // New in Reminders: open reminders become to-dos.
-        for r in byId.values where !r.isCompleted {
-            let item = Item(title: r.title ?? "", source: "reminders")
-            planner.insert(item)
-            item.reminderId = r.calendarItemIdentifier
-            _ = pull(r, into: item, cal: cal)
-            changedCalMe = true
+            // New in Reminders: open reminders become to-dos.
+            let wasLinked = linked
+            for r in byId.values where !r.isCompleted && !wasLinked.contains(r.calendarItemIdentifier) {
+                let item = Item(title: r.title ?? "", source: "reminders")
+                planner.insert(item)
+                item.reminderId = r.calendarItemIdentifier
+                _ = pull(r, into: item, cal: cal)
+                changedCalMe = true
+            }
         }
         do { try store.commit(); lastError = nil } catch { lastError = "Couldn't save to Reminders: \(error.localizedDescription)" }
         lastSync = Date()
+        linked = linked.union(planner.everyItem().compactMap(\.reminderId))
         return changedCalMe
     }
 

@@ -26,6 +26,20 @@ struct BoardLayoutTests {
         #expect(store.firstFreeStart(day: d("2026-12-03"), events: [], minutes: 60, after: d("2026-12-03 15:00")) == d("2026-12-03 15:30"))
     }
 
+    /// A block past midnight shows on both days, keeping its real times (the grid clips each piece to its day).
+    @Test func blockPastMidnightShowsOnBothDays() throws {
+        let store = try emptyStore()
+        let item = addItem(store, "CS135 Final Study", due: "2026-12-05")
+        store.schedule(id: item.id, start: d("2026-12-05 21:30"), minutes: 210)
+        let late = ev("Club", "2026-12-05 23:00", "2026-12-06 00:30")
+        for day in ["2026-12-05", "2026-12-06"] {
+            let blocks = BoardLayout.blocks(day: d(day), events: [late], items: [item])
+            #expect(blocks.map(\.title) == ["CS135 Final Study", "Club"], "on \(day)")
+            #expect(blocks.first?.end == d("2026-12-06 01:00"))
+        }
+        #expect(BoardLayout.blocks(day: d("2026-12-07"), events: [late], items: [item]).isEmpty)
+    }
+
     @Test func gradedReplacesSameCourseTutorial() throws {
         let store = try seededStore()
         let day = d("2026-11-30")

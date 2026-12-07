@@ -68,6 +68,43 @@ struct PlannerQueriesTests {
         #expect(p.done == 3 && p.total == 7)
     }
 
+    /// The side panel's week: seven days from the day landed on, tasks and subtasks alike, each subtask under its task.
+    @Test func weekAheadFromLandedDay() throws {
+        let store = try emptyStore()
+        let study = addItem(store, "MATH137 Final Study", due: nil, scope: .someday)
+        let sub = addItem(store, "2.7-2.9", due: nil, scope: .someday)
+        sub.parent = study
+        store.schedule(id: sub.id, start: d("2026-12-11 10:30"), minutes: 150)
+        let later = addItem(store, "3.1-3.4", due: "2026-12-09") // dated earlier, but second in the task's own order
+        later.parent = study; later.sortIndex = sub.sortIndex + 1
+        addItem(store, "ECON101 Chapter 14", due: "2026-12-09")
+        addItem(store, "Filed last Sunday", due: "2026-12-06", scope: .week) // its week reaches into the window
+        addItem(store, "A day too late", due: "2026-12-16")
+        addItem(store, "Later week", due: "2026-12-20", scope: .week)
+        let quiz = addItem(store, "MATH137 Quiz 10", due: "2026-12-10"); quiz.kind = .quiz // in Coming up instead
+
+        let groups = store.weekAhead(from: d("2026-12-09 15:00"))
+        // All three start the window (3.1-3.4 brings its task there); ties keep the list's own order.
+        #expect(groups.map(\.task.title) == ["MATH137 Final Study", "ECON101 Chapter 14", "Filed last Sunday"])
+        #expect(groups.first?.subtasks.map(\.title) == ["2.7-2.9", "3.1-3.4"])
+    }
+
+    /// Codex review: a block carried past midnight counts; sub-subtasks join the top task once; a waiting task hides its subtasks.
+    @Test func weekAheadEdgeCases() throws {
+        let store = try emptyStore()
+        let late = addItem(store, "Late study", due: "2026-12-08")
+        store.schedule(id: late.id, start: d("2026-12-08 23:00"), minutes: 120) // into Wednesday 1 am
+        let project = addItem(store, "Project", due: "2026-12-10")
+        let chapter = addItem(store, "Chapter", due: "2026-12-10"); chapter.parent = project
+        let exercise = addItem(store, "Exercise", due: "2026-12-11"); exercise.parent = chapter
+        let waiting = addItem(store, "On hold", due: nil, scope: .someday); waiting.waitUntil = .distantFuture
+        let child = addItem(store, "Child of on hold", due: "2026-12-10"); child.parent = waiting
+
+        let groups = store.weekAhead(from: d("2026-12-09"))
+        #expect(groups.map(\.task.title) == ["Late study", "Project"])
+        #expect(groups.last?.subtasks.map(\.title) == ["Chapter", "Exercise"])
+    }
+
     @Test func weekListExcludesSections() throws {
         let store = try seededStore()
         addItem(store, "MATH135 10.1 to 10.4 problems", due: "2026-12-01", scope: .week)
@@ -161,5 +198,21 @@ struct FreeStartTests {
     @Test func noRoomReturnsNil() throws {
         let store = try emptyStore()
         #expect(store.firstFreeStart(day: d("2026-11-30"), events: [], minutes: 60, after: d("2026-11-30 20:30")) == nil)
+    }
+}
+
+@MainActor
+struct SubtaskOrderTests {
+    @Test func subtasksKeepAddOrderAndReorder() throws {
+        let store = try emptyStore()
+        let parent = addItem(store, "A09", due: "2026-12-04")
+        for (k, t) in ["Q1", "Q2", "Q3"].enumerated() {
+            let c = addItem(store, t, due: "2026-12-04")
+            c.sortIndex = Double(k) // added one after another
+            c.parent = parent
+        }
+        #expect(parent.liveChildren.map(\.title) == ["Q1", "Q2", "Q3"])
+        store.reorder(parent.liveChildren[2], toGap: 0, in: parent.liveChildren)
+        #expect(parent.liveChildren.map(\.title) == ["Q3", "Q1", "Q2"])
     }
 }

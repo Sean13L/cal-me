@@ -51,6 +51,8 @@ import CalMeCore
     }
     /// The day the rail's checklist follows (click a day heading to pick it).
     var selectedDay = Date()
+    /// Tasks whose subtasks are folded away in the week lists (Today and the side panel share it).
+    var foldedTasks: Set<UUID> = []
     /// The day the Today page plans (the strip and ‹ › change it); follows the clock past midnight.
     var todayDay = Date()
     /// An Apple Calendar event being added or edited.
@@ -459,8 +461,13 @@ import CalMeCore
         let all = store.allItems()
         let due = Dictionary(grouping: all.filter { $0.due != nil }) { cal.startOfDay(for: $0.due!) }
             .mapValues { $0.sorted { ($0.due!, $0.sortIndex) < ($1.due!, $1.sortIndex) } }
-        // A task with blocks on several days is listed under each of them.
-        let blocked = Dictionary(grouping: all.flatMap { i in Set(i.allBlocks.map { cal.startOfDay(for: $0.start) }).map { ($0, i) } }) { $0.0 }
+        // A task with blocks on several days is listed under each of them, past midnight included.
+        let days = { (b: TimeBlock) -> [Date] in
+            var out: [Date] = [], day = cal.startOfDay(for: b.start)
+            repeat { out.append(day); day = cal.date(byAdding: .day, value: 1, to: day)! } while day < b.end
+            return out
+        }
+        let blocked = Dictionary(grouping: all.flatMap { i in Set(i.allBlocks.flatMap(days)).map { ($0, i) } }) { $0.0 }
             .mapValues { $0.map(\.1).sorted { $0.blockStart ?? .distantPast < $1.blockStart ?? .distantPast } }
         dayItems = (revision, due, blocked)
         return (due, blocked)
@@ -587,46 +594,46 @@ import CalMeCore
     /// A mirror no task block points at any more (a removed extra block, a trashed task) is deleted.
     func syncBlocks() {
         guard calendarAccess == .granted else { return }
-        var touched = false
         let calendar = classes.taskCalendar()
         let previous = classes.mirrorIDs.withLock { $0 }
         var live: Set<String> = []
-        for item in store.everyItem() {
-            guard item.deletedAt == nil, !item.title.isEmpty, item.blockStart != nil else {
-                // Forgotten only once it's gone, so a failed delete is tried again next pass.
-                if let id = item.blockEventId, (try? classes.delete(id: id)) != nil {
-                    item.blockEventId = nil; syncedBlocks["\(item.id)#0"] = nil; touched = true
-                }
-                continue
-            }
-            let title = CalendarSource.taskMarker + item.title
-            for (k, block) in item.allBlocks.enumerated() {
-                let key = "\(item.id)#\(k)"
-                let signature = "\(title)|\(block.start.timeIntervalSince1970)|\(block.end.timeIntervalSince1970)|\(block.eventId ?? "")"
-                var id = block.eventId
-                if syncedBlocks[key] != signature {
-                    let old = block.eventId.flatMap { classes.draft(id: $0) }
-                    if let old, old.title == title, old.start == block.start, old.end == block.end, old.calendarTitle == calendar {
-                        syncedBlocks[key] = signature
-                    } else {
-                        do {
-                            let saved = try classes.save(EventDraft(id: old?.id, title: title, start: block.start, end: block.end, calendarTitle: calendar))
-                            if saved != block.eventId {
-                                if k == 0 { item.blockEventId = saved } else { item.extraBlocks[k - 1].eventId = saved }
-                                touched = true
-                            }
-                            id = saved
-                            syncedBlocks[key] = "\(title)|\(block.start.timeIntervalSince1970)|\(block.end.timeIntervalSince1970)|\(saved)"
-                        } catch { lastError = "Couldn't add a task block to Apple Calendar: \(error.localizedDescription)" }
+        // The mirror ids it writes back are bookkeeping, not an edit: kept out of ⌘Z. (Not changed(): that would schedule another pass.)
+        store.withoutUndo {
+            for item in store.everyItem() {
+                guard item.deletedAt == nil, !item.title.isEmpty, item.blockStart != nil else {
+                    // Forgotten only once it's gone, so a failed delete is tried again next pass.
+                    if let id = item.blockEventId, (try? classes.delete(id: id)) != nil {
+                        item.blockEventId = nil; syncedBlocks["\(item.id)#0"] = nil
                     }
+                    continue
                 }
-                if let id { live.insert(id) }
+                let title = CalendarSource.taskMarker + item.title
+                for (k, block) in item.allBlocks.enumerated() {
+                    let key = "\(item.id)#\(k)"
+                    let signature = "\(title)|\(block.start.timeIntervalSince1970)|\(block.end.timeIntervalSince1970)|\(block.eventId ?? "")"
+                    var id = block.eventId
+                    if syncedBlocks[key] != signature {
+                        let old = block.eventId.flatMap { classes.draft(id: $0) }
+                        if let old, old.title == title, old.start == block.start, old.end == block.end, old.calendarTitle == calendar {
+                            syncedBlocks[key] = signature
+                        } else {
+                            do {
+                                let saved = try classes.save(EventDraft(id: old?.id, title: title, start: block.start, end: block.end, calendarTitle: calendar))
+                                if saved != block.eventId {
+                                    if k == 0 { item.blockEventId = saved } else { item.extraBlocks[k - 1].eventId = saved }
+                                }
+                                id = saved
+                                syncedBlocks[key] = "\(title)|\(block.start.timeIntervalSince1970)|\(block.end.timeIntervalSince1970)|\(saved)"
+                            } catch { lastError = "Couldn't add a task block to Apple Calendar: \(error.localizedDescription)" }
+                        }
+                    }
+                    if let id { live.insert(id) }
+                }
             }
         }
         // shortcut: only mirrors seen since launch are compared, so one orphaned while the app was closed stays
         // (hidden in CalMe, in the CalMe Tasks calendar); keep a persisted list if that comes up.
         for orphan in previous.subtracting(live) { _ = try? classes.delete(id: orphan) }
-        if touched { try? store.save() } // not changed(): that would schedule another pass
         classes.mirrorIDs.withLock { $0 = live }
     }
 

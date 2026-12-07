@@ -535,3 +535,42 @@ struct InkButtonStyle: ButtonStyle {
             .animation(Motion.quick, value: configuration.isPressed)
     }
 }
+
+/// A task with its subtasks under it (the week lists). The arrow beside a task folds its subtasks away; it sits in
+/// the card's left padding and the checkbox's own empty edge, so every row still lines up with the rest of the card. Folds are remembered (model.foldedTasks).
+struct TaskWithSubtasks: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let task: Item
+    let subtasks: [Item]
+
+    var body: some View {
+        let open = !model.foldedTasks.contains(task.id)
+        HStack(alignment: .top, spacing: 0) {
+            if subtasks.isEmpty {
+                Color.clear.frame(width: 10, height: 24)
+            } else {
+                Button {
+                    withAnimation(Motion.or(Motion.quick, reduce: reduceMotion)) {
+                        if open { model.foldedTasks.insert(task.id) } else { model.foldedTasks.remove(task.id) }
+                    }
+                } label: {
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                        .frame(width: 14, height: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(RowPressStyle(cornerRadius: 5)).hoverHighlight(5)
+                .foregroundStyle(Ink.muted)
+                .accessibilityLabel("Subtasks of \(task.title)")
+                .accessibilityValue(open ? "expanded" : "collapsed")
+                .padding(.trailing, -4) // takes the empty 4 pt left of the checkbox, so it sits further in from the edge
+                .zIndex(1)
+            }
+            CheckRow(item: task)
+        }
+        .padding(.leading, -10)
+        if open {
+            ForEach(subtasks) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
+        }
+    }
+}

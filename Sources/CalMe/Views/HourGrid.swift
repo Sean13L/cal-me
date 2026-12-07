@@ -38,9 +38,12 @@ struct HourGrid: View {
                         .accessibilityHidden(true)  // a pointer hint; the grid's own action makes events for VoiceOver
                 } } }
                 ForEach(blocks) { block in
-                    BlockView(block: block, hourHeight: hourHeight, columnWidth: geo.size.width, color: model.color(for: block))
-                        .frame(width: geo.size.width / CGFloat(block.columns) - 3, height: max(18, height(block.start, block.end)))
-                        .offset(x: geo.size.width / CGFloat(block.columns) * CGFloat(block.column) + 1, y: y(of: block.start))
+                    // Only this day's piece of a block that crosses midnight: from 12 am, or up to midnight.
+                    let top = max(block.start, dayStart), bottom = min(block.end, dayEnd)
+                    BlockView(block: block, hourHeight: hourHeight, columnWidth: geo.size.width, color: model.color(for: block),
+                              startsHere: block.start >= dayStart, endsHere: block.end <= dayEnd)
+                        .frame(width: geo.size.width / CGFloat(block.columns) - 3, height: max(18, height(top, bottom)))
+                        .offset(x: geo.size.width / CGFloat(block.columns) * CGFloat(block.column) + 1, y: y(of: top))
                 }
                 if let dropY {
                     // The same start the drop will use, and the task's own length (an hour without an estimate).
@@ -128,12 +131,19 @@ struct HourGrid: View {
         model.eventDraft = EventDraft(start: r.start, end: r.end, calendarTitle: model.classes.defaultCalendarTitle)
     }
 
+    private var dayStart: Date { Calendar.current.startOfDay(for: day) }
+    private var dayEnd: Date { Calendar.current.date(byAdding: .day, value: 1, to: dayStart)! }
+
     private func y(of date: Date) -> CGFloat {
         let c = Calendar.current.dateComponents([.hour, .minute], from: date)
         return CGFloat((c.hour ?? 0) * 60 + (c.minute ?? 0)) / 60 * hourHeight
     }
 
-    private func height(_ start: Date, _ end: Date) -> CGFloat { CGFloat(end.timeIntervalSince(start) / 3600) * hourHeight - 2 }
+    /// On the grid's wall clock, as y(of:) places things, so a daylight-saving night doesn't stretch or squash a block.
+    /// Anything reaching the next midnight runs to the bottom (24:00).
+    private func height(_ start: Date, _ end: Date) -> CGFloat {
+        (end >= dayEnd ? CGFloat(Self.hours) * hourHeight : y(of: end)) - y(of: start) - 2
+    }
 }
 
 /// Follows the pointer while a task is dragged over the hours (dropDestination only reports the spot on drop).
@@ -189,6 +199,9 @@ struct BlockView: View {
     var columnWidth: CGFloat = 0
     let color: Color
     var compact = false
+    /// False on a piece cut at midnight: that edge isn't the block's real start or end, so it can't be dragged.
+    var startsHere = true
+    var endsHere = true
     @State private var move: CGSize = .zero
     @State private var topDrag: CGFloat = 0
     @State private var bottomDrag: CGFloat = 0
@@ -207,8 +220,8 @@ struct BlockView: View {
             .padding(.top, -topDrag)
             .padding(.bottom, -bottomDrag)
             .offset(move)
-            .overlay(alignment: .top) { if editable { edgeHandle(.top) } }
-            .overlay(alignment: .bottom) { if editable { edgeHandle(.bottom) } }
+            .overlay(alignment: .top) { if editable && startsHere { edgeHandle(.top) } }
+            .overlay(alignment: .bottom) { if editable && endsHere { edgeHandle(.bottom) } }
             .contentShape(Rectangle())
             .onTapGesture(count: 2, perform: open)
             // Simultaneous, so the highlight lands on the first click instead of after the double-click wait.
@@ -224,6 +237,9 @@ struct BlockView: View {
             .accessibilityHint(Text(block.notes))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: "Open") { open() }
+            .accessibilityActions {
+                if let task { Button(task.isDone ? "Mark as not done" : "Mark as done") { toggleDone(task) } }
+            }
             .contextMenu { if !compact { menu } }
     }
 
@@ -278,9 +294,27 @@ struct BlockView: View {
     }
 
 
+    /// The task behind a time block, for its tick box.
+    private var task: Item? { placed ? block.itemID.flatMap(model.store.item(id:)) : nil }
+
+    private func toggleDone(_ item: Item) {
+        if !item.isDone { Haptics.tick() }
+        item.setDone(!item.isDone)
+        model.changed()
+    }
+
     private var card: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(block.title).font(.body(12, bold: true)).lineLimit(compact ? 1 : 2)
+            HStack(alignment: .top, spacing: 5) {
+                // A task's block ticks off right here, as its row does in the lists.
+                if let task, !compact {
+                    Button { toggleDone(task) } label: { CheckBox(on: task.isDone, ink: color).padding(.top, 1).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .help(task.isDone ? "Mark as not done" : "Mark as done")
+                }
+                Text(block.title).font(.body(12, bold: true)).lineLimit(compact ? 1 : 2)
+                    .strikethrough(task?.isDone == true)
+            }
             if block.kind == .graded && !compact {
                 Text(block.subtitle.isEmpty ? "graded" : "graded, \(block.subtitle)").font(.body(10, bold: true))
             } else if !compact, block.end.timeIntervalSince(block.start) >= 2700 {

@@ -40,6 +40,44 @@ extension PlannerStore {
             .sorted { $0.sortIndex < $1.sortIndex } // the user's own order, as dayList
     }
 
+    /// The week ahead (Today and the side panel): the seven days from `day`. Every task and subtask due in them or
+    /// time-blocked in them (a block past midnight counts on the next day too, as on the calendar), and "This week"
+    /// items filed under a week those days reach into; graded work (Coming up) and topics are left out.
+    /// Subtasks, at any depth, are listed under their top task, which shows even when only a subtask falls in these
+    /// days; they keep the task's own order. A subtask of a task that is waiting or in the Trash is left out with it.
+    /// Tasks are ordered by their earliest date.
+    public func weekAhead(from day: Date) -> [(task: Item, subtasks: [Item])] {
+        let start = cal.startOfDay(for: day)
+        let window = DateInterval(start: start, end: cal.date(byAdding: .day, value: 7, to: start)!)
+        func when(_ i: Item) -> Date? {
+            guard !i.kind.isGraded, i.kind != .section else { return nil }
+            let block = i.allBlocks.filter { $0.start < window.end && $0.end > window.start }.map { max($0.start, window.start) }.min()
+            let dated: Date? = i.due.flatMap { due in
+                switch i.scope {
+                case .day: return due >= window.start && due < window.end ? due : nil
+                case .week: return weekInterval(of: due).end > window.start && due < window.end ? max(due, window.start) : nil
+                default: return nil
+                }
+            }
+            return [block, dated].compactMap { $0 }.min()
+        }
+        let items = allItems()
+        let visible = Set(items)
+        var first: [Item: Date] = [:]
+        var subs: [Item: [Item]] = [:]
+        for item in items {
+            guard let w = when(item) else { continue }
+            var task = item
+            while let parent = task.parent, visible.contains(parent) { task = parent }
+            guard task.parent == nil else { continue } // an ancestor is waiting or in the Trash
+            first[task] = min(first[task] ?? w, w)
+            if task != item { subs[task, default: []].append(item) }
+        }
+        return first.sorted { ($0.value, $0.key.sortIndex) < ($1.value, $1.key.sortIndex) }.map { task, _ in
+            (task, (subs[task] ?? []).sorted { $0.sortIndex < $1.sortIndex })
+        }
+    }
+
     /// Files `item` under the week of `date` (the "This week" list), with no day or time of its own.
     public func moveToWeek(_ item: Item, weekOf date: Date) {
         item.scope = .week

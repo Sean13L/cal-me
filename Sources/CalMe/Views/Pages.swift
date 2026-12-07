@@ -19,7 +19,7 @@ struct TodayPage: View {
         let leftovers = isToday ? model.store.rolloverCandidates(today: now) : []
         let graded = model.store.graded(in: interval)
         let todos = model.store.dayList(now)
-        let week = model.store.weekList(weekOf: now)
+        let week = model.store.weekAhead(from: now) // the seven days from today, tasks and subtasks
         let note = model.store.dayNote(now)
         let toDay = { (i: Item) in model.store.moveToDay([i], day: now) }
         let toWeek = { (i: Item) in model.store.moveToWeek(i, weekOf: now) }
@@ -59,17 +59,18 @@ struct TodayPage: View {
                         ForEach(graded) { CheckRow(item: $0) }
                         ForEach(todos) { item in
                             CheckRow(item: item).reorderDrop(item, in: todos, adopt: toDay)
-                            ForEach(item.liveChildren) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
+                            let subs = item.liveChildren
+                            ForEach(subs) { CheckRow(item: $0, size: 13).padding(.leading, 26).reorderDrop($0, in: subs) }
                         }
                         AddWithDetails(prompt: "Add a to-do", focusRequest: model.newTodoRequest) { model.add($0, .todo(day: now)) }
                     }
                     .listDrop(todos, adopt: toDay)
                     VStack(alignment: .leading, spacing: 2) {
-                        sectionTitle("This week") { model.openCalendar(.week) }
-                        ForEach(week) { CheckRow(item: $0).reorderDrop($0, in: week, adopt: toWeek) }
+                        sectionTitle("Week ahead") { model.openCalendar(.week) }
+                        ForEach(week, id: \.task.id) { TaskWithSubtasks(task: $0.task, subtasks: $0.subtasks) }
                         AddWithDetails(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: now)) }
                     }
-                    .listDrop(week, adopt: toWeek)
+                    .listDrop(week.map(\.task), adopt: toWeek)
                     VStack(alignment: .leading, spacing: 4) {
                         sectionTitle("Notes")
                         TextEditor(text: Binding(get: { note.body }, set: { note.body = $0; note.updated = Date(); model.changed() }))
@@ -217,7 +218,7 @@ struct TasksPage: View {
                                 TaskGroup(key: key, items: items, lane: laneCode.isEmpty ? nil : model.store.lane(code: laneCode))
                             }
                         } else if Self.addable.contains(key) {
-                            // Today, Tomorrow, This week and No date are always there to add to, even when empty.
+                            // The addable groups are always there to add to, even when empty.
                             TaskGroup(key: key, items: [], lane: laneCode.isEmpty ? nil : model.store.lane(code: laneCode))
                         }
                     }
@@ -231,7 +232,7 @@ struct TasksPage: View {
     }
 
     static let order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "No date", "Someday", "Waiting", "Past graded work", "Done"]
-    static let addable: Set<String> = ["Today", "Tomorrow", "This week", "No date", "Someday"]
+    static let addable: Set<String> = ["Today", "Tomorrow", "This week", "Later", "No date", "Someday"]
     /// Folded by default: what's behind you shouldn't push today down the page.
     static let folded: Set<String> = ["Waiting", "Past graded work", "Done"]
 
@@ -265,8 +266,8 @@ private struct TaskGroup: View {
             Text(key).font(.body(13, bold: true)).foregroundStyle(key == "Overdue" ? Ink.red : Ink.muted)
                 .accessibilityAddTraits(.isHeader)
             ForEach(items) { item in
-                // "This week" mixes days, so it is sorted by date and only takes drops as a whole.
-                if let adopt, key != "This week" { ItemLine(item: item).reorderDrop(item, in: items, adopt: adopt) }
+                // "This week" and "Later" mix days, so they're sorted by date and only take drops as a whole.
+                if let adopt, key != "This week", key != "Later" { ItemLine(item: item).reorderDrop(item, in: items, adopt: adopt) }
                 else { ItemLine(item: item) }
             }
             if TasksPage.addable.contains(key) {
@@ -275,6 +276,7 @@ private struct TaskGroup: View {
                     switch key {
                     case "Today": return model.add(text, .todo(day: Date(), lane: lane))
                     case "Tomorrow": return model.add(text, .todo(day: cal.date(byAdding: .day, value: 1, to: Date())!, lane: lane))
+                    case "Later": return model.add(text, .todo(day: TaskGroup.laterDay, lane: lane))
                     case "This week":
                         let item = model.add(text, .weekly(weekOf: Date()))
                         if let lane { item.lane = lane }
@@ -293,6 +295,9 @@ private struct TaskGroup: View {
         .modifier(OptionalListDrop(list: items, adopt: adopt))
     }
 
+    /// Later's first day: a week from today (anything sooner sorts into This week). Change the date in its details.
+    static var laterDay: Date { Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: Date()))! }
+
     /// Dropping a task on this group gives it the group's date, as "+ New" does.
     private var adopt: ((Item) -> Void)? {
         let store = model.store, cal = Calendar.current
@@ -300,10 +305,11 @@ private struct TaskGroup: View {
         case "Today": return { store.moveToDay([$0], day: Date()) }
         case "Tomorrow": return { store.moveToDay([$0], day: cal.date(byAdding: .day, value: 1, to: Date())!) }
         case "This week": return { store.moveToWeek($0, weekOf: Date()) }
+        case "Later": return { store.moveToDay([$0], day: TaskGroup.laterDay) }
         case "No date", "Someday":
             let scope: Scope = key == "Someday" ? .someday : .day
             return { $0.due = nil; $0.dueHasTime = false; $0.scope = scope }
-        default: return nil // Overdue, Later and the folded groups are where things land, not where you put them
+        default: return nil // Overdue and the folded groups are where things land, not where you put them
         }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 import CalMeCore
 
-/// The side panel: from yesterday, the selected day's to-dos, this week's checklist, and what's graded next.
+/// The side panel: from yesterday, the selected day's to-dos, the seven days from it, and what's graded next.
 struct Rail: View {
     @Environment(AppModel.self) private var model
     @AppStorage("dayEnd") private var dayEnd = 21
@@ -16,7 +16,7 @@ struct Rail: View {
         let leftovers = model.store.rolloverCandidates(today: now)
         let dayItems = model.store.dayList(day)
         let gradedDay = model.store.graded(in: Calendar.current.dateInterval(of: .day, for: day)!)
-        let week = model.store.weekList(weekOf: day)
+        let week = model.store.weekAhead(from: day)
         let evening = Calendar.current.component(.hour, from: now) >= dayEnd - 2
         let unfinishedToday = model.store.dayList(now).filter { !$0.isDone }
 
@@ -62,16 +62,19 @@ struct Rail: View {
                     ForEach(gradedDay) { CheckRow(item: $0, ink: Ink.red) }
                     ForEach(dayItems) { item in
                         CheckRow(item: item).reorderDrop(item, in: dayItems) { model.store.moveToDay([$0], day: day) }
-                        ForEach(item.liveChildren) { CheckRow(item: $0, size: 13).padding(.leading, 26) }
+                        let subs = item.liveChildren
+                            ForEach(subs) { CheckRow(item: $0, size: 13).padding(.leading, 26).reorderDrop($0, in: subs) }
                     }
                     AddWithDetails(prompt: "Add a to-do") { model.add($0, .todo(day: day)) }
                 }
                 .listDrop(dayItems) { model.store.moveToDay([$0], day: day) }
-                RailCard(title: "This week", open: { model.tasksFilter = ""; model.page = .tasks }) {
-                    ForEach(week) { CheckRow(item: $0).reorderDrop($0, in: week) { model.store.moveToWeek($0, weekOf: day) } }
+                // The seven days from the day landed on: every task and subtask in them, in date order.
+                RailCard(title: Calendar.current.isDateInToday(day) ? "Week ahead" : "Week from \(TimeCopy.format(day, "EEE MMM d"))",
+                         open: { model.tasksFilter = ""; model.page = .tasks }) {
+                    ForEach(week, id: \.task.id) { TaskWithSubtasks(task: $0.task, subtasks: $0.subtasks) }
                     AddWithDetails(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: day)) }
                 }
-                .listDrop(week) { model.store.moveToWeek($0, weekOf: day) }
+                .listDrop(week.map(\.task)) { model.store.moveToWeek($0, weekOf: day) }
                 RailCard(title: "Coming up", open: { model.tasksFilter = ""; model.page = .tasks }) {
                     VStack(spacing: 6) {
                         ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) }
