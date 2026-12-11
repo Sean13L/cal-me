@@ -7,25 +7,22 @@ struct MainWindow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.undoManager) private var undoManager
     @State private var clearedLaunchFocus = false
+    /// The task whose details are sliding away, kept briefly so the panel doesn't empty before it's gone.
+    @State private var closingItem: Item?
     @AppStorage("glass") private var glass = false
     @Environment(\.colorScheme) private var scheme
     /// Light mode with glass: floating panes over the desktop. Dark mode keeps the first look (glass cards, glass bar).
     private var lightGlass: Bool { glass && scheme != .dark }
     private var darkGlass: Bool { glass && scheme == .dark }
+    private var railShown: Bool { model.page == .calendar && !model.railFolded }
 
     var body: some View {
         VStack(spacing: 0) {
             TopBar()
             HStack(alignment: .top, spacing: 0) {
-                // Always present; only its width animates. Inserting and removing it with a transition let a quick
-                // double-click put two sidebars side by side, widening the window's content and shifting everything left.
-                Sidebar().equatable().glassPane(lightGlass)
-                    .frame(width: 220) // its content keeps its size and is clipped, not re-laid out, as it slides
-                    .frame(width: model.sidebarHidden ? 0 : 220, alignment: .trailing)
-                    .clipped()
-                    .opacity(model.sidebarHidden ? 0 : 1)
-                    .allowsHitTesting(!model.sidebarHidden)
-                    .accessibilityHidden(model.sidebarHidden)
+                // Panels slide over the content; only these empty slots set the content's width, and they change once,
+                // unanimated. Animating the width re-laid out every calendar event on every frame of the slide.
+                Color.clear.frame(width: model.sidebarHidden ? 0 : 220)
                 VStack(spacing: 0) {
                     if ![.folder, .assistant].contains(model.page) { PeriodHeader() }
                     if let err = model.lastError {
@@ -92,6 +89,23 @@ struct MainWindow: View {
                 .clipShape(RoundedRectangle(cornerRadius: glass ? 16 : 0))
                 .padding(.vertical, glass ? 8 : 0)
                 .padding(.leading, darkGlass ? 8 : 0) // light mode's sidebar pane already leaves this gap
+                Color.clear.frame(width: railShown ? 340 : 0)
+                Color.clear.frame(width: model.inspecting != nil ? 360 : 0)
+            }
+            // One persistent copy of each panel (a transition could put two side by side on a quick double-click);
+            // they move by offset, which slides drawn layers without laying anything out again.
+            .overlay(alignment: .leading) {
+                let hidden = model.sidebarHidden
+                Sidebar().equatable().glassPane(lightGlass)
+                    .frame(width: 220)
+                    .offset(x: hidden ? -220 : 0)
+                    .opacity(hidden ? 0 : 1)
+                    .allowsHitTesting(!hidden)
+                    .accessibilityHidden(hidden)
+                    // Springs, so a second ⌃⌘S mid-slide reverses from where the sidebar is, not from the end.
+                    .animation(Motion.or(Motion.panel, reduce: reduceMotion), value: hidden)
+            }
+            .overlay(alignment: .trailing) {
                 if model.page == .calendar {
                     let folded = model.railFolded
                     Rail().equatable().padding(.horizontal, 12)
@@ -99,25 +113,42 @@ struct MainWindow: View {
                         .overlay(alignment: .leading) { if !glass { Rectangle().fill(Ink.line).frame(width: 1) } }
                         .glassPane(glass)
                         .frame(width: 340)
-                        .frame(width: folded ? 0 : 340, alignment: .leading) // same: width animates, never two copies
-                        .clipped()
+                        .offset(x: (folded ? 340 : 0) - (model.inspecting != nil ? 360 : 0)) // steps aside for task details
                         .opacity(folded ? 0 : 1)
                         .allowsHitTesting(!folded)
                         .accessibilityHidden(folded)
+                        .animation(Motion.or(Motion.panel, reduce: reduceMotion), value: [folded, model.inspecting != nil])
                 }
             }
+            // Task details: a sliding panel like the others. The system inspector column resized the calendar every frame.
+            .overlay(alignment: .trailing) {
+                let open = model.inspecting != nil
+                Group {
+                    if let item = model.inspecting ?? closingItem.flatMap({ $0.isDeleted ? nil : $0 }) { ItemInspector(item: item) }
+                }
+                .frame(width: 360)
+                .frame(maxHeight: .infinity)
+                .background { if !glass { Ink.surface } }
+                .overlay(alignment: .leading) { if !glass { Rectangle().fill(Ink.line).frame(width: 1) } }
+                .glassPane(glass)
+                .offset(x: open ? 0 : 360)
+                .opacity(open ? 1 : 0)
+                .allowsHitTesting(open)
+                .accessibilityHidden(!open)
+                .animation(Motion.or(Motion.panel, reduce: reduceMotion), value: open)
+            }
+            .clipped() // a panel sliding out stays inside, not over the inspector column
         }
         .ignoresSafeArea(.container, edges: .top) // the toolbar shares the window buttons' row
         .background(WhiteboardBackground())
         .foregroundStyle(Ink.fg)
         .tint(Ink.accent)
-        // Springs, so a second ⌃⌘S mid-slide reverses from where the sidebar is, not from the end.
-        .animation(Motion.or(Motion.standard, reduce: reduceMotion), value: model.railFolded)
-        .animation(Motion.or(Motion.standard, reduce: reduceMotion), value: model.sidebarHidden)
         .task(id: model.anchorDate) { await model.reloadClasses() }
         .onChange(of: model.anchorDate) { model.selectedDay = model.anchorDate }
-        .inspector(isPresented: Binding(get: { model.inspecting != nil }, set: { if !$0 { model.inspecting = nil } })) {
-            if let item = model.inspecting { ItemInspector(item: item).inspectorColumnWidth(min: 320, ideal: 360) }
+        .onChange(of: model.inspecting) { old, new in
+            closingItem = new == nil ? old : nil
+            // Gone once the slide is over, so a hidden panel doesn't keep redrawing (or hold a task later emptied from Trash).
+            if new == nil { Task { try? await Task.sleep(for: .seconds(0.4)); if model.inspecting == nil { closingItem = nil } } }
         }
         // ⌘K is used many times a day, so it appears and disappears instantly (no sheet drop-down).
         .overlay(alignment: .top) {

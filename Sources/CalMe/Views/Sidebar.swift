@@ -16,7 +16,7 @@ struct Sidebar: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                // The crab without its icon plate; the plated version is only for the Dock (CalMe.icns).
+                // The crane without its icon plate; the plated version is only for the Dock (CalMe.icns).
                 if let mark = Bundle.main.image(forResource: "CalMe-mark") {
                     HStack(spacing: 8) {
                         Image(nsImage: mark).resizable().scaledToFit()

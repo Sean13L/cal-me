@@ -172,6 +172,8 @@ extension View {
 enum Motion {
     /// Panels, sidebars, inline editors (damping 1.0, response 0.3).
     static let standard = Animation.spring(response: 0.3, dampingFraction: 1)
+    /// Side panels sliding in and out: a touch quicker than standard, as they're opened many times a day.
+    static let panel = Animation.spring(response: 0.22, dampingFraction: 1)
     /// Press and hover responses: fast enough to feel instant.
     static let quick = Animation.spring(response: 0.18, dampingFraction: 1)
     /// A tick landing: the one place a hint of bounce reads as physical.

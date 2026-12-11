@@ -10,7 +10,7 @@ struct TodayPage: View {
     @State private var dayEvents: [CalEvent] = []
 
     var body: some View {
-        let _ = model.revision
+        let _ = (model.revision, model.hour) // hour: the evening review appears at 5 pm
         let now = model.todayDay // the day being planned; today unless picked on the strip
         let cal = Calendar.current
         let isToday = cal.isDateInToday(now)
@@ -125,7 +125,7 @@ struct TodayPage: View {
           }
             .padding(20)
         }
-        .task(id: "\(interval.start)-\(model.revision)-\(model.events.count)") {
+        .task(id: "\(interval.start)-\(model.revision)-\(model.eventsLoaded)") {
             dayEvents = await model.classes.events(in: interval)
         }
     }

@@ -46,6 +46,7 @@ struct DaySummary: View {
     let events: Int, habits: Int, graded: Int, todos: Int
 
     var body: some View {
+        let _ = model.hour // the greeting turns to afternoon and evening
         // Habits and to-dos sit right below on this page, so only events and graded link out.
         let chips: [(icon: String, text: String, ink: Color, open: (() -> Void)?)] = [
             ("calendar", count(events, "event"), Ink.accent, { model.openCalendar(.day, at: day) }),

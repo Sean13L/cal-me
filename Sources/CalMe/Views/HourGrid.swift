@@ -15,6 +15,8 @@ struct HourGrid: View {
     @State private var hoverY: CGFloat?
     let day: Date
     let blocks: [BoardBlock]
+    /// The day's tasks by id, so a task block finds its tick box state without a store fetch per redraw.
+    var items: [UUID: Item] = [:]
     var hourHeight: CGFloat = 46
     static let hours = 24
 
@@ -41,6 +43,7 @@ struct HourGrid: View {
                     // Only this day's piece of a block that crosses midnight: from 12 am, or up to midnight.
                     let top = max(block.start, dayStart), bottom = min(block.end, dayEnd)
                     BlockView(block: block, hourHeight: hourHeight, columnWidth: geo.size.width, color: model.color(for: block),
+                              task: block.kind == .placed ? block.itemID.flatMap { items[$0] } : nil,
                               startsHere: block.start >= dayStart, endsHere: block.end <= dayEnd)
                         .frame(width: geo.size.width / CGFloat(block.columns) - 3, height: max(18, height(top, bottom)))
                         .offset(x: geo.size.width / CGFloat(block.columns) * CGFloat(block.column) + 1, y: y(of: top))
@@ -75,9 +78,12 @@ struct HourGrid: View {
                             .offset(x: 1, y: y(of: draft.start))
                     }
                 }
-                if Calendar.current.isDateInToday(day) {
-                    Rectangle().fill(Ink.now).frame(height: 2).offset(y: y(of: Date())).allowsHitTesting(false)
-                        .accessibilityLabel("Now, \(TimeCopy.time(Date()))")
+                // Only this line redraws each minute, not the grid around it; it also hops columns at midnight.
+                TimelineView(.everyMinute) { ctx in
+                    if Calendar.current.isDate(ctx.date, inSameDayAs: day) {
+                        Rectangle().fill(Ink.now).frame(height: 2).offset(y: y(of: ctx.date)).allowsHitTesting(false)
+                            .accessibilityLabel("Now, \(TimeCopy.time(ctx.date))")
+                    }
                 }
             }
         }
@@ -198,6 +204,8 @@ struct BlockView: View {
     let hourHeight: CGFloat
     var columnWidth: CGFloat = 0
     let color: Color
+    /// The task behind a time block, for its tick box (placed blocks only).
+    var task: Item? = nil
     var compact = false
     /// False on a piece cut at midnight: that edge isn't the block's real start or end, so it can't be dragged.
     var startsHere = true
@@ -294,8 +302,6 @@ struct BlockView: View {
     }
 
 
-    /// The task behind a time block, for its tick box.
-    private var task: Item? { placed ? block.itemID.flatMap(model.store.item(id:)) : nil }
 
     private func toggleDone(_ item: Item) {
         if !item.isDone { Haptics.tick() }

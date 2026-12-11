@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>CalMe — origami crane</title>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#070A12"/>
+  <!-- The same crane as calme-crane-mark.svg, sized to sit inside the plate. -->
+  <g transform="translate(186 248) scale(.66) translate(-147 -222)" stroke-linejoin="round">
+    <!-- Left wing: a light fold over a mid face. -->
+    <polygon points="147,250 597,578 743,805 563,745" fill="#A6E3FC" stroke="#A6E3FC" stroke-width="2.5"/>
+    <polygon points="147,250 563,745 458,1020 413,835 275,675" fill="#4DBFF3" stroke="#4DBFF3" stroke-width="2.5"/>
+    <!-- Right wing: dark inner face, lighter outer face. -->
+    <polygon points="597,578 902,222 697,742" fill="#1E9FDF" stroke="#1E9FDF" stroke-width="2.5"/>
+    <polygon points="902,222 832,690 743,805 697,742" fill="#7ACFF7" stroke="#7ACFF7" stroke-width="2.5"/>
+    <!-- Body. -->
+    <polygon points="563,745 743,805 458,1020" fill="#7DD3FA" stroke="#7DD3FA" stroke-width="2.5"/>
+    <polygon points="458,1020 743,805 835,908" fill="#2EACE8" stroke="#2EACE8" stroke-width="2.5"/>
+    <!-- Tail. -->
+    <polygon points="158,892 413,835 360,927" fill="#A6E3FC" stroke="#A6E3FC" stroke-width="2.5"/>
+    <polygon points="158,892 360,927 458,1020" fill="#2EACE8" stroke="#2EACE8" stroke-width="2.5"/>
+    <polygon points="360,927 413,835 458,1020" fill="#1A9CDF" stroke="#1A9CDF" stroke-width="2.5"/>
+    <!-- Neck and head, the only orange the beak. -->
+    <polygon points="743,805 925,568 835,908" fill="#8BD8FA" stroke="#8BD8FA" stroke-width="2.5"/>
+    <polygon points="925,568 1003,614 835,908" fill="#3AB0E8" stroke="#3AB0E8" stroke-width="2.5"/>
+    <polygon points="925,568 1000,540 1040,562 1003,614" fill="#A6E3FC" stroke="#A6E3FC" stroke-width="2.5"/>
+    <polygon points="1040,562 1133,618 1003,614" fill="#FF9F21" stroke="#FF9F21" stroke-width="2.5"/>
+  </g>
+</svg>

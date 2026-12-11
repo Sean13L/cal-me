@@ -301,7 +301,8 @@ private struct DayGrid: View {
     var body: some View {
         let _ = model.revision
         let items = Array(Set(model.itemsDue(on: day) + model.itemsBlocked(on: day)))
-        HourGrid(day: day, blocks: BoardLayout.blocks(day: day, events: model.events, items: items), hourHeight: hourHeight)
+        HourGrid(day: day, blocks: BoardLayout.blocks(day: day, events: model.events, items: items),
+                 items: Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), hourHeight: hourHeight)
             .overlay(alignment: .leading) { Rectangle().fill(Ink.line).frame(width: 1) }
     }
 }

@@ -47,7 +47,7 @@ struct UpcomingPage: View {
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: model.revision) { events = await model.classes.events(in: range) }
+        .task(id: [model.revision, model.eventsLoaded]) { events = await model.classes.events(in: range) }
     }
 
     private func eventCard(_ e: CalEvent) -> some View {

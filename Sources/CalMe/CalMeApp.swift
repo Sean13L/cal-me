@@ -20,11 +20,11 @@ struct CalMeApp: App {
                 .environment(model)
                 .disclosureGroupStyle(FoldStyle())
                 .frame(minWidth: 1200, minHeight: 760)
-                .onAppear { model.applyAutoMove() }
+                .onAppear { model.applyAutoMove(); model.clockTick() }
                 .task { await model.checkForUpdate() }
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in model.dayChanged() }
                 // Belt and braces: a Mac asleep through midnight, or CalMe in the background, catches up here.
-                .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in model.dayChanged() }
+                .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in model.clockTick() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     model.dayChanged()
                     Task { await model.syncReminders() }
@@ -33,6 +33,7 @@ struct CalMeApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
                     model.reminders.schedule(after: 1) { await model.syncReminders() }
                     model.scheduleBlockSync(forgetting: true)
+                    model.scheduleEventReload()
                 }
         }
         .defaultSize(width: 1440, height: 900)

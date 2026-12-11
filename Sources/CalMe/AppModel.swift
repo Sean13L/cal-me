@@ -131,11 +131,12 @@ import CalMeCore
         didSet { page = openCourse == nil ? (page == .folder ? .today : page) : .folder }
     }
     var calendarAccess: CalendarSource.Access = .unknown
-    var isLoadingClasses = false
     /// Events for the visible range, deduplicated.
     private(set) var events: [CalEvent] = []
     /// Bumped on every data change so views re-read the store.
     var revision = 0
+    /// Bumped on each Apple Calendar read, so pages with their own event fetch refetch even when the count is unchanged.
+    var eventsLoaded = 0
     /// Changes an AI proposed in CalMe's own panel, waiting for Apply or Dismiss.
     var pendingProposals: [ProposedChange] = []
     /// Why external AI clients can't connect, if they can't (shown in Settings › Data).
@@ -199,16 +200,38 @@ import CalMeCore
     }
 
     func reloadClasses() async {
-        isLoadingClasses = true
-        defer { isLoadingClasses = false }
         if calendarAccess != .granted { calendarAccess = await classes.requestAccess(); syncBlocks() } // once at launch
         let week = store.weekInterval(of: anchorDate)
         let month = Calendar.current.dateInterval(of: .month, for: anchorDate)!
         // A week either side too, so the page sliding in during a swipe already has its events.
         let around = DateInterval(start: week.start.addingTimeInterval(-7 * 86_400), end: week.end.addingTimeInterval(7 * 86_400))
         events = await classes.events(in: around.union(month))
+        eventsLoaded += 1
         eventCalendar = Dictionary(events.map { ($0.id, $0.calendarName) }, uniquingKeysWith: { a, _ in a })
         calendarColors = [:] // calendar colours can change in Calendar.app; re-read after each load
+    }
+
+    /// Bumped on each hour boundary: views with hour-level copy ("Good evening", the evening review) read it.
+    /// Kept apart from `revision` so time passing doesn't refetch events or drop the store caches.
+    var hour = 0
+    @ObservationIgnored private var clock: Timer?
+    /// One timer, at the next o'clock only (midnight is one), re-armed each time; wake and activation catch up between.
+    func clockTick() {
+        hour += 1
+        dayChanged()
+        clock?.invalidate()
+        let next = Calendar.current.nextDate(after: Date(), matching: DateComponents(minute: 0, second: 0), matchingPolicy: .nextTime) ?? Date().addingTimeInterval(3600)
+        let t = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.clockTick() } }
+        t.tolerance = 5 // lets macOS batch the wake-up with others
+        RunLoop.main.add(t, forMode: .common) // .common: still fires while scrolling or dragging
+        clock = t
+    }
+
+    @ObservationIgnored private var eventReload: Task<Void, Never>?
+    /// Apple Calendar changed (here, on the iPhone, a synced account): re-read the visible events. Debounced, as changes come in bursts.
+    func scheduleEventReload() {
+        eventReload?.cancel()
+        eventReload = Task { try? await Task.sleep(for: .seconds(1)); if !Task.isCancelled { await reloadClasses() } }
     }
 
     @ObservationIgnored private var lastDay = Date()
