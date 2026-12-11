@@ -26,7 +26,7 @@ public struct BoardBlock: Identifiable, Equatable, Sendable {
 }
 
 public enum BoardLayout {
-    /// Graded items have no end time; this is how long they occupy the grid.
+    /// A graded item with no length of its own and no calendar copy or class slot to take one from.
     static let gradedMinutes = 60
 
     public static func blocks(day: Date, events: [CalEvent], items: [Item], calendar cal: Calendar = .current) -> [BoardBlock] {
@@ -38,12 +38,16 @@ public enum BoardLayout {
 
         let graded = items.filter { $0.kind.isGraded && $0.dueHasTime && ($0.due.map(inDay) ?? false) }
         var blocks: [BoardBlock] = []
+        var copyEnds: [UUID: Date] = [:] // a graded item's calendar copy: how long it really runs
 
         for e in events where !e.isAllDay && touchesDay(e.start, e.end) {
             let code = e.courseCode
             let isClass = e.classKind != .other
             // A calendar copy of a graded item ("MATH 137: Quiz 9") is drawn from the item instead.
-            if !isClass, let code, graded.contains(where: { $0.lane?.code == code && abs($0.due!.timeIntervalSince(e.start)) < 1800 }) { continue }
+            if !isClass, let code, let g = graded.first(where: { $0.lane?.code == code && abs($0.due!.timeIntervalSince(e.start)) < 1800 }) {
+                copyEnds[g.id] = g.due!.addingTimeInterval(e.end.timeIntervalSince(e.start))
+                continue
+            }
             blocks.append(BoardBlock(id: "ev:\(e.id)", kind: isClass ? .classSession : .calendarBlock,
                                      title: e.displayTitle, subtitle: "", laneCode: code,
                                      start: e.start, end: e.end, itemID: nil, notes: e.notes))
@@ -51,13 +55,14 @@ public enum BoardLayout {
 
         for item in graded {
             let start = item.due!
-            var end = start.addingTimeInterval(TimeInterval(gradedMinutes * 60))
+            var end = copyEnds[item.id] ?? start.addingTimeInterval(TimeInterval(gradedMinutes * 60))
             // Graded work held in a class slot of the same course (quiz in the tutorial) takes that slot.
             if let slot = blocks.firstIndex(where: { $0.kind == .classSession && $0.laneCode == item.lane?.code
                                                      && $0.start <= start && $0.end > start }) {
-                end = blocks[slot].end
+                if copyEnds[item.id] == nil { end = blocks[slot].end }
                 blocks.remove(at: slot)
             }
+            if let m = item.durationMinutes { end = start.addingTimeInterval(TimeInterval(max(m, 15) * 60)) }
             let compact = item.lane?.code.replacingOccurrences(of: " ", with: "") ?? ""
             blocks.append(BoardBlock(id: "item:\(item.id)", kind: .graded,
                                      title: [compact, item.shortTitle].filter { !$0.isEmpty }.joined(separator: " "),
@@ -142,6 +147,14 @@ extension PlannerStore {
     public func addBlock(to item: Item, start: Date, minutes: Int) {
         guard item.blockStart != nil else { return schedule(id: item.id, start: start, minutes: minutes) }
         item.extraBlocks.append(TimeBlock(start: Self.snap(start), minutes: Self.snapMinutes(minutes)))
+    }
+
+    /// Moves or resizes graded work on the calendar: its due time is the start, and the length is kept as its own.
+    public func retimeGraded(id: UUID, start: Date, end: Date) {
+        guard let item = item(id: id) else { return }
+        item.due = Self.snap(start)
+        item.dueHasTime = true
+        item.durationMinutes = Self.snapMinutes(Int(end.timeIntervalSince(start) / 60))
     }
 
     public func resize(id: UUID, minutes: Int) {

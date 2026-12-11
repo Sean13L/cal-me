@@ -112,6 +112,9 @@ public struct GradePart: Codable, Hashable, Sendable {
     public var blockEventId: String? = nil
     /// A task's other time blocks (Duplicate on the calendar adds one): the same task, worked on more than once.
     public var extraBlocks: [TimeBlock] = []
+    /// Graded work only: how long it runs from `due` on the calendar, set by the user (inspector, or resizing it).
+    /// nil means its calendar copy's length, its class slot's, or an hour.
+    public var durationMinutes: Int? = nil
 
     /// Every block, the first (`blockStart`) at index 0, then `extraBlocks`; BoardBlock.blockIndex counts the same way.
     public var allBlocks: [TimeBlock] {

@@ -211,7 +211,7 @@ struct BlockView: View {
     private var selected: Bool { model.selectedMarks.isOn(block.id) }
     private var editable: Bool {
         if compact { return false }
-        if placed { return true }
+        if placed || block.kind == .graded { return true }
         return eventID.map(model.classes.canEdit(id:)) ?? false
     }
 
@@ -327,7 +327,8 @@ struct BlockView: View {
         }
         .foregroundStyle(textColor)
         .padding(.horizontal, 6).padding(.vertical, 3)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // min 0: take the slot's size even when the text needs more, so a short block clips instead of spilling over its neighbours.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         .background(fill)
         .overlay(alignment: .leading) { if !placed && !selected { Rectangle().fill(color).frame(width: 3) } }
         .overlay { if placed { RoundedRectangle(cornerRadius: 5).strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3])) } }
@@ -386,6 +387,9 @@ struct BlockView: View {
         if let id = eventID {
             do { try model.classes.retime(id: id, start: r.start, end: r.end) } catch { model.lastError = error.localizedDescription }
             Task { await model.reloadClasses() }
+        } else if let id = block.itemID, block.kind == .graded {
+            model.store.retimeGraded(id: id, start: r.start, end: r.end)
+            model.changed()
         } else if let id = block.itemID {
             model.store.schedule(id: id, start: r.start, minutes: Int(r.end.timeIntervalSince(r.start) / 60), block: block.blockIndex)
             model.changed()

@@ -57,6 +57,22 @@ struct BoardLayoutTests {
         let blocks = BoardLayout.blocks(day: day, events: [ev("MATH 137: Quiz 9", "2026-11-30 17:30", "2026-11-30 18:20")],
                                         items: store.items(dueIn: DateInterval(start: day, duration: 86_400)))
         #expect(blocks.map(\.kind) == [.graded])
+        #expect(blocks[0].end == d("2026-11-30 18:20")) // as long as the calendar copy, not a fixed hour
+    }
+
+    /// A length the user set wins, and moving or resizing on the grid sets both the due time and the length.
+    @Test func gradedTakesTheUsersLength() throws {
+        let store = try seededStore()
+        let day = d("2026-11-30")
+        let items = { store.items(dueIn: DateInterval(start: day, duration: 86_400)) }
+        let quiz = try #require(items().first { $0.title == "Quiz 9" })
+        quiz.durationMinutes = 90
+        var g = BoardLayout.blocks(day: day, events: [ev("MATH 137: Quiz 9", "2026-11-30 17:30", "2026-11-30 18:20")], items: items())
+        #expect(g.first { $0.kind == .graded }?.end == d("2026-11-30 19:00"))
+        store.retimeGraded(id: quiz.id, start: d("2026-11-30 17:00"), end: d("2026-11-30 19:00"))
+        g = BoardLayout.blocks(day: day, events: [], items: items())
+        #expect(quiz.due == d("2026-11-30 17:00") && quiz.durationMinutes == 120)
+        #expect(g.first { $0.kind == .graded }?.end == d("2026-11-30 19:00"))
     }
 
     @Test func subtaskBlockNamesItsParent() throws {

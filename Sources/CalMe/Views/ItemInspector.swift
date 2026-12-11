@@ -49,6 +49,13 @@ struct ItemInspector: View {
                         Text("Day").tag(Scope.day); Text("Week").tag(Scope.week); Text("Month").tag(Scope.month)
                     }
                     LabeledContent("Due") { DueFields(item: item) { model.changed() } }
+                    if item.kind.isGraded && item.dueHasTime {
+                        Picker("Length", selection: Binding(get: { item.durationMinutes }, set: { item.durationMinutes = $0; model.changed() })) {
+                            Text("As on calendar").tag(Int?.none)
+                            ForEach(CheckRow.estimates, id: \.self) { Text(CheckRow.duration($0)).tag(Int?.some($0)) }
+                            if let m = item.durationMinutes, !CheckRow.estimates.contains(m) { Text(CheckRow.duration(m)).tag(Int?.some(m)) }
+                        }
+                    }
                     if !item.coverage.isEmpty { LabeledContent("Covers", value: item.coverage) }
                 }
                 .formStyle(.columns)
