@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>CalMe crane, light mode: deeper blues so the pale folds show on white</title>
+  <g transform="translate(106.9 183.9) scale(.82) translate(-147 -222)" stroke-linejoin="round">
+    <!-- Left wing: a light fold over a mid face. -->
+    <polygon points="147,250 597,578 743,805 563,745" fill="#6CC6F2" stroke="#6CC6F2" stroke-width="2.5"/>
+    <polygon points="147,250 563,745 458,1020 413,835 275,675" fill="#2A9FE0" stroke="#2A9FE0" stroke-width="2.5"/>
+    <!-- Right wing: dark inner face, lighter outer face. -->
+    <polygon points="597,578 902,222 697,742" fill="#0F74BC" stroke="#0F74BC" stroke-width="2.5"/>
+    <polygon points="902,222 832,690 743,805 697,742" fill="#45B1EA" stroke="#45B1EA" stroke-width="2.5"/>
+    <!-- Body. -->
+    <polygon points="563,745 743,805 458,1020" fill="#4DB6EC" stroke="#4DB6EC" stroke-width="2.5"/>
+    <polygon points="458,1020 743,805 835,908" fill="#1B8BD0" stroke="#1B8BD0" stroke-width="2.5"/>
+    <!-- Tail. -->
+    <polygon points="158,892 413,835 360,927" fill="#6CC6F2" stroke="#6CC6F2" stroke-width="2.5"/>
+    <polygon points="158,892 360,927 458,1020" fill="#1B8BD0" stroke="#1B8BD0" stroke-width="2.5"/>
+    <polygon points="360,927 413,835 458,1020" fill="#0E70B6" stroke="#0E70B6" stroke-width="2.5"/>
+    <!-- Neck and head, the only orange the beak. -->
+    <polygon points="743,805 925,568 835,908" fill="#52B9ED" stroke="#52B9ED" stroke-width="2.5"/>
+    <polygon points="925,568 1003,614 835,908" fill="#1F90D4" stroke="#1F90D4" stroke-width="2.5"/>
+    <polygon points="925,568 1000,540 1040,562 1003,614" fill="#6CC6F2" stroke="#6CC6F2" stroke-width="2.5"/>
+    <polygon points="1040,562 1133,618 1003,614" fill="#FF9416" stroke="#FF9416" stroke-width="2.5"/>
+  </g>
+</svg>

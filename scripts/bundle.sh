@@ -10,7 +10,10 @@ APP=build/CalMe.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/CalMe" "$BIN/calme-mcp" "$APP/Contents/MacOS/"
-cp scripts/CalMe.icns scripts/CalMe-mark.png "$APP/Contents/Resources/"
+cp scripts/CalMe-mark.png "$APP/Contents/Resources/"
+# CalMe.icon (edit in Icon Composer) → Assets.car with the light, dark and tinted icons, plus CalMe.icns. Needs full Xcode.
+xcrun actool scripts/CalMe.icon --compile "$APP/Contents/Resources" --app-icon CalMe --platform macosx \
+  --minimum-deployment-target 26.0 --output-partial-info-plist build/icon-info.plist --errors --warnings
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 
 # Ad-hoc signatures change every build, and macOS keys Calendar access to the signature.

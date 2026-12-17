@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMe/CalendarSource.swift": {
-    "mtime": 1796337982.6314337,
-    "seen": 1796338018.233439,
-    "ast_hash": "24e363fc50f4fe1849cb1055bfc1f15a",
+    "mtime": 1797040626.9867377,
+    "seen": 1797040646.438186,
+    "ast_hash": "6ca2fe4bfaaac5408dafa36162142124",
     "semantic_hash": ""
   },
   "Sources/CalMe/Commands.swift": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/Sidebar.swift": {
-    "mtime": 1797027006.451171,
-    "seen": 1797027042.169195,
-    "ast_hash": "c1d38064c752b420db934cf68942135e",
+    "mtime": 1797475486.6043818,
+    "seen": 1797475516.5939388,
+    "ast_hash": "d77d32e40b6617eca2ea5af33b9ed248",
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/TermView.swift": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/CalMeCore.swift": {
-    "mtime": 1797027006.4325438,
-    "seen": 1797027042.1692102,
-    "ast_hash": "ca07337776a63b670030965738e18b7d",
+    "mtime": 1797492540.5615158,
+    "seen": 1797492580.962262,
+    "ast_hash": "c771a3831ab09cf18c117b7fea9e8e1e",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/CourseCode.swift": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/SmokeTests.swift": {
-    "mtime": 1797027018.761378,
-    "seen": 1797027042.169278,
-    "ast_hash": "ee063bc9d414557510989c5d8e8bd7ea",
+    "mtime": 1797492540.5618374,
+    "seen": 1797492580.9622872,
+    "ast_hash": "dd05e566781b3f575698016d4f7e9a59",
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/TermCalendarTests.swift": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "scripts/bundle.sh": {
-    "mtime": 1796075209.9538624,
-    "seen": 1796075380.175427,
-    "ast_hash": "8bae22a9530ef22682aeb52f22b37c4a",
+    "mtime": 1797475486.6039507,
+    "seen": 1797475516.5939689,
+    "ast_hash": "743c5a0d7589ed10b5edd9a9e9efe3d2",
     "semantic_hash": ""
   },
   ".impeccable/surfaces/sources-calme-views-mainwindow-swift.md": {
@@ -624,15 +624,33 @@
     "semantic_hash": ""
   },
   "docs/logo/calme-crane.svg": {
-    "mtime": 1797026863.880212,
-    "seen": 1797027042.169291,
-    "ast_hash": "cda64c3829c74dccae417deed0f91934",
+    "mtime": 1797475296.4656854,
+    "seen": 1797475336.720588,
+    "ast_hash": "9a3d6f5f0074d11215424aa7e001dcdd",
     "semantic_hash": ""
   },
   "docs/logo/origami-crane-source.png": {
     "mtime": 1797026771.287017,
     "seen": 1797027042.1692932,
     "ast_hash": "3c10a5194945ca61eb3d833681093ceb",
+    "semantic_hash": ""
+  },
+  "scripts/CalMe.icon/icon.json": {
+    "mtime": 1797475486.5695734,
+    "seen": 1797475516.5939682,
+    "ast_hash": "524cf317bb2573576ee865c952610eb1",
+    "semantic_hash": ""
+  },
+  "scripts/CalMe.icon/Assets/crane-dark.svg": {
+    "mtime": 1797475486.5700035,
+    "seen": 1797475516.5939782,
+    "ast_hash": "e027a545bb87c1dc07dbca25a497bd70",
+    "semantic_hash": ""
+  },
+  "scripts/CalMe.icon/Assets/crane-light.svg": {
+    "mtime": 1797475486.5698483,
+    "seen": 1797475516.5939782,
+    "ast_hash": "8787352960ba33c6c455983ff9b83ae0",
     "semantic_hash": ""
   }
 }

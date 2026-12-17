@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <title>CalMe — origami crane</title>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="#070A12"/>
+  <!-- The neutral charcoal macOS puts behind dark icons, sampled from Claude, Spotify and Terminal. -->
+  <defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F1F1F"/><stop offset="1" stop-color="#0F0F0F"/></linearGradient></defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#plate)"/>
   <!-- The same crane as calme-crane-mark.svg, sized to sit inside the plate. -->
   <g transform="translate(186 248) scale(.66) translate(-147 -222)" stroke-linejoin="round">
     <!-- Left wing: a light fold over a mid face. -->

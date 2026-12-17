@@ -99,7 +99,8 @@ final class CalendarSource: ClassProvider, @unchecked Sendable {
         event.title = d.title.isEmpty ? "New Event" : d.title
         event.isAllDay = d.allDay
         event.startDate = d.allDay ? cal.startOfDay(for: d.start) : d.start
-        event.endDate = d.allDay ? cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: d.start))! : max(d.end, d.start.addingTimeInterval(900))
+        // EventKit treats an all-day endDate as inclusive: next midnight would make it a two-day event
+        event.endDate = d.allDay ? cal.startOfDay(for: d.start) : max(d.end, d.start.addingTimeInterval(900))
         event.location = d.location.isEmpty ? nil : d.location
         event.notes = d.notes.isEmpty ? nil : d.notes
         event.url = URL(string: d.url.trimmingCharacters(in: .whitespaces)).flatMap { $0.scheme == nil ? nil : $0 }
