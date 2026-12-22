@@ -87,16 +87,16 @@ struct PeriodHeader: View {
             }
     }
 
-    /// Today's ‹ Today ›: a day at a time.
+    /// Today's ‹ Today ›: two weeks at a time, a page of the date row below (which picks the day).
     private var dayNavigation: some View {
         let cal = Calendar.current
         return HStack(spacing: 6) {
-            Button { model.todayDay = cal.date(byAdding: .day, value: -1, to: model.todayDay)! } label: { Image(systemName: "chevron.left").frame(width: 14) }
-                .buttonStyle(InkButtonStyle()).accessibilityLabel("Previous day")
+            Button { model.todayDay = cal.date(byAdding: .day, value: -14, to: model.todayDay)! } label: { Image(systemName: "chevron.left").frame(width: 14) }
+                .buttonStyle(InkButtonStyle()).accessibilityLabel("Previous two weeks")
             Button("Today") { model.todayDay = Date() }.buttonStyle(InkButtonStyle())
                 .disabled(cal.isDateInToday(model.todayDay))
-            Button { model.todayDay = cal.date(byAdding: .day, value: 1, to: model.todayDay)! } label: { Image(systemName: "chevron.right").frame(width: 14) }
-                .buttonStyle(InkButtonStyle()).accessibilityLabel("Next day")
+            Button { model.todayDay = cal.date(byAdding: .day, value: 14, to: model.todayDay)! } label: { Image(systemName: "chevron.right").frame(width: 14) }
+                .buttonStyle(InkButtonStyle()).accessibilityLabel("Next two weeks")
         }
     }
 
@@ -120,8 +120,6 @@ struct PeriodHeader: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(Calendar.current.isDateInToday(day) ? "Today" : TimeCopy.format(day, "EEEE")).font(.title(28))
                 Text(TimeCopy.format(day, Calendar.current.isDateInToday(day) ? "EEEE, MMMM d" : "MMMM d")).font(.body(17)).foregroundStyle(Ink.muted)
-                let p = model.store.progress(day: day)
-                if p.total > 0 { Text("\(p.done) of \(p.total) done").font(.body(14)).foregroundStyle(Ink.muted) }
             }
         case AppModel.Tab.week.rawValue, AppModel.Tab.month.rawValue:
             Text(TimeCopy.format(d, "MMMM yyyy")).font(.title(28))

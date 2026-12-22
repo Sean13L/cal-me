@@ -70,15 +70,16 @@ struct Rail: View {
                 .listDrop(dayItems) { model.store.moveToDay([$0], day: day) }
                 // The seven days from the day landed on: every task and subtask in them, in date order.
                 RailCard(title: Calendar.current.isDateInToday(day) ? "Week ahead" : "Week from \(TimeCopy.format(day, "EEE MMM d"))",
-                         open: { model.tasksFilter = ""; model.page = .tasks }) {
+                         open: { model.page = .upcoming }) {
+                    if week.isEmpty { Text("Nothing else planned this week.").font(.body(13)).foregroundStyle(Ink.muted) }
                     ForEach(week, id: \.task.id) { TaskWithSubtasks(task: $0.task, subtasks: $0.subtasks) }
                     AddWithDetails(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: day)) }
                 }
                 .listDrop(week.map(\.task)) { model.store.moveToWeek($0, weekOf: day) }
-                RailCard(title: "Coming up", open: { model.tasksFilter = ""; model.page = .tasks }) {
-                    VStack(spacing: 6) {
-                        ForEach(model.store.comingUp(from: now, limit: 5)) { RedTicket(item: $0) }
-                    }
+                RailCard(title: "Coming up", open: { model.page = .term }) { // graded work lives on the term map
+                    let coming = model.store.comingUp(from: now, limit: 5)
+                    if coming.isEmpty { Text("No graded work coming up. Add assessments on a course page.").font(.body(13)).foregroundStyle(Ink.muted) }
+                    VStack(spacing: 6) { ForEach(coming) { RedTicket(item: $0) } }
                 }
             }
             .padding(.vertical, 12)

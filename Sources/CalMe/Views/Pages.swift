@@ -66,7 +66,8 @@ struct TodayPage: View {
                     }
                     .listDrop(todos, adopt: toDay)
                     VStack(alignment: .leading, spacing: 2) {
-                        sectionTitle("Week ahead") { model.openCalendar(.week) }
+                        sectionTitle("Week ahead") { model.page = .upcoming }
+                        if week.isEmpty { Text("Nothing else planned this week.").font(.body(13)).foregroundStyle(Ink.muted).padding(.vertical, 2) }
                         ForEach(week, id: \.task.id) { TaskWithSubtasks(task: $0.task, subtasks: $0.subtasks) }
                         AddWithDetails(prompt: "Add something for this week") { model.add($0, .weekly(weekOf: now)) }
                     }
@@ -102,8 +103,9 @@ struct TodayPage: View {
                         ForEach(schedule) { e in
                             Button { model.openCalendar(.day, at: e.start) } label: {
                                 HStack(spacing: 10) {
-                                    Text(TimeCopy.time(e.start)).font(.body(12)).foregroundStyle(Ink.muted).frame(width: 64, alignment: .leading)
-                                    RoundedRectangle(cornerRadius: 2).fill(Ink.lane(e.courseCode.flatMap { model.store.lane(code: $0)?.colorHex }))
+                                    Text("\(TimeCopy.time(e.start)) – \(TimeCopy.time(e.end))").font(.body(12)).foregroundStyle(Ink.muted)
+                                        .frame(width: 104, alignment: .leading)
+                                    RoundedRectangle(cornerRadius: 2).fill(model.color(for: e))
                                         .frame(width: 4, height: 18)
                                     Text(e.displayTitle).font(.body(13))
                                     Spacer(minLength: 0)
@@ -114,7 +116,7 @@ struct TodayPage: View {
                             .accessibilityHint("Opens the calendar")
                         }
                     }
-                    RailCard(title: "Coming up", open: { model.tasksFilter = ""; model.page = .tasks }) {
+                    RailCard(title: "Coming up", open: { model.page = .term }) {
                         let coming = model.store.comingUp(from: now, limit: 5)
                         if coming.isEmpty { Text("No graded work coming up. Add assessments on a course page.").font(.body(13)).foregroundStyle(Ink.muted) }
                         VStack(spacing: 6) { ForEach(coming) { RedTicket(item: $0) } }
@@ -338,7 +340,7 @@ struct HabitStrip: View {
                         .contentTransition(.numericText())
                 }
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 10)], alignment: .leading, spacing: 10) {
                 ForEach(habits) { HabitTile(habit: $0, day: day) }
                 InlineAdd(prompt: "Add a habit") { model.store.addHabit(title: $0, weekdays: Array(1...7)); model.changed() }
                     .padding(.horizontal, 10).frame(minHeight: 58)
@@ -349,12 +351,13 @@ struct HabitStrip: View {
 }
 
 /// One habit: the round tick marks today, click the name to rename it, the flame counts the streak.
-/// Right-click to change its days or remove it.
+/// Right-click to change its days or remove it. Drag it onto another tile to take that tile's place.
 struct HabitTile: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let habit: Habit
     let day: Date
+    @State private var targeted = false
     static let flame = Color(light: "#E8590C", dark: "#FF9F0A")
 
     var body: some View {
@@ -380,6 +383,7 @@ struct HabitTile: View {
             TextField("Habit", text: Binding(get: { habit.title }, set: { if !$0.trimmingCharacters(in: .whitespaces).isEmpty { habit.title = $0; model.changed() } }))
                 .textFieldStyle(.plain).font(.body(15, bold: true)).foregroundStyle(Ink.fg)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .help(habit.title) // a long name still clips in a narrow window
             HStack(spacing: 3) {
                 Image(systemName: streak > 0 ? "flame.fill" : "flame")
                 Text("\(streak)").contentTransition(.numericText())
@@ -394,7 +398,22 @@ struct HabitTile: View {
         .padding(.horizontal, 14).frame(minHeight: 58)
         .background(RoundedRectangle(cornerRadius: 12).fill(done ? Ink.accent.opacity(0.16) : Ink.surface))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(done ? Ink.accent.opacity(0.6) : Ink.line))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.accent, lineWidth: 2).opacity(targeted ? 1 : 0))
+        // "habit:" so task lists and the calendar, which take bare task ids, ignore it.
+        .onDrag { NSItemProvider(object: "habit:\(habit.id)" as NSString) }
+        .dropDestination(for: String.self) { texts, _ in
+            guard let text = texts.first, text.hasPrefix("habit:"), let id = UUID(uuidString: String(text.dropFirst(6))),
+                  let moving = model.store.allHabits().first(where: { $0.id == id }), moving != habit else { return false }
+            withAnimation(Motion.or(.easeOut(duration: 0.2), reduce: reduceMotion)) { model.store.moveHabit(moving, to: habit); model.changed() }
+            return true
+        } isTargeted: { targeted = $0 }
+        // Drag has no keyboard path: the same move from the menu and for VoiceOver.
+        .accessibilityAction(named: "Move earlier") { step(-1) }
+        .accessibilityAction(named: "Move later") { step(1) }
         .contextMenu {
+            Button("Move Earlier") { step(-1) }
+            Button("Move Later") { step(1) }
+            Divider()
             ForEach(1...7, id: \.self) { wd in
                 Toggle(cal.weekdaySymbols[wd - 1], isOn: Binding(
                     get: { habit.weekdays.contains(wd) },
@@ -403,6 +422,12 @@ struct HabitTile: View {
             Divider()
             Button("Remove habit", role: .destructive) { habit.archived = true; model.changed() }
         }
+    }
+
+    private func step(_ by: Int) {
+        let all = model.store.allHabits()
+        guard let i = all.firstIndex(of: habit), all.indices.contains(i + by) else { return }
+        withAnimation(Motion.or(.easeOut(duration: 0.2), reduce: reduceMotion)) { model.store.moveHabit(habit, to: all[i + by]); model.changed() }
     }
 }
 

@@ -84,7 +84,7 @@ struct DaySummary: View {
         let cal = Calendar.current
         if cal.isDateInToday(day) {
             let h = cal.component(.hour, from: Date())
-            return (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + ", you have"
+            return (h < 5 || h >= 17 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon") + ", you have" // past midnight is still evening
         }
         let name = cal.isDateInTomorrow(day) ? "Tomorrow" : "On " + TimeCopy.format(day, "EEEE")
         return day < Date() ? name + " you had" : name + " you have"

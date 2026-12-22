@@ -11,6 +11,18 @@ struct WodayTests {
         #expect(!store.habits(on: d("2026-11-29")).contains(h))  // Sunday
     }
 
+    @Test func habitsKeepTheOrderTheyAreDraggedInto() throws {
+        let store = try emptyStore()
+        let (c, a, b) = (store.addHabit(title: "C", weekdays: [1]), store.addHabit(title: "A", weekdays: [1]), store.addHabit(title: "B", weekdays: [1]))
+        #expect(store.allHabits() == [c, a, b])          // added order, not by name
+        store.moveHabit(b, to: c)                         // later onto earlier: takes its spot
+        #expect(store.allHabits() == [b, c, a])
+        store.moveHabit(b, to: a)                         // earlier onto later: takes its spot
+        #expect(store.allHabits() == [c, a, b])
+        let d = store.addHabit(title: "D", weekdays: [1])
+        #expect(store.allHabits().last == d)
+    }
+
     @Test func habitStreakCountsConsecutiveDueDays() throws {
         let store = try emptyStore()
         let h = store.addHabit(title: "Gym", weekdays: [1, 2, 3, 4, 5, 6, 7])

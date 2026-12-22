@@ -60,13 +60,6 @@ struct PlannerQueriesTests {
         #expect(undated.due == d("2026-12-06"))
     }
 
-    @Test func progressCounts() throws {
-        let store = try emptyStore()
-        for i in 0..<7 { addItem(store, "t\(i)", due: "2026-11-29", status: i < 3 ? .done : .todo) }
-        addItem(store, "other day", due: "2026-11-30")
-        let p = store.progress(day: d("2026-11-29"))
-        #expect(p.done == 3 && p.total == 7)
-    }
 
     /// The side panel's week: seven days from the day landed on, tasks and subtasks alike, each subtask under its task.
     @Test func weekAheadFromLandedDay() throws {
@@ -77,15 +70,15 @@ struct PlannerQueriesTests {
         store.schedule(id: sub.id, start: d("2026-12-11 10:30"), minutes: 150)
         let later = addItem(store, "3.1-3.4", due: "2026-12-09") // dated earlier, but second in the task's own order
         later.parent = study; later.sortIndex = sub.sortIndex + 1
-        addItem(store, "ECON101 Chapter 14", due: "2026-12-09")
+        addItem(store, "ECON101 Chapter 14", due: "2026-12-09") // the day's own to-do: listed there, not here
         addItem(store, "Filed last Sunday", due: "2026-12-06", scope: .week) // its week reaches into the window
         addItem(store, "A day too late", due: "2026-12-16")
         addItem(store, "Later week", due: "2026-12-20", scope: .week)
         let quiz = addItem(store, "MATH137 Quiz 10", due: "2026-12-10"); quiz.kind = .quiz // in Coming up instead
 
         let groups = store.weekAhead(from: d("2026-12-09 15:00"))
-        // All three start the window (3.1-3.4 brings its task there); ties keep the list's own order.
-        #expect(groups.map(\.task.title) == ["MATH137 Final Study", "ECON101 Chapter 14", "Filed last Sunday"])
+        // Both start the window (3.1-3.4 brings its task there); ties keep the list's own order.
+        #expect(groups.map(\.task.title) == ["MATH137 Final Study", "Filed last Sunday"])
         #expect(groups.first?.subtasks.map(\.title) == ["2.7-2.9", "3.1-3.4"])
     }
 

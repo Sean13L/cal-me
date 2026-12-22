@@ -24,6 +24,8 @@ import SwiftData
     public var weekdays: [Int]
     public var doneDays: [Date]
     public var archived: Bool
+    /// The user's order (drag to rearrange). The default lets stores from before 0.4.2 open: they start at 0, by name.
+    public var sortIndex: Double = 0
 
     public init(title: String, weekdays: [Int], lane: Lane? = nil) {
         self.id = UUID(); self.title = title; self.weekdays = weekdays; self.lane = lane; self.doneDays = []; self.archived = false
@@ -54,12 +56,21 @@ extension PlannerStore {
     // MARK: Habits
 
     public func allHabits() -> [Habit] {
-        ((try? context.fetch(FetchDescriptor<Habit>())) ?? []).filter { !$0.archived }.sorted { $0.title < $1.title }
+        ((try? context.fetch(FetchDescriptor<Habit>())) ?? []).filter { !$0.archived }.sorted { ($0.sortIndex, $0.title) < ($1.sortIndex, $1.title) }
+    }
+
+    /// Puts `h` where `target` is now; the others close up around it.
+    public func moveHabit(_ h: Habit, to target: Habit) {
+        var order = allHabits()
+        guard let from = order.firstIndex(of: h), let to = order.firstIndex(of: target), from != to else { return }
+        order.insert(order.remove(at: from), at: to)
+        for (i, habit) in order.enumerated() { habit.sortIndex = Double(i) }
     }
 
     @discardableResult
     public func addHabit(title: String, weekdays: [Int], lane: Lane? = nil) -> Habit {
         let h = Habit(title: title, weekdays: weekdays.sorted(), lane: lane)
+        h.sortIndex = (allHabits().map(\.sortIndex).max() ?? -1) + 1 // new habits go last
         context.insert(h)
         return h
     }

@@ -447,6 +447,12 @@ import CalMeCore
         return Color(hex: "#A9B4C9")
     }
 
+    /// The same colour an event has on the calendar, for lists of events (the Today page's schedule).
+    func color(for e: CalEvent) -> Color {
+        let hex = e.courseCode.flatMap { laneColor(code: $0) } ?? calendarColor(e.calendarName)
+        return hex.map { Color(hex: $0) } ?? Color(hex: "#A9B4C9")
+    }
+
     // MARK: Caches for the calendar (rebuilt once per data change, never per frame)
 
     @ObservationIgnored private var laneColors: (revision: Int, map: [String: String])?
