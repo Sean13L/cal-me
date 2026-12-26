@@ -41,11 +41,25 @@ private struct GoalRow: View {
                 }
                 .buttonStyle(RowPressStyle(cornerRadius: 5)).hoverHighlight(5).foregroundStyle(Ink.muted)
                 .accessibilityLabel("Contents of \(goal.title)").accessibilityValue(open ? "expanded" : "collapsed")
+                Button {
+                    if !goal.isDone { Haptics.tick() }
+                    goal.completedAt = goal.isDone ? nil : Date()
+                    model.changed()
+                } label: {
+                    CheckBox(on: goal.isDone, ink: Ink.accent).frame(width: 26, height: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(goal.title).accessibilityValue(goal.isDone ? "done" : "not done")
+                if goal.isDone {
+                    // A text field can't be struck through; untick to rename.
+                    Text(goal.title).font(.body(15, bold: true)).strikethrough().foregroundStyle(Ink.muted)
+                } else {
                 TextField("Goal", text: $title).textFieldStyle(.plain).font(.body(15, bold: true))
                     .focused($editing)
                     .onSubmit(rename)
                     .onChange(of: editing) { if !editing { rename() } }
                     .onChange(of: goal.title, initial: true) { title = goal.title }
+                }
                 Spacer(minLength: 8)
                 if p.total > 0 {
                     ProgressView(value: Double(p.done), total: Double(p.total)).frame(width: 90)

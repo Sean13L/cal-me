@@ -28,6 +28,15 @@ struct GoalTests {
         #expect(Goal(title: "Empty").progress == (done: 0, total: 0))
     }
 
+    @Test func crossingOffLeavesTasksAndIsExported() throws {
+        let store = try emptyStore()
+        let root = try seed(store)
+        root.completedAt = d("2026-12-26 09:00")
+        #expect(root.isDone && root.progress == (done: 1, total: 2))
+        let json = try JSONSerialization.jsonObject(with: Exporter.json(store: store)) as! [String: Any]
+        #expect((json["goals"] as! [[String: Any]]).filter { $0["completedAt"] != nil }.count == 1)
+    }
+
     @Test func deletingGoalKeepsTasks() throws {
         let store = try emptyStore()
         store.delete(try seed(store))

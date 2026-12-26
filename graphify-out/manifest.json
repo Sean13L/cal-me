@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/CalMeCore.swift": {
-    "mtime": 1798265528.9091275,
-    "seen": 1798265564.566375,
-    "ast_hash": "4311ba71fd5b001023e40fb20b204b4d",
+    "mtime": 1798265638.442949,
+    "seen": 1798265664.829408,
+    "ast_hash": "780f816491105c3fa176930e3713163b",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/CourseCode.swift": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/Exporter.swift": {
-    "mtime": 1798154588.0869813,
-    "seen": 1798154647.641087,
-    "ast_hash": "be1f54d8696d5dfef0d44fc64083dacd",
+    "mtime": 1798265638.4423163,
+    "seen": 1798265664.829411,
+    "ast_hash": "2a95f8debb8d4b5f7433dec665d3c860",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/MCPHandler.swift": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/Models.swift": {
-    "mtime": 1798154588.0863137,
-    "seen": 1798154647.641089,
-    "ast_hash": "d2b24b8d021cd6def152227a1563afe1",
+    "mtime": 1798265638.4421253,
+    "seen": 1798265664.8294132,
+    "ast_hash": "85239775a77b9906eff7b13ad96d04e9",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/NotionImporter.swift": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/SmokeTests.swift": {
-    "mtime": 1798265528.9095294,
-    "seen": 1798265564.566397,
-    "ast_hash": "c476f21f93bd6ac84b1612b3e7935dda",
+    "mtime": 1798265638.4430544,
+    "seen": 1798265664.82943,
+    "ast_hash": "3c5a1bf53e5640263fc00e1f174b2fcd",
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/TermCalendarTests.swift": {
@@ -654,15 +654,15 @@
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/GoalsPage.swift": {
-    "mtime": 1798154564.8176885,
-    "seen": 1798154647.641074,
-    "ast_hash": "5990f405bbe56004b13790dc51b90028",
+    "mtime": 1798265638.442793,
+    "seen": 1798265664.829397,
+    "ast_hash": "9595d712b13b64e03f5577d8aae85817",
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/GoalTests.swift": {
-    "mtime": 1798154620.397243,
-    "seen": 1798154647.6411011,
-    "ast_hash": "963b859898202687fd1cf9366c18496c",
+    "mtime": 1798265638.4425392,
+    "seen": 1798265664.8294249,
+    "ast_hash": "a32d819562d85617282d14ad6dee8fa5",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-24-goal-tracker.md": {

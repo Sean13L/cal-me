@@ -1,5 +1,5 @@
 import Foundation
 
 public enum CalMeCore {
-    public static let version = "0.5.0"
+    public static let version = "0.5.1"
 }

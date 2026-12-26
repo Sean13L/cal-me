@@ -155,6 +155,8 @@ public struct GradePart: Codable, Hashable, Sendable {
     @Attribute(.unique) public var id: UUID
     public var title: String
     public var target: Date?
+    /// When it was crossed off; nil while it's open.
+    public var completedAt: Date? = nil
     /// Deleted at this moment (kept so ⌘Z can bring it back; purged with the Trash); nil when it isn't.
     public var deletedAt: Date? = nil
     public var sortIndex: Double
@@ -166,6 +168,7 @@ public struct GradePart: Codable, Hashable, Sendable {
         self.id = UUID(); self.title = title; self.target = target; self.sortIndex = Date().timeIntervalSince1970
     }
 
+    public var isDone: Bool { completedAt != nil }
     public var subgoals: [Goal] { children.filter { $0.deletedAt == nil }.sorted { $0.sortIndex < $1.sortIndex } }
     public var liveTasks: [Item] { items.filter { $0.deletedAt == nil }.sorted { $0.sortIndex < $1.sortIndex } }
     /// "Co-op › Applications", for pickers.

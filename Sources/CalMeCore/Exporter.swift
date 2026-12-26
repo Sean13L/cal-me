@@ -35,6 +35,7 @@ public enum Exporter {
         let goals = store.allGoals().map { g -> [String: Any] in
             var o: [String: Any] = ["id": g.id.uuidString, "title": g.title]
             if let t = g.target { o["target"] = iso.string(from: t) }
+            if let c = g.completedAt { o["completedAt"] = iso.string(from: c) }
             if let p = g.parent { o["parent"] = p.id.uuidString }
             return o
         }
