@@ -28,18 +28,26 @@ public enum Exporter {
                 o["extraBlocks"] = i.extraBlocks.map { ["start": iso.string(from: $0.start), "minutes": $0.minutes] }
             }
             if let p = i.parent { o["parent"] = p.id.uuidString }
+            if let g = i.goal, g.deletedAt == nil { o["goal"] = g.id.uuidString }
             if let w = i.week { o["week"] = w; o["group"] = i.group }
             return o
         }
-        let root: [String: Any] = ["app": "CalMe", "version": CalMeCore.version, "terms": terms, "lanes": lanes, "items": items]
+        let goals = store.allGoals().map { g -> [String: Any] in
+            var o: [String: Any] = ["id": g.id.uuidString, "title": g.title]
+            if let t = g.target { o["target"] = iso.string(from: t) }
+            if let p = g.parent { o["parent"] = p.id.uuidString }
+            return o
+        }
+        let root: [String: Any] = ["app": "CalMe", "version": CalMeCore.version, "terms": terms, "lanes": lanes, "items": items, "goals": goals]
         return try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
     }
 
-    /// Permanently removes every term, lane and item.
+    /// Permanently removes every term, lane, item and goal.
     @MainActor
     public static func deleteAll(store: PlannerStore) throws {
         // One by one: SwiftData's batch delete refuses the Lane↔Term relationship.
         store.everyItem().forEach(store.context.delete)
+        store.everyGoal().forEach(store.context.delete)
         store.allLanes().forEach(store.context.delete)
         store.terms().forEach(store.context.delete)
         try store.save()

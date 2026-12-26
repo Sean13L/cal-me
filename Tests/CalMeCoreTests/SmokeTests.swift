@@ -2,5 +2,5 @@ import Testing
 @testable import CalMeCore
 
 @Test func versionIsSet() {
-    #expect(CalMeCore.version == "0.4.2")
+    #expect(CalMeCore.version == "0.5.0")
 }

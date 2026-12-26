@@ -28,6 +28,7 @@ extension PlannerStore {
     public func purgeTrash(olderThan days: Int = 30, now: Date = Date()) {
         let cutoff = cal.date(byAdding: .day, value: -days, to: now)!
         everyItem().filter { ($0.deletedAt ?? .distantFuture) < cutoff }.forEach(context.delete)
+        everyGoal().filter { ($0.deletedAt ?? .distantFuture) < cutoff }.forEach(context.delete)
     }
 
     // MARK: Someday and Waiting

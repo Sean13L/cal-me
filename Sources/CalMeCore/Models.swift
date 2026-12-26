@@ -92,6 +92,8 @@ public struct GradePart: Codable, Hashable, Sendable {
     public var status: Status
     public var priority: Int
     public var parent: Item?
+    /// The goal this task counts toward.
+    public var goal: Goal? = nil
     @Relationship(deleteRule: .cascade, inverse: \Item.parent) public var children: [Item] = []
     public var notes: String
     public var sortIndex: Double
@@ -149,8 +151,38 @@ public struct GradePart: Codable, Hashable, Sendable {
     public var shortTitle: String { kind == .assignment && !code.isEmpty ? code : title }
 }
 
+@Model public final class Goal {
+    @Attribute(.unique) public var id: UUID
+    public var title: String
+    public var target: Date?
+    /// Deleted at this moment (kept so ⌘Z can bring it back; purged with the Trash); nil when it isn't.
+    public var deletedAt: Date? = nil
+    public var sortIndex: Double
+    public var parent: Goal?
+    @Relationship(deleteRule: .cascade, inverse: \Goal.parent) public var children: [Goal] = []
+    @Relationship(inverse: \Item.goal) public var items: [Item] = []
+
+    public init(title: String, target: Date? = nil) {
+        self.id = UUID(); self.title = title; self.target = target; self.sortIndex = Date().timeIntervalSince1970
+    }
+
+    public var subgoals: [Goal] { children.filter { $0.deletedAt == nil }.sorted { $0.sortIndex < $1.sortIndex } }
+    public var liveTasks: [Item] { items.filter { $0.deletedAt == nil }.sorted { $0.sortIndex < $1.sortIndex } }
+    /// "Co-op › Applications", for pickers.
+    public var path: String { parent.map { "\($0.path) › \(title)" } ?? title }
+
+    /// Done and all tasks, sub-goals included.
+    public var progress: (done: Int, total: Int) {
+        let own = liveTasks
+        return subgoals.reduce((done: own.filter(\.isDone).count, total: own.count)) { sum, child in
+            let p = child.progress
+            return (sum.done + p.done, sum.total + p.total)
+        }
+    }
+}
+
 public func makeContainer(inMemory: Bool) throws -> ModelContainer {
-    let schema = Schema([Term.self, Lane.self, Item.self, Note.self, Habit.self])
+    let schema = Schema([Term.self, Lane.self, Item.self, Note.self, Habit.self, Goal.self])
     if inMemory {
         return try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }

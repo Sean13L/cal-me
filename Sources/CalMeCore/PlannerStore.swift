@@ -86,6 +86,18 @@ import SwiftData
     public func insert(_ item: Item) { context.insert(item) }
 
     public func save() throws { try context.save() }
+
+    // MARK: Goals
+
+    public func everyGoal() -> [Goal] { (try? context.fetch(FetchDescriptor<Goal>(sortBy: [SortDescriptor(\.sortIndex)]))) ?? [] }
+    public func allGoals() -> [Goal] { everyGoal().filter { $0.deletedAt == nil } }
+    public func rootGoals() -> [Goal] { allGoals().filter { $0.parent == nil } }
+    public func insert(_ goal: Goal) { context.insert(goal) }
+    /// Sub-goals go with it; its tasks stay.
+    public func delete(_ goal: Goal, now: Date = Date()) {
+        goal.deletedAt = now
+        goal.subgoals.forEach { delete($0, now: now) }
+    }
 }
 
 extension PlannerStore {

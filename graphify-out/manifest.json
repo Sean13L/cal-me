@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMe/AppModel.swift": {
-    "mtime": 1797929363.8156896,
-    "seen": 1797929396.827788,
-    "ast_hash": "45ec16401cba9369c7d9da605eb3b484",
+    "mtime": 1798154564.8132453,
+    "seen": 1798154647.641067,
+    "ast_hash": "3b5317463ae31faf3b614a1ec1a3bcd6",
     "semantic_hash": ""
   },
   "Sources/CalMe/CalMeApp.swift": {
@@ -114,15 +114,15 @@
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/ItemInspector.swift": {
-    "mtime": 1796691292.7137916,
-    "seen": 1796691348.48096,
-    "ast_hash": "1c4b9305bb0f1738d91aded70c3ba6e9",
+    "mtime": 1798154588.087141,
+    "seen": 1798154647.6410758,
+    "ast_hash": "d9a479ee4b6b36745f773538f3e0c26e",
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/MainWindow.swift": {
-    "mtime": 1797026017.30693,
-    "seen": 1797026042.883256,
-    "ast_hash": "155520d80323c49f3c025c2ea8900d25",
+    "mtime": 1798154564.813794,
+    "seen": 1798154647.6410758,
+    "ast_hash": "8b45836a30c17a7382759eaf3c11d0b4",
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/MonthView.swift": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/Sidebar.swift": {
-    "mtime": 1797475486.6043818,
-    "seen": 1797475516.5939388,
-    "ast_hash": "d77d32e40b6617eca2ea5af33b9ed248",
+    "mtime": 1798154564.813498,
+    "seen": 1798154647.6410801,
+    "ast_hash": "cfd30dd3411ced022f53b28116d32574",
     "semantic_hash": ""
   },
   "Sources/CalMe/Views/TermView.swift": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/CalMeCore.swift": {
-    "mtime": 1797929833.2214713,
-    "seen": 1797929856.9207711,
-    "ast_hash": "f0d59362907f7e707971c627c7720aa5",
+    "mtime": 1798265528.9091275,
+    "seen": 1798265564.566375,
+    "ast_hash": "4311ba71fd5b001023e40fb20b204b4d",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/CourseCode.swift": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/Exporter.swift": {
-    "mtime": 1796339409.2264426,
-    "seen": 1796339507.653107,
-    "ast_hash": "8c8bab8b420a4408b558009cb8ce3ecd",
+    "mtime": 1798154588.0869813,
+    "seen": 1798154647.641087,
+    "ast_hash": "be1f54d8696d5dfef0d44fc64083dacd",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/MCPHandler.swift": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/Models.swift": {
-    "mtime": 1796691283.7239788,
-    "seen": 1796691348.4809752,
-    "ast_hash": "21ea9e9749cb9016808f26ee34e913b2",
+    "mtime": 1798154588.0863137,
+    "seen": 1798154647.641089,
+    "ast_hash": "d2b24b8d021cd6def152227a1563afe1",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/NotionImporter.swift": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/PlannerStore.swift": {
-    "mtime": 1796524259.6084905,
-    "seen": 1796524340.2828228,
-    "ast_hash": "b47ea66fbf3bae3e1c48237243d6bba1",
+    "mtime": 1798154588.0865011,
+    "seen": 1798154647.641091,
+    "ast_hash": "21fbf3c665bfacf32a4c9018263c0d60",
     "semantic_hash": ""
   },
   "Sources/CalMeCore/QuickAddParser.swift": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/SmokeTests.swift": {
-    "mtime": 1797929833.2221622,
-    "seen": 1797929856.920792,
-    "ast_hash": "dff3d1b82c5dbc5f1c658fe288442f42",
+    "mtime": 1798265528.9095294,
+    "seen": 1798265564.566397,
+    "ast_hash": "c476f21f93bd6ac84b1612b3e7935dda",
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/TermCalendarTests.swift": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "Sources/CalMeCore/Planning.swift": {
-    "mtime": 1796339409.226308,
-    "seen": 1796339507.6531122,
-    "ast_hash": "9aa4bbeb84a9451fd2d679aabd33e1a4",
+    "mtime": 1798154588.0867338,
+    "seen": 1798154647.641092,
+    "ast_hash": "0f4c6d18c7d08decace148734ec466e5",
     "semantic_hash": ""
   },
   "Tests/CalMeCoreTests/PlanningTests.swift": {
@@ -651,6 +651,30 @@
     "mtime": 1797475486.5698483,
     "seen": 1797475516.5939782,
     "ast_hash": "8787352960ba33c6c455983ff9b83ae0",
+    "semantic_hash": ""
+  },
+  "Sources/CalMe/Views/GoalsPage.swift": {
+    "mtime": 1798154564.8176885,
+    "seen": 1798154647.641074,
+    "ast_hash": "5990f405bbe56004b13790dc51b90028",
+    "semantic_hash": ""
+  },
+  "Tests/CalMeCoreTests/GoalTests.swift": {
+    "mtime": 1798154620.397243,
+    "seen": 1798154647.6411011,
+    "ast_hash": "963b859898202687fd1cf9366c18496c",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-24-goal-tracker.md": {
+    "mtime": 1798154333.1138463,
+    "seen": 1798154647.641114,
+    "ast_hash": "25745d68c382a7b770442eeaf712ff1b",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-24-goal-tracker-design.md": {
+    "mtime": 1798154311.6778,
+    "seen": 1798154647.641115,
+    "ast_hash": "d69f1f38aebb4f49f88dac0f1fb93ac0",
     "semantic_hash": ""
   }
 }

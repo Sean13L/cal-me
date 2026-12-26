@@ -65,6 +65,7 @@ struct MainWindow: View {
                             }
                         case .term: TermView().padding(.horizontal, 20)
                         case .tasks: TasksPage()
+                        case .goals: GoalsPage()
                         case .notes: NotesPage()
                         case .folder:
                             if let lane = model.openCourse { CoursePage(lane: lane).id(lane.id) } else { TodayPage() }

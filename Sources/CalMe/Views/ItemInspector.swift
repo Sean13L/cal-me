@@ -42,6 +42,11 @@ struct ItemInspector: View {
                     Picker("Type", selection: Binding(get: { item.kind }, set: { item.kind = $0; model.changed() })) {
                         ForEach(ItemKind.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                     }
+                    Picker("Goal", selection: Binding(get: { item.goal?.deletedAt == nil ? item.goal?.id : nil },
+                                                      set: { id in item.goal = model.store.allGoals().first { $0.id == id }; model.changed() })) {
+                        Text("None").tag(UUID?.none)
+                        ForEach(model.store.allGoals()) { Text($0.path).tag(Optional($0.id)) }
+                    }
                     if item.kind.isGraded {
                         TextField("Weight", text: $item.weight).onSubmit { model.changed() }
                     }

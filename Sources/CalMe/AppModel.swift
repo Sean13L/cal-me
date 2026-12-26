@@ -8,7 +8,7 @@ import CalMeCore
 @MainActor @Observable final class AppModel {
     /// Sidebar pages. Everything opens here, in the window; nothing drops down as a sheet.
     enum Page: String, CaseIterable, Identifiable {
-        case today = "Today", upcoming = "Upcoming", calendar = "Calendar", term = "Term map", tasks = "Tasks", notes = "Notes"
+        case today = "Today", upcoming = "Upcoming", calendar = "Calendar", term = "Term map", tasks = "Tasks", goals = "Goals", notes = "Notes"
         case folder = "Folder", courses = "Courses & terms", review = "Monthly review", assistant = "Ask AI", settings = "Settings", trash = "Trash"
         var id: Self { self }
         /// Pages you can go to directly (a folder page needs a folder).
@@ -16,7 +16,7 @@ import CalMeCore
         var icon: String {
             switch self {
             case .today: "sun.max"; case .calendar: "calendar"; case .term: "square.grid.3x3"
-            case .tasks: "checklist"; case .notes: "note.text"; case .folder: "folder"; case .courses: "graduationcap"
+            case .tasks: "checklist"; case .goals: "target"; case .notes: "note.text"; case .folder: "folder"; case .courses: "graduationcap"
             case .assistant: "sparkles"; case .settings: "gearshape"
             case .upcoming: "calendar.day.timeline.left"; case .review: "chart.bar"; case .trash: "trash"
             }

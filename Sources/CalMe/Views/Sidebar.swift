@@ -26,7 +26,7 @@ struct Sidebar: View {
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
                 }
-                ForEach([AppModel.Page.today, .upcoming, .calendar, .term, .tasks, .notes]) { page in
+                ForEach([AppModel.Page.today, .upcoming, .calendar, .term, .tasks, .goals, .notes]) { page in
                     row(page.rawValue, icon: page.icon, selected: model.page == page, badge: page == .today ? todayOpen : nil) { model.page = page }
                 }
                 LinkHeading(title: "Courses", size: 11, color: Ink.muted) { model.page = .courses }
